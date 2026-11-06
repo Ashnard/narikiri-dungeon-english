@@ -81,34 +81,71 @@ at `0x11585`, which is how the frame table was found rather than guessed.
 4. Rewrite the runs, keeping the same **number** of runs (positions come from the bytecode).
 5. Verify by booting to the screen and reading the map, then by screenshot.
 
-`tools/menu_patch.py` does 2-4 with validation; `script/menu.py` holds the translated data. **It is not wired into the
-build and refuses to write without `--experimental`**, because step 4 is not solved yet - see below.
+`tools/menu_patch.py` does 2-4 with validation; `script/menu.py` holds the translated data, and `tools/build.py` runs it
+after `insert.py`. The status screen is done this way.
 
-## The end-to-end attempt, and why it garbled (do not repeat)
+### The status screen, worked example (done)
 
-Writing the glyph list, the 7 English labels and the bottom bar was tried and **garbled the screen**: row 1 drew
-`SKILL` correctly and every row after it showed raw ROM bytes as tiles.
+| what | where |
+|---|---|
+| glyph list | `0x11664`, codes, `0x00`-terminated; the code list is 36 long but the uploader's window is **32** slots |
+| runs | `0x1160E`; 11 runs: the 7 left labels, `LV`, `あと`, two HP/TP bar fragments |
+| display list | `0x2809F` in bank 10: seven `01 <dst16> <src16>` records, `0x00`-terminated |
+| code refs | `0x1052F`, `0x10540`, `0x10551`, `0x10562`: `LD HL,<run>` immediates for the four runs the list does not cover |
+| frame rows | `0x11584`, six 21-byte records; record 4 is the bottom bar |
+| counter fields | `0x103EF`/`0x103F1` (food: width 5 at `0xD447`) and `0x10407`/`0x10409` (gald: width 6 at `0xD450`) |
 
-What that proves: the run table and the screen's **row table are addressed together**. The original screen draws
-correctly with the runs occupying `0x1160E..0x11639` (44 bytes); replacing them with 54 bytes moved whatever the screen
-reads its later rows from, and the map came out as glyph-list bytes (`4D 4E 4F 50 ...`) and run bytes.
+English used: `SKILL EQUIP ITEMS PARTY TACT STATS QUIT`, `LV`, `NEXT`, `FOOD`, `GALD`. The left box gives text columns
+2..6 (five glyphs); the two counter fields were narrowed by one column each so the four-letter labels fit.
 
-So the missing fact is *not* the run format (runs are `[count][tile]...` and lengthening one works - see the evidence
-table) but **where the screen's row table starts and whether it is found by a pointer or by "after the runs"**. The
-next session should settle that before touching the runs:
+`save`/`load` note: the counter fields are drawn right-aligned into a fixed number of columns starting at a fixed buffer
+address, so a label can only grow by shrinking the number field next to it.
 
-- Candidate row tables in bank 4 are the `0x14`-prefixed 21-byte records. A scan for `0x14` + 20 tiles with a
-  border tile in the last position finds 80 of them, including `0x11584`, `0x11599`, `0x115AE`, `0x115C3`, `0x115D8`,
-  `0x115ED` (the six the pointer table at `0x11602` names) and then another sequence at
-  `0x1169E, 0x116B3, 0x116C8, 0x116DD, 0x116F2, 0x11707` - very likely the status screen's body rows.
-- Read the bytecode at `bank 4, CPU 0x459B / 0x43E5 / 0x4412` (file `0x1059B`, `0x103E5`, `0x10412`). `0x459B` walks
-  the pointer table at `0x5602` and is the frame painter; `0x4412` is called three times with `A = 3-B`.
-- The cheapest decisive tool is a real watchpoint on a map byte while the screen paints. **PyBoy cannot do it**
-  (`hook_register` is execution-only), and the binjgb harness in `tools/gbdbg/` can (`watch 0x9802 2000000`), but it
-  has to reach the menu by replaying the intro - there is no PyBoy-state to binjgb-state conversion. That replay is the
-  one cost this round did not pay.
-- Keep the run stream's **total length identical** until the addressing is known; that is the only configuration the
-  experiment did not try, and it isolates "length" from "content".
+### Finding a screen's tables (the remaining screens)
+
+Every menu screen uploads its own glyph list through `LD HL,<list>` plus the far call `[CALL 0x04F7][59 09 04]`
+("call 0x0959 in bank 4"). A scan of the ROM for that 6-byte sequence gives every screen's glyph list, and the list's
+characters spell out the screen's text - which identifies the screen without guessing:
+
+| glyph list | screen (from its own characters) |
+|---|---|
+| `0x11664` | **status menu** - フード ガルド とくぎ そうび どうぐ たいれつ さくせん つよさ ちゅうだん - **done** |
+| `0x117AA` | skills detail - 特技をつかう / なにもありません |
+| `0x118CD` | equipment detail - そうび バッジ アクセサリー コスチューム こうげき ... |
+| `0x119D3` | items - どうぐ つかす てる しょじ なにもありません |
+| `0x11CC6` | status detail / personality - つよさ すなお ひょうきん ねっけ ダーク もやり ... |
+| `0x11A93` | formation - たれつ リーダ |
+| `0x12356` | battle panel - アイテム LV EX ガルド ぞくせい こうげき ... |
+| `0x12D87` | generic UI - `+-○✕↑↓→←` はい いいえ H P T |
+| `0x1155A` | title / start menu - はじめから つづきから ちゅうだん |
+| `0x11DC9` | save prompt - データをセーブしますか? |
+| `0x1210F` | shop - かう うる へらす ふやす |
+| `0x12B95`, `0x12440`, `0x12CB7`, `0x12D72`, `0x1215B`, `0x11E27`, `0x11F88` | other panels (sound test, Druaga floors, name entry kana table, ...) |
+
+Text reaches the screen in **two** forms, and both are a 2-byte immediate pointing at a run in bank 4:
+
+* a **display list**: `01 <dst16> <src16>` records, `0x00`-terminated, `dst` in the screen buffer at `WRAM 0xD243`
+  (row, col = `divmod(dst - 0xD243, 0x20)`);
+* a **direct call**: `LD HL,<run>` / `LD DE,<dst>` / far call `[CALL 0x04F7][FE 52 04]` ("draw the run at 0x52FE in
+  bank 4").
+
+So the mechanical recipe for one screen is: list its sites (both forms), decode each run with that screen's glyph list,
+substitute English, and write the new run - **re-pointing the immediate** if the new run is longer than the old one. A
+run may be relocated freely: the site is the only thing that addresses it.
+
+Two ways to get the site list without reading the bytecode:
+
+1. `tools/menu_scan.py --glyphs <list>` lists display-list records; extend it to the `FE 52 04` form for the rest.
+2. **Hook the draw helper at runtime.** `PyBoy.hook_register(4, 0x52FE, cb)` fires on every draw while a screen paints,
+   with `HL` = the run address and `DE` = the buffer position. That is the fastest inventory: navigate to the screen and
+   log `(HL, DE)`. The site for each is then found by searching the ROM for the run's two address bytes.
+
+### The end-to-end attempt that garbled, and what it taught
+
+The first attempt rewrote the runs **without re-pointing the display list**, and every row after the first came out as
+raw ROM bytes. That is what identified the display-list mechanism: the play had been assuming the runs were read
+sequentially. Keep this in mind when changing run lengths - the failure mode is unmistakable (the map shows glyph-list
+bytes such as `4D 4E 4F 50`).
 
 ## Still unknown
 
