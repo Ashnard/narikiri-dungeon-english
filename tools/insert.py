@@ -27,6 +27,11 @@ ROM = ROOT / "rom" / "Tales of Phantasia - Narikiri Dungeon (Japan).gbc"
 SCRIPT = ROOT / "script"
 TRANSLATIONS = ROOT / "script" / "translations.txt"
 MANUAL = ROOT / "script" / "manual.txt"
+# Addresses that must not be translated at all. A slot listed here is skipped even if a table has a line for it.
+# 0x0A0000 is the reason this exists: it is the first byte of bank 40 and begins with 0x28, a leading byte that the
+# engine depends on. Translating it (any wording, any length - both were tested) makes a room transition land in a
+# random room or hang in a blank screen, because writing there destroys that byte. See docs/status.md.
+SKIP = ROOT / "script" / "skip.txt"
 BUILD = ROOT / "build"
 
 # Characters confirmed to draw as English text in a dialogue box. Verified by rendering probes
@@ -106,12 +111,36 @@ def load_translations():
     """
     rows = _read_table(TRANSLATIONS, "translations.txt")
     manual = _read_table(MANUAL, "manual.txt")
+    skipped = _read_skip()
+    if skipped:
+        before = len(rows) + len(manual)
+        rows = [row for row in rows if row[2] not in skipped]
+        manual = [row for row in manual if row[2] not in skipped]
+        dropped = before - len(rows) - len(manual)
+        if dropped:
+            print(f"== skip.txt: {dropped} translation(s) left in the original Japanese")
     if manual:
         by_addr = {row[2]: row for row in rows}
         for row in manual:
             by_addr[row[2]] = row        # manual wins
         rows = list(by_addr.values())
     return rows
+
+
+def _read_skip():
+    """Addresses listed in script/skip.txt, which must stay in the original Japanese (see the SKIP comment above)."""
+    if not SKIP.is_file():
+        return set()
+    out = set()
+    for lineno, line in enumerate(SKIP.read_text(encoding="utf-8").splitlines(), 1):
+        text = line.split("#", 1)[0].strip()
+        if not text:
+            continue
+        try:
+            out.add(int(text, 16))
+        except ValueError:
+            raise InsertError(f"skip.txt:{lineno}: bad address {text!r}") from None
+    return out
 
 
 def _read_table(path, label):
