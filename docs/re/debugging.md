@@ -132,6 +132,25 @@ Required work, in order:
 3. Make `bank0:15A5` advance the slot every second character.
 4. Re-flow the corpus to 36 characters per line (2 per 8px tile over 18 tiles).
 
+### Font sizing evidence, before writing the patch
+
+Two candidates were measured for a sub-8px advance, and neither is free:
+
+| font | ink width | height | fits 4px slot? |
+|---|---|---|---|
+| condensed pack | 2-6px (mean 4.1) | 7px | **no** - `M`/`W` are 6px |
+| m3x6 at size 8 | 1-3px | 3-5px | yes |
+
+The condensed pack cannot do 4px (its M and W are 6px wide), so its natural advance is 5px = mean ink + 1 - and 5 does not
+divide 8, which means genuine sub-tile pixel shifting. `m3x6` does fit a 4px slot and the two-glyph interleave renders
+correctly (see `work/fontpreview/fourpx.png`), but at 1-3px ink and 3-5px height it is markedly smaller than the current
+7px-tall font.
+
+So the two remaining routes are:
+- **5px advance** (28 chars/line): keeps full-height legible glyphs, but needs a sub-tile blitter - a large change.
+- **4px advance** (36 chars/line): needs no blitter (two glyphs per tile, composition already demonstrated), but needs a
+  better 4px font than m3x6 to stay legible.
+
 ## What the display list contains per character (round 30)
 
 Stopping at the executor `0x15F8` while text is drawn dumps the command stream. Each character produces **two** commands,
