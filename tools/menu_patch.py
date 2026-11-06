@@ -82,11 +82,15 @@ def _frame_writes(screen, base):
 def _extra_writes(screen, base):
     """The `raw` (count-prefixed run) and `tiles` (bare tile array) rewrites, shared by both screen shapes."""
     out = []
+    dump = ROM.read_bytes()
     for offset, old, spec, why in screen.get("raw", []):
         tiles = frame_tiles(spec, None, base)
         payload = bytes([len(tiles), *tiles])
-        if len(payload) != len(old):
-            raise MenuError(f"{screen['name']} / {why}: {len(tiles)} tiles but the run holds {old[0]}")
+        # Compare against the Japan dump, not just the length: an offset that lands mid-run still has the right length
+        # but the wrong bytes, and writing there silently corrupts the neighbouring text (round 24).
+        if dump[offset:offset + len(old)] != old:
+            raise MenuError(f"{screen['name']} / {why}: {offset:#08x} holds "
+                            f"{dump[offset:offset + len(old)].hex(' ')}, expected {old.hex(' ')}")
         out.append((offset, payload, f"raw {why}"))
     for offset, old, spec, why in screen.get("tiles", []):
         tiles = frame_tiles(spec, None, base)

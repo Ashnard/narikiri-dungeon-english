@@ -94,6 +94,10 @@ ITEMS = {
     "frame_at": 0x1190F,
     # tab (cols 1..3) and the use/discard submenu (12..14, 16..18), now addressing the appended slots
     "frame": {0: "0E D6 D7 D8 0E 00 00 00 00 00 0E 00 D9 DA DB 00 DC DB DD 0E"},
+    # The category list below the box is a chain of runs starting at 0x11990, but the words do NOT each begin with a
+    # count byte where the tiles appear: at 0x11996 the bytes are `A2 C0 C9 C2 C3 C4 C5 C6`, so `C3 C4 C5` (ba-tsu-ji)
+    # starts mid-run and has no count of its own. Writing a `03` in front of it corrupted the chain (round 24). The
+    # category rows need their run boundaries mapped before they can be re-pointed.
 }
 SCREENS.append(ITEMS)
 
