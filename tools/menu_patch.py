@@ -60,7 +60,7 @@ def tiles_for(spec, glyphs, base=GLYPH_BASE):
 def frame_tiles(spec, glyphs, base=GLYPH_BASE):
     tiles = []
     for token in spec.split():
-        if len(token) == 1 and token in glyphs:
+        if len(token) == 1 and token in (glyphs or ""):
             tiles.append(base + glyphs.index(token))
         elif len(token) == 2:
             tiles.append(int(token, 16))
@@ -69,10 +69,32 @@ def frame_tiles(spec, glyphs, base=GLYPH_BASE):
     return tiles
 
 
+def _frame_writes(screen, base):
+    out = []
+    for index, spec in screen.get('frame', {}).items():
+        tiles = frame_tiles(spec, None, base) if isinstance(spec, str) else []
+        if len(tiles) != 20:
+            raise MenuError(f"{screen['name']}: frame record {index} has {len(tiles)} tiles, expected 20")
+        out.append((screen['frame_at'] + index * 21 + 1, bytes(tiles), f"frame row {index}"))
+    return out
+
+
 def build_screen(screen):
     """Return [(offset, bytes, why)] for one screen, fully validated."""
-    glyphs = screen["glyphs"]
     base = screen.get("base", GLYPH_BASE)
+
+    # A relocated screen: the glyph list is copied to free space with extra slots appended, and the single immediate
+    # that points at it is re-pointed. Used when a page packs its words too tightly for slot edits.
+    if "relocate" in screen:
+        new_at, ref = screen["relocate"]
+        codes = bytes(screen["raw_glyphs"]) + b"\x00"
+        addr = win(new_at)
+        return [
+            (new_at, codes, f"relocated glyph list ({len(codes) - 1} slots)"),
+            (ref, bytes([addr & 0xFF, addr >> 8]), "upload call re-pointed at the relocated list"),
+        ] + _frame_writes(screen, base)
+
+    glyphs = screen["glyphs"]
     slots = screen["glyph_slots"]
     if len(glyphs) > slots:
         raise MenuError(f"{screen['name']}: {len(glyphs)} glyphs in {slots} slots")

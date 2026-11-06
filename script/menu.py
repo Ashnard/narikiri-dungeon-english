@@ -75,18 +75,27 @@ SCREENS = [STATUS]
 # つかう / すてる submenu (cols 12..14 and 16..18). Its glyph list's base tile is 0xA7, and the three submenu cells each
 # hold three glyphs, so the English is `ITM` / `USE` / `DEL`.
 ITEMS = {
-    "name": "items page (tab and submenu)",
-    # codes start AFTER the `20 01 NN` prefix that sets the base tile (the prefix must be left alone)
-    "glyphs_at": 0x119D6,
-    # the shipped list is 47 codes, but the uploader wraps at 32 slots, so 32..46 overwrite 0..14 anyway
-    "glyph_slots": 32,
+    "name": "items page (tab and submenu, relocated list)",
+    # The shipped list packs its words tightly (do-u-gu and tsu-ka-u share a slot; a-ku-se-sa-ri shares one with
+    # shi-na-ri-o-a-i-te-mu), so slot edits break other words. Instead the list is RELOCATED to free bank-4 space with
+    # the original 44 glyphs preserved and 8 letter slots appended past them, and only the tab/submenu row is pointed at
+    # the new tiles. No other word's slots change, so the categories cannot break. (Glyph lists are not capped at 32
+    # slots - verified by reading VRAM back; see docs/re/menu.md.)
+    "relocate": (0x13A4B, 0x2002B),      # (new file offset, offset of the LD HL immediate that points at the list)
+    "raw_glyphs": bytes([
+        0x20, 0x01, 0x8A,   # the 20 01 NN prefix sets the base tile; it must stay at the head of the list
+        0x15, 0xB3, 0x09, 0xC2, 0xB6, 0xBD, 0xC3, 0xD9, 0xBC, 0xAE, 0x0D, 0xC5, 0xC6, 0xD3, 0xB1, 0xD8,
+        0xCF, 0xBE, 0xDD, 0x7D, 0x80, 0x84, 0x70, 0xB0, 0x94, 0xFB, 0x72, 0xED, 0x74, 0x7B, 0x81, 0x7E,
+        0x9B, 0xB8, 0x7F, 0x88, 0x78, 0x75, 0x86, 0xC0, 0x1E, 0xC9, 0xAD, 0xCB,
+        # slots 44..51: I T M U S E D L  ->  tiles 0xD6..0xDD
+        0x49, 0x54, 0x4D, 0x55, 0x53, 0x45, 0x44, 0x4C,
+    ]),
     "base": 0xAA,
-    "glyphs": " ABCDEFGHIJKLMNOPQRSTUVWXYZ",
-    "runs_at": None,
     "frame_at": 0x1190F,
-    "frame": {0: "0E I T M 0E 00 00 00 00 00 0E 00 U S E 00 D E L 0E"},
+    # tab (cols 1..3) and the use/discard submenu (12..14, 16..18), now addressing the appended slots
+    "frame": {0: "0E D6 D7 D8 0E 00 00 00 00 00 0E 00 D9 DA DB 00 DC DB DD 0E"},
 }
-# SCREENS.append(ITEMS)  # superseded by the slot LITERALS below (no whole-list rewrite)
+SCREENS.append(ITEMS)
 
 # Formation page. Its tab and its "formation leader" header are one frame row at 0x11A18, and both words come from a
 # six-glyph list at 0x11A93: prefix `20 01 24`, then た れ つ リ ー ダ, base tile 0x44. The い of たいれつ is drawn from
