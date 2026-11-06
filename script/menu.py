@@ -257,10 +257,11 @@ BYTES = [
     # --- in-game SAVE screen: データをセーブしますか? -> SAVE DATA?, ガルド -> GALD, じかん -> TIME ---
     # PREPARED, NOT ENABLED: it cannot be verified on screen yet. Its run table is at 0x11DB1 (12 <prompt> / 02 47 48 LV /
     # 03 49 4A 4B ガルド / 03 4C 45 4D じかん) and its glyph list at 0x11DC9 (base 0x3C, 18 glyphs, uploaded by the only
-    # `LD HL,0x5DC9` + far-call-0x0959 site, at 0x2D61E). The list moves to 0x13F80 with eleven letter slots appended
-    # (tiles 0x4E..0x58), the prompt keeps its run in place (12 tiles, padded with spaces so the LV run after it does not
-    # move), and GALD/TIME get new 4-tile runs at 0x13FB0/0x13FB5 with the `LD HL` immediates at 0x2D829/0x2D835
-    # re-pointed. The draw sites are 0x2D90C (prompt), 0x2D807/0x2D813/0x2D81F (LV), 0x2D829 (ガルド), 0x2D835 (じかん).
+    # `LD HL,0x5DC9` + far-call-0x0959 site: `21 c9 5d` at 0x2D61A, operand 0x2D61B). The list moves to 0x13F80 with eleven
+    # letter slots appended (tiles 0x4E..0x58), the prompt keeps its run in place (12 tiles, padded with spaces so the LV
+    # run after it does not move), and GALD/TIME get new 4-tile runs at 0x13FB0/0x13FB5 with the `LD HL` immediates
+    # re-pointed. The draw sites (all operand addresses, checked byte-for-byte by `work/verify_handoff.py`) are 0x2D90C
+    # (prompt), 0x2D805 / 0x2D811 / 0x2D81D (LV x3), 0x2D829 (ガルド) and 0x2D835 (じかん).
     # Why it is off: the screen is reachable only in-game at a memory stone, and neither route available here re-draws it -
     # the player's ss6 savestate renders it through tools/gbdbg/mgbarun but the screen is already drawn in VRAM and the
     # harness's key presses do not reach the game (`10:20:DOWN` moves nothing over 460 frames). Enable these five entries
@@ -452,7 +453,7 @@ SCREENS.append(SAVEFILE)
 # screen exists, because shipping unverified menu data is how the title screen broke twice.
 SAVE_SCREEN = {
     "name": "in-game save screen (prompt + bottom bar)",
-    "relocate": (0x13F80, 0x2D61F),
+    "relocate": (0x13F80, 0x2D61B),   # operand of `LD HL,0x5DC9` at 0x2D61A
     "base": 0x3C,
     "raw_glyphs": bytes([
         0x20, 0x01, 0x1C,                                   # prefix: base = 0x20 + 0x1C = 0x3C
