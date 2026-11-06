@@ -146,6 +146,30 @@ def t_build_boots():
     return "boots with text on screen"
 
 
+def t_menu_applied():
+    """The built ROM must contain the menu-screen patch, not just the dialogue text.
+
+    `build.py` applies insert.py and then menu_patch.py in place. Reproducing both here catches the failure mode where a
+    build is made by insert.py alone and every menu screen silently reverts to Japanese.
+    """
+    import menu_patch
+    data = ins.ROM.read_bytes()
+    rows = ins.load_translations()
+    expected = bytearray(data)
+    buf, _ = ins.apply(data, rows)
+    expected[:] = buf
+    ins.fix_checksum(expected)
+    for screen in menu_patch.menu.SCREENS:
+        for offset, payload, _why in menu_patch.build_screen(screen):
+            expected[offset:offset + len(payload)] = payload
+    ins.fix_checksum(expected)
+    built = (ROOT / "build" / "topnd_en.gbc").read_bytes()
+    if bytes(expected) != built:
+        bad = [i for i in range(len(built)) if expected[i] != built[i]]
+        raise RuntimeError(f"build differs from insert+menu in {len(bad)} bytes, first {[hex(b) for b in bad[:5]]}")
+    return f"{len(menu_patch.menu.SCREENS)} menu screen(s) present"
+
+
 def main():
     fast = "--fast" in sys.argv
     print("== checks")
@@ -156,6 +180,7 @@ def main():
     check("translations exist, match the ROM and fit", t_translations)
     check("pointer tables are refused", t_pointer_guard)
     check("build touches only translated bytes", t_only_translated_bytes)
+    check("menu screens are in the build", t_menu_applied)
     if not fast:
         check("build boots in the emulator", t_build_boots)
 

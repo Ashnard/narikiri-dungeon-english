@@ -73,6 +73,11 @@ def main():
 
     image = bytearray(out.read_bytes())
     apply_code_patches(image)
+    # insert.py fixes the header checksum for the text; the menu and code patches above change bytes after that, so the
+    # checksum has to be recomputed last or the build ships with a stale one.
+    sys.path.insert(0, str(ROOT / "tools"))
+    import insert
+    insert.fix_checksum(image)
     out.write_bytes(bytes(image))
 
     print(f"== built {out.relative_to(ROOT)} ({out.stat().st_size} bytes)")
