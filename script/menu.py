@@ -270,6 +270,24 @@ BYTES = [
     (0x14262, b"\xca", b"\x59", "in-game confirm pair glyph 1 (は; the yes label's first cell): -> Y"),
     (0x14263, b"\xb2", b"\x20", "in-game confirm pair glyph 2 (い; yes cell 2 and both doubled no cells): -> blank"),
     (0x14264, b"\xb4", b"\x4e", "in-game confirm pair glyph 3 (え; the no label's third cell): -> N"),
+    # --- form names (the status-detail page's left label on row 14) ---
+    # The page prints the character's current form name by resolving a form id through a pointer table in bank 3 and
+    # handing the resulting string to the interpreter at tile base 0x50, padded to the field's 8 cells (bank 12, CPU
+    # 0x5686-0x5694: `LD A,(DE+0x15)` -> far call 0x40A9 -> `LD D,H / LD E,L / LD A,8 / CALL 0x1236`). The resolver at
+    # file 0xC0A9 picks the table by id: ids 1..0x63 use the pointer table at 0xC18C, 0x64..0xC7 use 0xC3A0, and ids
+    # above that use 0xC5B0. Because the tables are pointer tables, a longer English name only needs its pointer moved -
+    # these three do that, into free bank-3 space at 0xFA58 (the only untouched zero run in bank 3).
+    (0xFA58, bytes(9), b"NARIKIRI\x00", "form name A0 (なりきりし) relocated: NARIKIRI"),
+    (0xC18C, b"\x12\x42", b"\x58\x7a", "form table A entry 0 pointer 0x4212 -> 0x7A58"),
+    (0xFA62, bytes(9), b"NARIKIRI\x00", "form name B0 (なりきりし) relocated: NARIKIRI"),
+    (0xC3A0, b"\x26\x44", b"\x62\x7a", "form table B entry 0 pointer 0x4426 -> 0x7A62"),
+    (0xFA6C, bytes(6), b"ACTOR\x00", "form name A42 (やくしゃ): STAR -> ACTOR (the same fix the job table got)"),
+    (0xC1E0, b"\x1d\x43", b"\x6c\x7a", "form table A entry 42 pointer 0x431d -> 0x7A6C"),
+    # The form name fills its 8-cell field exactly (NARIKIRI is 8 letters, and 7 is the longest Japanese form name), so the
+    # requirement label has to start one cell later to keep a gap: without this the screen reads `NARIKIRILIFE EXP 0`. The
+    # value keeps its 2-cell field at cells 17..18 (and the box border is cell 19), which is why the label is the thing
+    # that moved and why it is 7 glyphs ("LIFE XP"): an 8-cell label at cell 10 would end under the value.
+    (0x31731, b"\x0c", b"\x0d", "status detail: LIFE EXP label dst 0xD40C -> 0xD40D (keeps a gap after the form name)"),
     # --- load screen bottom bar: ガルド -> GALD, じかん -> TIME ---
     # The two Japanese runs are 3 tiles each and the English is 4, so they move into the zero-filled gap at 0x13F20 (in
     # bank 4, right after the relocated save-file list) and the two `LD HL` immediates that draw them are re-pointed.
@@ -509,19 +527,24 @@ STATS_DETAIL = {
         # slot 70 -> tile 0xCF. (Measured: S landed at 0xCF, T at 0xD0.) Adding 73 instead was the round-30 garble.
         # slots 70..84: S T A N E X O V I C L F P space R -> tiles 0xCF..0xDD
         0x53, 0x54, 0x41, 0x4E, 0x45, 0x58, 0x4F, 0x56, 0x49, 0x43, 0x4C, 0x46, 0x50, 0x20, 0x52,
+        # slot 85: M -> tile 0xDE, for the form-level label below ("FORM LV"). 0xDE was free on this screen: the list
+        # ran to 0xDD and the portrait tiles start at 0xE0.
+        0x4D,
     ]),
     "raw": [
         (0x11C7B, b"\x05\xae\xa8\xf9\xad\x89", "D2 D3 D4 D0 DC", "a-to-ik-tsu -> NEXT"),
         (0x11C34, b"\x06\xac\xa3\xa7\xad\x9a\x9d", "D2 D5 D6 D7 D8 D3", "mi-ju-ku-mo-no -> NOVICE"),
-        (0x11C84, b"\x08\xa3\x93\xaa\xf9\x96\xf9\x96\x93", "D9 D7 DA D3 DC D3 D4 DB", "ji-n-se-i-ke-i-ke-n -> LIFE EXP"),
+        (0x11C84, b"\x08\xa3\x93\xaa\xf9\x96\xf9\x96\x93", "D9 D7 DA D3 DC D4 DB", "ji-n-se-i-ke-i-ke-n -> LIFE XP (7 cells)"),
         (0x11C77, b"\x03\xb8\xb9\xfc", "D0 DD D2", "na-ri-<icon> -> TRN (narikiri gauge, 3 cells)"),
+        # Row 14's other requirement label: `ke-i-ta-i-re-be-ru` = けいたいレベル, drawn at row 14 col 11 when the form
+        # needs a LEVEL instead of experience (bank 12 CPU 0x5698 checks the form record's first byte against 3).
+        (0x11C66, b"\x07\x96\xf9\xa6\xf9\xb3\xb4\xb5", "DA D5 DD DE DC D9 D6", "ke-i-ta-i level -> FORM LV"),
     ],
     # The つよさ tab is NOT drawn from a row in this region: writing at 0x11AA7 and then 0x11AAD left the tab unchanged,
     # and those addresses are inside other structures, so both attempts are removed rather than left as blind writes.
     # Find the tab's own draw site before retrying.
 }
-# DISABLED (round 30): the three labels were re-pointed at appended slots 73..86, but the screen rendered OIVE / OCLEPV /
-# FAVTVIR - the appended glyphs are NOT landing at tile base+73 on this page, so its uploader does something different
-# from the items/skills pages (which both worked this way). Reverted; the appended-order mapping needs measuring on THIS
-# screen before another attempt. Known-good tiles are in the comment above.
-SCREENS.append(STATS_DETAIL)  # TEMPORARILY ENABLED for a slot-mapping measurement (round 31)
+# History: round 30 re-pointed the three labels at appended slots 73..86 and the screen rendered OIVE / OCLEPV / FAVTVIR,
+# because the appended glyphs do not land at base+73 on this page (they land at base+70: S at tile 0xCF). Round 31 measured
+# the real offset and the page has shipped since; the class-name/requirement fixes are in BYTES and the `raw` run below.
+SCREENS.append(STATS_DETAIL)

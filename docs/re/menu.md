@@ -327,6 +327,42 @@ Recipe that verifies this without a watchpoint:
                                                 # write the wanted glyphs into those tiles on a box state and press A:
                                                 # the page is cached, so the box renders what the patched ROM would
 
+### VRAM tile addressing: the tile table is SIGNED unless LCDC bit 4 is set
+
+This one wrong assumption invalidated a whole family of readings, so it comes before the status-detail page. The menus
+(and the in-game screens) run with LCDC `E3`/`E7`, i.e. **bit 4 clear**, which selects the signed tile table at `0x8800`:
+the data for map tile *n* lives at
+
+    addr = 0x9000 + int8(n) * 16            (= 0x8800 + ((n + 0x80) & 0xFF) * 16)
+
+For `n >= 0x80` that is the familiar `0x8000 + n*16`, which is why every earlier probe worked on high tiles (the dialogue
+box, the description rows, the appended letter slots) and failed on low ones - so `work/probe_ui.py` read the status-detail
+class-name tiles (`0x50..0x57`) at the wrong address and reported "matches no font glyph", and the handoff concluded that
+no upload supplied them. It now resolves the address through LCDC bit 4. `work/glyph_id.py` had the same bug.
+
+### The status-detail page: form names and the requirement label
+
+The page prints, on row 14, the character's current **form name** (cells 1..8, tile base `0x50`) and a **requirement
+label** (cells 9..16 or 11..17) followed by a value:
+
+| address (file) | meaning |
+|---|---|
+| `0x31686` (bank 12, CPU `0x5686`) | `LD A,(DE+0x15)` -> far call `0x40A9` -> `LD D,H / LD E,L / LD A,8` -> `CALL 0x1236`, i.e. resolve the form id and print the name at base `0x50` |
+| `0xC0A9` (bank 3) | the resolver. Ids 1..`0x63` index the pointer table at `0xC18C`, `0x64..0xC7` index `0xC3A0`, and anything above indexes `0xC5B0`. It also returns `A=3` |
+| `0xC18C`, `0xC3A0`, `0xC5B0` | the three form-name pointer tables (16-bit CPU addresses; 67 / 67 / 20 entries). Because they are pointer tables, a longer English name only needs its pointer moved |
+| `0x316A2` (CPU `0x56A2`) | draws the *form-level* label run (`LD HL,0x5C66`, i.e. file `0x11C66`) at buffer `0xD40E` = row 14 col 11 |
+| `0x3172D` (CPU `0x572D`) | draws the *life-experience* label run (`LD HL,0x5C84`, file `0x11C84`) at `0xD40C` = row 14 col 9, then a 2-cell number at `0xD414` (cells 17,18) |
+| `0x316B6` (CPU `0x56B6`) | writes the form-level *value* as one tile at `0xD415` (cell 18) |
+
+Layout budget, measured: **name 1..8, gap, label, value 17..18, box border 19**. The longest Japanese form name is 7, so
+the original always leaves one blank cell after the name; an 8-letter name fills the field and fuses with the label
+(`NARIKIRILIFE EXP 0`). That is why the life-experience label is now `LIFE XP` (7 cells) drawn one cell later, and why
+`NARIKIRI` (the glossary's rendering of なりきりし) still fits.
+
+Two quirks that are **original behaviour, not regressions**: short form names leave the previous screen's glyphs in the
+rest of the 8-cell field (`UKYKLUE` on KLUE's page - the Japan dump shows `ウキュKLUE`), and the field's stale cells come
+from the character-name row because both print into tiles `0x50+`.
+
 ## Still unknown
 
 - Which other screens use which tables. The pause menu has at least: the status tab (above), a skills tab, an
