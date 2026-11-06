@@ -182,7 +182,7 @@ CONTROL = set(CONTROL_WIDTH)
 # prompts, bank 32 Tortis Village (ここは、トーティス村です / トムのいえ), bank 34 Valhalla town dialogue. A savestate from the
 # user landed on an untranslated caption, which is how this surfaced - the earlier "every string is translated" claim
 # was only ever true of the banks listed here, and the list was wrong.
-TEXT_BANKS = (2, 3, 5, 9, 25, 26, 27, 28, 29, 30, 32, 33, 34, 35, 36, 38, 39, 40, 42)
+TEXT_BANKS = (2, 3, 5, 9, 25, 26, 27, 28, 29, 30, 32, 33, 34, 35, 36, 38, 39, 40, 42, 79)
 
 # Two banks are mostly graphics with a small prose island. There, "plausible text" is not enough - a string must read
 # as a sentence to count, or the artwork around it comes along too. The marker is a Japanese verb ending.
@@ -238,7 +238,7 @@ TEXT_REGIONS = {
     #   bank 79: 0x13DF00-0x13FFFF (だれもいません)
     35: ((0x08E800, 0x08FBFF),),
     42: ((0x0AB400, 0x0ABFFF),),
-    38: ((0x098000, 0x0998D0),),
+    38: ((0x098000, 0x0998D0), (0x09AC00, 0x09BD00)),
     39: ((0x09C000, 0x09DF0D),),
     # Banks 25 and 32 were added late and had no bounds, so they carried hundreds of rows of data as "untranslated
     # text" - three translator agents independently refused blocks of it and proved each from the raw bytes, the same
@@ -269,6 +269,11 @@ TEXT_REGIONS = {
     # be the only one with real dialogue left: 18 prose strings, all inside 0x69800-0x6AFFF (e.g. 0x0699BF the save prompt,
     # 0x069C02 人は、あやまちをおかすように…). The other uncovered banks produced only graphics noise.
     26: ((0x069800, 0x06AFFF),),
+    # Bank 79 holds the MENU text: a player screenshot of the status screen showed とくぎ / そうび / どうぐ / たいれつ /
+    # さくせん / つよさ / ちゅうだん still in Japanese, and a byte search put them here at 0x13DF91
+    # ("とくぎ   どうぐ、こうげき  さくせん、ぼうぎょ  にげる"). The bounds below were already recorded in the notes above
+    # but the bank was never added to TEXT_BANKS, so the text was never extracted. Everything before 0x13DF00 is graphics.
+    79: ((0x13DF8A, 0x13E190),),
 }
 
 
