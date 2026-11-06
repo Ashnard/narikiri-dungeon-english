@@ -49,6 +49,46 @@ Two dead ends worth recording, so they are not repeated:
 Next step: catch the glyph-composition routine by watching the **tile data** it writes, which needs a VRAM read that
 does not go through the PPU-blocked path (compare `emulator_get_tile_data()` snapshots, or watch the tile-map array).
 
+## The renderer is a display list (round 28)
+
+Watching `0x99C2` for a **glyph** write, with the harness driving its own input (`watchm ... auto e0` alternates A and
+START each iteration), caught it and produced the call chain:
+
+```
+WATCHM change frame=67 00>E0
+HITM pc=4D24 bank=01 00>E0  [01]0x4d24: 12  ld [de],a   (step 52237)
+BT [00] stack=C0E9 -> 4D10 : [01]0x4d0d: cd 1f 4d  call $4d1f
+BT [01] stack=C0EB -> 4326 : [01]0x4323: cd 6c 4c  call $4c6c
+```
+
+The pieces, all in bank 1 (except the builder in bank 0):
+
+- **`0x4D1F` — write one map cell.** It consumes a 3-byte record from `(HL)`:
+  ```
+  4D1F  2a  ld a,[hl+]     ; destination low
+  4D20  5f  ld e,a
+  4D21  2a  ld a,[hl+]     ; destination high
+  4D22  57  ld d,a
+  4D23  2a  ld a,[hl+]     ; tile index
+  4D24  12  ld [de],a
+  4D25  c9  ret
+  ```
+- **`0x4D0A` — the caller**: `call 0x15f8` (build/advance), `call 0x4d1f` (flush one cell), then `ld de,0xc748` and
+  `ld [de],a` / `inc de` — i.e. it stores the updated stream pointer (L, H) into **`0xC748`**, the very pointer that was
+  identified long before as the text engine's stream pointer.
+- **`0x15F8` — a display-list `memcpy`**: reads a 4-byte header (dest lo, dest hi, count, source page) then copies bytes
+  from `(HL)` to `(DE)`. So the engine builds a list of blit commands and executes them, which is why glyphs end up in
+  their own tile slots and why the map holds sequential indices.
+
+### Where this leaves the VWF patch
+
+The map cell write is understood, but it is only the tail of the pipeline. The tile index in that 3-byte record is
+computed **earlier**, by whatever builds the display list - that is where a column advance lives, and therefore where a
+4px or 5px advance must be introduced. Static search for the base constant did not pin it down: `ADD A,0xE0` at
+`bank1:0x400E` is a **false positive** (`3E C6` is `LD A,0xC6` at `0x400D` and `E0 46` is `LDH (0x46),A`), and the other
+hits are in unrelated banks. Next: trace the record builder by watching the 3-byte record as it is produced (the stream
+pointer at `0xC748` is known, so watch the bytes just past it), or break on `0x4D1F` and inspect `HL`/`DE` on entry.
+
 ## Harness state at round 27
 
 Working and verified: ROM loads and boots, `frames`/`step`/`press` (input proven by differing screenshots), `regs`,
