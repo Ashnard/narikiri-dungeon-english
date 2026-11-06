@@ -162,6 +162,28 @@ ROM, which makes runtime composition possible without a pair table in ROM:
 4. Make `bank0:15A5`'s slot advance happen once per pair instead of once per character.
 5. Re-flow the corpus to 36 characters per line (18 tiles x 2 glyphs).
 
+### The 4px font table exists and is verified (round 33)
+
+`tools/make_font4.py` builds it and `tools/make_font4.py` + `work/font4/line4px.png` prove it:
+
+- **49 glyphs, 4 bytes each = 196 bytes**, which fits the only free space in bank 0x2A (a 321-byte zero run at bank
+  address `0x583A`). Bank 0x2A is mandatory because the display-list executor hard-codes it (`ld a,0x2A; ld [0x2100],a`),
+  and 8 bytes per glyph would not fit, so rows are **nibble-packed: two 4px rows per byte**.
+- Glyphs come from m3x6 at native size 16 (4.0px advance, 6-7px height). Verified by unpacking straight from the stored
+  table: `A`, `C`, `H`, `M`, `W` all read correctly, and composing pairs produces legible text -
+  **"A CHILD HOLDS GREAT PROMISE" in 14 tiles** (27 characters) against 16 characters today.
+
+So the font half is done and proven. What remains is purely ROM code, and that is the risk:
+
+1. a composition routine (two packed glyphs -> one 16-byte tile, in WRAM scratch),
+2. patching the builder at `bank5:40C1` to emit one copy per **pair** and write both map cells,
+3. `bank0:15A5` slot advance once per pair,
+4. re-flow to 36 characters per line.
+
+The builder is only **partially decoded**: the command emitted at `bank5:40C1` computes its source from the *slot* value
+(`ld a,[0xC700]; add a,0x80; swap a`), which does not match the `0x5D1B` source actually observed at the executor for the
+`A` glyph. Until that discrepancy is resolved, patching the builder would be guesswork.
+
 ## What the display list contains per character (round 30)
 
 Stopping at the executor `0x15F8` while text is drawn dumps the command stream. Each character produces **two** commands,
