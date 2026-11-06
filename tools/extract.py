@@ -121,10 +121,17 @@ def main():
     # Delete extracts this run did not produce. Without this a bank that stops yielding strings leaves its old file
     # behind, and the inserter then validates translations against a stale table - which is exactly how a stale bank 5
     # kept claiming 0x60 was a backtick after the glyph had been pinned to 男.
-    for stale in SCRIPT.glob("bank*.txt"):
-        if stale.name not in keep:
-            stale.unlink()
-            print(f"  removed stale {stale.name}")
+    #
+    # Only when a FULL extract runs, though: with `--bank 27` this loop would delete every other bank's extract, which is
+    # what happened during the bank 27/28 work (the files were recovered from git). A partial run must not police files
+    # it was never asked to produce.
+    if args.bank:
+        print("partial extract: leaving other banks' files alone")
+    else:
+        for stale in SCRIPT.glob("bank*.txt"):
+            if stale.name not in keep:
+                stale.unlink()
+                print(f"  removed stale {stale.name}")
     print(f"wrote {written} files")
 
 

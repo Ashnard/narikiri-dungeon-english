@@ -359,3 +359,8 @@
 # the chest/item messages: the item name (already translated) is printed first, then this string is appended, so it must
 # read as a continuation. Matches the copy at 0x0768AB that was already translated as " GOT IT.|".
 06F154	 GOT IT.|
+
+# Bank 1 message island (see script/bank001.txt). The chest message the user reported: the control prints the item name,
+# so the English keeps it and reads "PWRERNGF GOT IT.".
+04D26	{05E8FD} GOT IT.
+04D34	{06E8FD} GALD GOT.

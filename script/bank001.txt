@@ -1,0 +1,20 @@
+# bank 1 - hand-extracted: a small island of message data inside a code bank.
+#
+# Bank 1 is not a text bank and tools/extract.py never looked at it, which is why the chest message shipped in Japanese:
+# a user screenshot showed an English item name ("PWRERNGF") followed by "を てにいれました。".
+#
+# The bytes sit directly after a routine that ends `RET` at 0x4D25:
+#   0x4D1F: 2A       ld a,[hl+]
+#   0x4D20: 5F       ld e,a
+#   0x4D21: 2A       ld a,[hl+]
+#   0x4D22: 57       ld d,a
+#   0x4D23: 2A       ld a,[hl+]
+#   0x4D24: 12       ld [de],a
+#   0x4D25: C9       RET
+#   0x4D26: 05 E8 FD A6 01 C3 C6 B2 DA CF BC C0 A1 00    "<05E8FD>を、てにいれました。"
+#   0x4D34: 06 E8 FD E7 9C F5 A6 01 C3 C6 B2 DA CF BC C0 A1 "<06E8FD>ガルドを、てにいれました。"
+#
+# <05E8FD> and <06E8FD> are controls that print the item name and the gald amount, so English keeps them.
+# <XX> = unmapped code (report it, do not guess)
+04D26	<05E8FD>を、てにいれました。	
+04D34	<06E8FD>ガルドを、てにいれました。	

@@ -182,11 +182,11 @@ CONTROL = set(CONTROL_WIDTH)
 # prompts, bank 32 Tortis Village (ここは、トーティス村です / トムのいえ), bank 34 Valhalla town dialogue. A savestate from the
 # user landed on an untranslated caption, which is how this surfaced - the earlier "every string is translated" claim
 # was only ever true of the banks listed here, and the list was wrong.
-TEXT_BANKS = (2, 3, 5, 9, 25, 29, 30, 32, 33, 34, 35, 36, 38, 39, 40, 42)
+TEXT_BANKS = (2, 3, 5, 9, 25, 27, 28, 29, 30, 32, 33, 34, 35, 36, 38, 39, 40, 42)
 
 # Two banks are mostly graphics with a small prose island. There, "plausible text" is not enough - a string must read
 # as a sentence to count, or the artwork around it comes along too. The marker is a Japanese verb ending.
-PROSE_ONLY_BANKS = {35, 42}
+PROSE_ONLY_BANKS = {27, 28, 35, 42}
 PROSE_MARKERS = ("です", "ます", "ました", "ません", "ください", "でしょう", "なさい", "ですか")
 
 
@@ -256,6 +256,15 @@ TEXT_REGIONS = {
     # Bank 40's story text ends at 0x0A2D1E. From 0x0A2D7A the extract was reporting pointer tables (0x0A2D70 begins
     # `97 00 23 02 0A CA 08 02`) and code (0x0A2E63 = `C0 2E 16 D8`); a translator agent refused 71 rows there.
     40: ((0x0A0000, 0x0A2D1E),),
+    # Banks 27 and 28 were missing from TEXT_BANKS entirely, so a whole block of the game shipped untranslated: the chest
+    # message tail at 0x06F154 (a user screenshot showed an English item name followed by Japanese) and the Arcana card
+    # messages at 0x06CC2E / 0x071293. Bounds from a prose-density scan (tools/research/prose_scan.py, strings containing
+    # です/ます/ました/ません/ください/でしょう/なさい), the same method used for banks 35/42/79:
+    #   bank 27: 65 prose strings, all inside 0x6C800-0x6FFFF (e.g. 0x06CCB0 とびらが、ひらきました。)
+    #   bank 28: 55 prose strings, all inside 0x70C00-0x73FFF (e.g. 0x071320 「ふしぎなつぼ」が、かがやきました。。)
+    # Both banks are mostly graphics, so PROSE_ONLY_BANKS gates them: a run must read as a sentence.
+    27: ((0x06C800, 0x06FFFF),),
+    28: ((0x070C00, 0x073FFF),),
 }
 
 
