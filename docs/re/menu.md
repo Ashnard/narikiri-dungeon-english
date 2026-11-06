@@ -186,6 +186,28 @@ Consequence, and it is the fix for the pages that would not translate: a page th
 other word keeps the slots it had, so nothing else moves. The three failed attempts at the items page (shared `う`,
 shared `ア`) were working around a limit that does not exist.
 
+### 0x00 inside a run can be a placeholder, not a space
+
+The skills page's help rows look like runs of 17/16/15 tiles, and rewriting them renders the words but garbles
+individual letters (`T? ?S? A SKILL`) - identically whether the list is relocated or not. The cause, found by comparing
+each VRAM tile against the font sheet: **the `0x00` bytes in those runs are placeholders that the engine overwrites with
+dynamic content** (the registered-skill icons). Measured on the finished screen:
+
+```
+run  @0x11765: 00 00 B9 00 B9 00 AF A2 AD BA A3 BB BC A5 A8 A9 F8
+buffer row 14: 9A B9 9B B9 9C AF A2 AD BA A3 BB BC A5 A8 A9 F8
+                      ^^    ^^    ^^   the three 00s became icons 9A/9B/9C
+```
+
+so the non-zero tiles line up exactly and only the placeholders differ. Consequence: on such a row the English must be
+written **around** the placeholders (leave `0x00` where it is), and the usable cell count is smaller than the run length
+(row 14: 13 usable of 17; row 16: 14 of 16).
+
+This also explains why three separate attempts across rounds 6, 7 and 18 failed the same way: it was never a slot or base
+problem. Measure a row this way before rewording it:
+
+    work/glyph_id.py   # buffer tile -> VRAM bytes -> match against the font sheet -> character
+
 ### The end-to-end attempt that garbled, and what it taught
 
 The first attempt rewrote the runs **without re-pointing the display list**, and every row after the first came out as
