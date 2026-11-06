@@ -4,6 +4,45 @@ The renderer work needs a debugger. PyBoy gives one PC sample per frame and no w
 wall for many rounds. mGBA 0.10 does have scripting, and two builds are now in the workspace
 (`mGBA-0.10.5-win32/`, `mGBA-0.10.5-ubuntu64-oracular.tar.xz`). Both contain Lua 5.4.7 statically linked.
 
+## Headless libmgba: reading the user's own savestates (round 38)
+
+mGBA's Qt debugger opens a window, so the user's savestates and recordings were unusable. They can be read without a
+window: build libmgba from source and drive it from a small C harness.
+
+```
+git clone --depth 1 --branch 0.10.5 https://github.com/mgba-emu/mgba.git ~/mgba/mGBA-src
+cmake ~/mgba/mGBA-src -DCMAKE_POLICY_VERSION_MINIMUM=3.5 -DBUILD_QT=OFF -DBUILD_SDL=OFF \
+      -DUSE_FFMPEG=OFF -DUSE_LUA=OFF -DUSE_ELF=OFF ...
+cmake --build . --target mgba
+```
+
+The prebuilt `.deb` from the release tarball **cannot be used**: it links `libavcodec.so.61` and `lua5.4`, which this
+release does not provide, so it cannot even be dlopen'd. Building the core with ffmpeg/lua/elf disabled avoids that.
+
+`tools/gbdbg/mgbarun.c` loads a ROM, loads a raw `0x11800` GB savestate, presses keys, runs frames and writes PNGs via
+`mCoreTakeScreenshotVF`. Four bugs, each found by backtrace rather than guesswork:
+
+| symptom | cause | fix |
+|---|---|---|
+| video 256x224, then segfault | `mCoreFind` picked the **GBA** core | use `GBCoreCreate()` |
+| segfault inside `_GBCoreReset` | core config never initialised (`mCoreConfigGetIntValue` on a null hash table) | `mCoreInitConfig()` before `init` |
+| frames byte-identical across two different ROMs | my own `setVideoBuffer` buffer is not what the core renders into | let the core take its own screenshot |
+| "Savestate is for a different version of the game" | the state belongs to the ROM it was recorded with | load the matching ROM (`work/topnd_en_final.gbc` for the older movies) |
+
+Also: run a couple of frames **before** `core->loadState`, or the core stays frozen (LY pinned, nothing advances).
+
+### What a .mvl actually is
+
+`.mvl` is mGBA's **video log**, not an input movie: `mVL\0` magic, a header (frame count at `0x14`), a
+`mVL_BLOCK_INITIAL_STATE` block holding a full `0x11800` savestate, then zlib chunks of *video dirty-writes*
+(VRAM/palette/register/OAM records carrying a `0xDEADBEEF` marker). It records the **screen**, so there are no keypresses
+in it to replay.
+
+Consequences:
+- The embedded savestate loads and renders fine: `debug2` starts on the title screen, `debug3` at the namco logo.
+- Watching a log end-to-end needs `mVideoLogCoreFind` + `mVideoLogContext*`; wiring it up as a core makes `runFrame` hang.
+  A savestate taken just *before* the moment of interest is far more useful than a log.
+
 ## The renderer model is now known: glyphs are composed into their own tiles
 
 Reaching the actual dialogue in the headless harness settled what the renderer does, and it is better news than
