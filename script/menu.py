@@ -147,3 +147,29 @@ SKILLS = {
 LITERALS = [
     (0x11B4A, b"\xbb\xb8\xbe\xdd", "TACT", "tactics page tab (sa-ku-se-n, 4 cells)"),
 ]
+
+# Title screen start menu. Its list at 0x1155D (prefix `20 01 30`) starts sa-shi-yo-ka-ra-ji-me-ru..., base tile 0x50.
+# Three rows are stored as bare tile arrays closed by a control byte, not count-prefixed runs: new game (10 tiles at
+# 0x1143E), continue-from-suspension (16 at 0x11449) and continue-from-save (13 at 0x1145A). The i of sa-i-sho and the
+# ha of ...-ha-jimeru are drawn from the shared generic list (tiles 0xF9/0xF8); the English does not need them.
+TITLE = {
+    "name": "title start menu",
+    "glyphs_at": 0x1155D,
+    "glyph_slots": 32,
+    "base": 0x50,
+    "glyphs": " ABCDEFGHIJKLMNOPQRSTUVWXYZ",
+    "runs_at": None,
+    "tiles": [
+        (0x1143E,
+         bytes([0x50, 0xF9, 0x51, 0x52, 0x53, 0x54, 0xF8, 0x55, 0x56, 0x57]),
+         "N E W 50 G A M E 50 50", "new game"),
+        (0x11449,
+         bytes([0x58, 0x59, 0x5A, 0x5B, 0x5C, 0x51, 0x5D, 0x5E, 0x5F, 0x60,
+                0x53, 0x54, 0xF8, 0x55, 0x56, 0x57]),
+         "C O N T I N U E 50 S U S P E N D", "continue from suspension"),
+        (0x1145A,
+         bytes([0x61, 0x62, 0x63, 0x51, 0x5D, 0x5E, 0x5F, 0x60, 0x53, 0x54, 0xF8, 0x55, 0x56, 0x57]),
+         "C O N T I N U E 50 S A V E 50", "continue from save"),
+    ],
+}
+SCREENS.append(TITLE)

@@ -135,7 +135,16 @@ def build_screen(screen):
                 raise MenuError(f"{screen['name']} / {why}: {len(tiles)} tiles but the run holds {old[0]}")
         writes.append((offset, payload, f"raw {why}"))
 
-    # 7. single-byte code patches that make room for the English (e.g. narrowing a numeric field)
+    # 7. bare tile arrays at a fixed address: a row stored as tiles only, with no count prefix (the title menu's
+    #    entries are like this, each closed by a control byte that must not move).
+    for offset, old, spec, why in screen.get("tiles", []):
+        tiles = frame_tiles(spec, glyphs, base)
+        payload = bytes(tiles)
+        if len(payload) != len(old):
+            raise MenuError(f"{screen['name']} / {why}: {len(tiles)} tiles but the row is {len(old)} tiles")
+        writes.append((offset, payload, f"tiles {why}"))
+
+    # 8. single-byte code patches that make room for the English (e.g. narrowing a numeric field)
     for offset, expected, new, why in screen.get("patches", []):
         if ROM.read_bytes()[offset] != expected:
             raise MenuError(f"{screen['name']}: patch {offset:#08x} expected {expected:#04x} (ROM says "
