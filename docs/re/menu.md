@@ -167,6 +167,43 @@ name (どうぐ is slots 3,4,5 in that list, and the tab is `AA AB AC`, so base 
 So **always pass the right base** when decoding: `tools/menu_sites.py --glyphs 0x119D3 --base 0xA7`. Assuming `0x40`
 silently decodes another page's runs as this page's text.
 
+#### The prefix is data: base tile = prefix[0] + prefix[2] (measured, every list)
+
+The 3-byte prefix is **not** glyphs and **not** `0x20 0x01 <base>`. It is `<x> 01 <y>` and the base tile is the low byte
+of `x + y`. Verified against every list whose base is known independently:
+
+| list | prefix | `x + y` | base tile | confirmed by |
+|---|---|---|---|---|
+| title / start menu | `20 01 30` | `0x50` | `0x50` | rows draw at `0x50..0x57` |
+| items | `20 01 8A` | `0xAA` | `0xAA` | appended `I` landed on `0xD6` |
+| equipment | `20 01 6D` | `0x8D` | `0x8D` | `so-u-bi` tab is `8D 8E 8F` |
+| skills | `20 01 82` | `0xA2` | `0xA2` | `特技` tab at `A2..` |
+| status detail | `20 01 69` | `0x89` | `0x89` | `つ` of `つよさ` is `0x89` |
+| formation | `20 01 24` | `0x44` | `0x44` | `たれつ` tab is `44..` |
+| **shared generic UI** | `E0 01 10` | `0xF0` | `0xF0` | `+` on `0xF0`, `は` on `0xF8` (VRAM read) |
+| load / save-file | `76 01 0C` | `0x82` | `0x82` | `デ` on `0x82` (VRAM read) |
+
+Consequence: **writing letters over a prefix byte moves the whole list** and garbles every tile it owns. It happened once
+while probing this (the generic list's `0xE0` was overwritten with a letter, base became `0x5E`), which looks exactly like
+"the renderer ignores my change" - every tile the list owns stops matching the font sheet. Treat the prefix as data.
+
+### The はい / いいえ confirm widget: three shapes, one set of slots
+
+The pair is neither a run nor a string. It is baked into rows as tiles and drawn from the **shared generic UI list**
+(`0x12D87`, base `0xF0`), where `は`/`い`/`え` are slots 8/9/10, i.e. tiles `0xF8`/`0xF9`/`0xFA`:
+
+* narrow box `0x1138A` / `0x11395` - 6-cell records, yes at cells 2,3, no at cells 2,3,4;
+* wide box `0x1149F` / `0x114C8` - 20-cell records, yes at cells 16,17, no at cells 16,17,18;
+* a **third widget draws the same tiles from code**: the in-game `SUSPEND THE GAME?` confirm reads `F8 F9` at the cursor
+  and `F9 F9 FA` two cells to its right, yet the triple `F9 F9 FA` (and every row template containing it) is **absent
+  from the whole ROM**, so this one is composed at runtime. `work/sweep_box.py` bisects for it (zeroing
+  `0x10000-0x10400` stops the box drawing at all, so the widget's code is in that region).
+
+Every shape addresses the **negative** answer as `slot9 slot9 slot10`, so it always doubles its middle letter - which no
+English word does, and only は/い/え are free (H/P/T are the HP/TP labels: `02 FB FC` / `02 FD FC` on six screens, and
+the rest are menu/d-pad glyphs). With the middle slot blanked, the two answers become `Y` and `N`: the row boxes read
+`Y` / `N` left-aligned, and the code-drawn box reads `▶Y ... N`. `YES`/`NO` would need five distinct slots.
+
 ### The start menu composes small kana as separate glyphs
 
 The title screen's start menu (`さいしょからはじめる`) is one run of **ten** tiles at buffer row 1, columns 2..11:
