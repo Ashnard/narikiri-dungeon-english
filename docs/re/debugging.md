@@ -184,6 +184,42 @@ The builder is only **partially decoded**: the command emitted at `bank5:40C1` c
 (`ld a,[0xC700]; add a,0x80; swap a`), which does not match the `0x5D1B` source actually observed at the executor for the
 `A` glyph. Until that discrepancy is resolved, patching the builder would be guesswork.
 
+### The builder is fully decoded (round 34)
+
+The discrepancy that blocked round 33 is resolved. Reading B at the computation (`bank5:0x40D5`) shows B holds the
+**character code**, and `swap b` turns `0x41` (A) into `0x14`. The source address is then:
+
+```
+140D5  cb 30     swap b                 ; 0x41 -> 0x14
+140D8  e6 0f     and 0x0F  -> C = 0x04
+140DE  c6 0b     add 0x0B  -> 0x1B      ; source low  = (swap(code) & 0xF0) + 0x0B
+140E2  ce 59     adc 0x59  -> 0x5D      ; source high = (swap(code) & 0x0F) + 0x59
+```
+
+Verified on both characters seen in the stream: `A`(0x41) -> `0x5D1B` = font base + `0x41*16`, and space(0x20) ->
+`0x5B0B`, which is exactly the second record observed. So the builder emits, per character:
+
+1. `dest = 0x8000 + slot*16` (from `0xC700`, at `0x140C4`-`0x140D4`),
+2. `source = font(0xA990B + code*16)` (from the character code, at `0x140D5`-`0x140E4`),
+3. `tile = slot` for the map cell (at `0x140EF`-`0x140F2`).
+
+### Font table injected and verified (round 34)
+
+`tools/inject_font4.py` writes the packed 196-byte table into the only free space in bank 0x2A - the zero run
+`0xA983A..0xA990B` (209 bytes, 13 spare) - after refusing if any target byte is non-zero. It writes to
+`work/font4/topnd_font4.gbc`, never to the build.
+
+Verified no regression by running the same self-driving glyph watch against the injected ROM: it still reports
+`HITM pc=4D24 bank=01 00>E0` at frame 67 with the identical call chain, so the text pipeline is untouched.
+
+### Remaining patch work
+
+1. composition routine: two packed glyphs -> one 16-byte tile in a WRAM scratch, unpacking the nibble pairs,
+2. builder patch: emit one copy per **pair** (sourcing the WRAM scratch, which `ld a,[hl]` can read) and write both map
+   cells with the same slot,
+3. `bank0:15A5`: slot advance once per pair,
+4. re-flow to 36 characters per line.
+
 ## What the display list contains per character (round 30)
 
 Stopping at the executor `0x15F8` while text is drawn dumps the command stream. Each character produces **two** commands,
