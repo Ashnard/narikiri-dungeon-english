@@ -183,28 +183,33 @@ SKILLS = {
 #
 # Only THREE slots of that list are free to reuse. `H P T` (slots 11,12,13 -> tiles 0xFB..0xFD) are the HP / TP labels:
 # `02 FB FC` (HP) and `02 FD FC` (TP) appear as runs on six screens (0x113F3, 0x11635, 0x11A8E, 0x11C72, 0x12171,
-# 0x125B0). `+ - ○ ✕ ↑ ↓ → ←` are the menu/d-pad glyphs. So the only slots the pair itself owns are は い え, i.e. three
-# letters - enough for `OK` / `NO`, not for `YES` / `NO` (which needs Y E S N O = five).
+# 0x125B0). `+ - ○ ✕ ↑ ↓ → ←` are the menu/d-pad glyphs. So the only slots the pair itself owns are は い え (tiles
+# 0xF8..0xFA), and the two widgets address them in different SHAPES:
 #
-# Both box shapes leave the cell pattern the pair needs:
-#   0x1138A  06 | 0e 00 F8 F9 00 0e |          narrow はい  (cells 2,3 of 6)
-#   0x11395  06 | 0e 00 F9 F9 FA 0e |          narrow いいえ
-#   0x1149F  14 | 0e ... 00 0e 00 F8 F9 00 0e  wide はい    (cells 16,17)
-#   0x114C8  14 | 0e ... 0e 00 F9 F9 FA 0e     wide いいえ
-# はい keeps its cells (F8 F9 = O K); いいえ is re-pointed to (FA F8 00) = N O + the font's blank, which the same rows
-# already use as filler. `BYTES` is the in-place byte form: (offset, old_bytes, new_bytes, why). `menu_patch` validates
-# `old` against the Japan dump and refuses a write whose target is not untouched, so a stale offset fails the build.
+#   narrow box  0x1138A  06 | 0e 00 F8 F9 00 0e |            yes = slots 8,9 at cells 2,3
+#   narrow box  0x11395  06 | 0e 00 F9 F9 FA 0e |            no  = slots 9,9,10
+#   wide box    0x1149F  14 | 0e ... 00 0e 00 F8 F9 00 0e    yes = slots 8,9 at cells 16,17
+#   wide box    0x114C8  14 | 0e ... 0e 00 F9 F9 FA 0e       no  = slots 9,9,10
+#   in-game box          drawn by code (the triple `F9 F9 FA` exists nowhere in the ROM as data), same slots: the
+#                        suspend confirm reads `▶Y ... N` - yes at the cursor, no two cells to its right.
+#
+# The negative answer is therefore `slot9 slot9 slot10` in every widget, i.e. it always doubles its middle letter. No
+# English word does that, so with one blank slot the two answers become single letters, which is the only shape that
+# reads correctly in all of them: Y and N. `YES` / `NO` needs five distinct letters and the list has three.
+#
+# `BYTES` is the in-place byte form: (offset, old_bytes, new_bytes, why). `menu_patch` validates `old` against the Japan
+# dump and refuses a write whose target is not untouched, so a stale offset fails the build instead of shipping.
 YESNO_BYTES = [
     # --- the pair's own three slots of the shared list ---
-    (0x12D92, b"\xca", b"\x4f", "generic UI slot 8 (tile 0xF8): は -> O"),
-    (0x12D93, b"\xb2", b"\x4b", "generic UI slot 9 (tile 0xF9): い -> K"),
+    (0x12D92, b"\xca", b"\x59", "generic UI slot 8 (tile 0xF8): は -> Y"),
+    (0x12D93, b"\xb2", b"\x20", "generic UI slot 9 (tile 0xF9): い -> blank"),
     (0x12D94, b"\xb4", b"\x4e", "generic UI slot 10 (tile 0xFA): え -> N"),
-    # --- the two いいえ rows: (F9 F9 FA) -> (FA F8 00) = N O blank; the はい rows already read O K ---
+    # --- the two いいえ rows: (F9 F9 FA) -> (FA 00 00) = N + two blanks; the はい rows already read Y ---
     (0x11398, b"\xf9", b"\xfa", "narrow いいえ row: first い -> N (0xFA)"),
-    (0x11399, b"\xf9", b"\xf8", "narrow いいえ row: second い -> O (0xF8)"),
+    (0x11399, b"\xf9", b"\x00", "narrow いいえ row: second い -> blank"),
     (0x1139A, b"\xfa", b"\x00", "narrow いいえ row: え -> blank"),
     (0x114DA, b"\xf9", b"\xfa", "wide いいえ row: first い -> N (0xFA)"),
-    (0x114DB, b"\xf9", b"\xf8", "wide いいえ row: second い -> O (0xF8)"),
+    (0x114DB, b"\xf9", b"\x00", "wide いいえ row: second い -> blank"),
     (0x114DC, b"\xfa", b"\x00", "wide いいえ row: え -> blank"),
 ]
 
