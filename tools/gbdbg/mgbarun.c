@@ -162,6 +162,14 @@ int main(int argc, char** argv) {
   /* PULSE=1 releases the key on odd frames. Some engines latch a direction only on a release-to-press edge, so a
    * continuously held key can look "already down" and be ignored entirely. */
   int pulse = getenv("PULSE") != NULL;
+  /* STATE_DUMP=1 writes the raw 0x11800 state next to each screenshot. That is what turns a run into readable text:
+   * the picture shows one screen, the state carries VRAM/WRAM so every tile can be matched against the ROM's font
+   * (work/slot2_analyze.py), which is how the battle labels were decoded in the first place. STATE_EVERY overrides the
+   * 10-frame dump interval, so a label that lives for a few frames is not missed. */
+  int stateDump = getenv("STATE_DUMP") != NULL;
+  int stateEvery = 10;
+  if (getenv("STATE_EVERY")) stateEvery = atoi(getenv("STATE_EVERY"));
+  if (stateEvery < 1) stateEvery = 1;
   for (int f = 0; f < frames; f++) {
     uint32_t keys = 0;
     for (int a = 5; a < argc; a++) {
@@ -210,6 +218,15 @@ int main(int argc, char** argv) {
         }
       }
       fflush(stderr);
+    }
+    if (stateDump && (f % stateEvery == 0 || f == frames - 1)) {
+      static unsigned char dbuf[0x11800];
+      if (core->saveState(core, dbuf)) {
+        char spath[512];
+        snprintf(spath, sizeof(spath), "%s_%04d.st", prefix, f);
+        FILE* df = fopen(spath, "wb");
+        if (df) { fwrite(dbuf, 1, sizeof(dbuf), df); fclose(df); }
+      }
     }
   }
   printf("done\n");

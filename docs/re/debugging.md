@@ -20,7 +20,7 @@ The prebuilt `.deb` from the release tarball **cannot be used**: it links `libav
 release does not provide, so it cannot even be dlopen'd. Building the core with ffmpeg/lua/elf disabled avoids that.
 
 `tools/gbdbg/mgbarun.c` loads a ROM, loads a raw `0x11800` GB savestate, presses keys, runs frames and writes PNGs via
-`mCoreTakeScreenshotVF`. Four bugs, each found by backtrace rather than guesswork:
+`mCoreTakeScreenshotVF` (and, with `STATE_DUMP=1`, the raw state beside each PNG - see round 39 at the end). Four bugs, each found by backtrace rather than guesswork:
 
 | symptom | cause | fix |
 |---|---|---|
@@ -619,10 +619,36 @@ at `~/mgba/build` (the locally built, ffmpeg-free core). And the state loads eve
 rendered the save-slot screen from `ss6` under the current build without complaint.
 
 **What it cannot do: drive the game.** Key presses in `first:last:KEY` form are accepted, but the screen does not change
-over 460 frames (not even the cursor), so a state cannot be used to make the game *re-draw* a screen. That matters
-because a savestate restores VRAM: the tiles stay the old build's until something redraws them, so mgbarun verifies "the
-screen as the player saw it", not a change just made. The two ways forward for a redraw are a PyBoy route to the same
-screen (input works there) or fixing `gbdbg`'s jump-into-data boot.
+over 460 frames (not even the cursor), so a state cannot be used to make the game *re-draw* a screen on demand. That
+matters because a savestate restores VRAM: the tiles stay the old build's until something redraws them, so mgbarun
+verifies "the screen as the player saw it", not a change just made.
+
+**The claim above is too strong, corrected in the battle-vocabulary session (round 39).** A savestate cannot be *made* to
+redraw, but the game keeps drawing for as long as it runs - and the battle scene in the player's slot-2 state recomposes
+the spell-name box above the enemy at **frame 230**. A patch repointing that record was visible on screen through the
+state, and that is what proved the bank-71 name reader honours a record's bank byte. Rule of thumb: a state can only show
+a patch for a widget the scene *recomposes*, so let the run continue for hundreds of frames before concluding anything -
+and read it as text, not as pictures (next section).
+
+## Round 39: `STATE_DUMP` - a savestate run becomes a transcript
+
+Two additions, both in `tools/gbdbg/mgbarun.c`:
+
+```
+wsl -e bash -lc "cd <repo> && LD_LIBRARY_PATH=/root/mgba/build STATE_DUMP=1 STATE_EVERY=10 \
+    /root/mgba/mgbarun build/topnd_en.gbc work/states/slot2.state 8000 work/run7/st/s"
+python -X utf8 tools/research/state_text.py 'work/run7/st/*.st' work/run7/transcript.txt
+```
+
+`STATE_DUMP=1` writes mGBA's raw `0x11800` state next to every screenshot (it is the same struct `loadState` takes, so
+it can also be fed back in); `STATE_EVERY=N` sets the interval (default 10, matching the screenshots). `state_text.py`
+then decodes every BG and window cell of each state through the font sheet, prints only the rows that changed and the PC,
+and marks rows that contain kana. On the battle state that is how `ファイアボール` was caught being redrawn at frame 230 -
+a PNG diff would have said only "the picture changed".
+
+Two practical notes: a state is 71,680 bytes, so 8000 frames at `STATE_EVERY=10` is ~57 MB (write them under `/tmp` or a
+gitignored `work/` path); and the PC in the header tells "redrawn" from "frozen" without guessing - from frame ~1080 this
+battle state sits at `0D:4859` forever, on a white screen, identically on the Japan ROM.
 
 ## Round 6: the three "watchpoint" routes in this repo are all dead ends - measured, with numbers
 

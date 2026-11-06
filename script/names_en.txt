@@ -1,0 +1,575 @@
+# Battle vocabulary, English. The Japanese column is the string a bank-71 record points at (script/names.txt is the
+# extract of those records; this file is the translation of it, so regenerating that extract never loses a line here).
+#
+# Format: japanese<TAB>english, one per line, '#' starts a comment. The Japanese is matched against the string the
+# record actually points at, so one line covers every record that reaches that string (the tables share wording
+# heavily: パンチ alone is 30 records). Trailing padding spaces are ignored when matching.
+#
+# Rulings these lines follow (docs/decisions.md D17):
+#   - English is UPPERCASE and inside insert.ENGLISH - the font has no lowercase and no ASCII full stop.
+#   - MONSTER names are at most 7 characters. The enemy panel's name field is window columns 12..18, measured from the
+#     player's savestate (WX=7, a 20-column window, so column 19 is off screen); the longest Japanese monster name in
+#     the table is exactly 7, which is what a 7-cell field implies. An 8th letter would be clipped.
+#   - ATTACK, MOVE and MAGIC names are at most 14 characters. That box resizes around the name above the enemy: a
+#     16-character name was measured on screen with its borders still inside the visible window, so 14 leaves a margin.
+#   - Series spellings win where Tales of Phantasia has one (Fireball, Ice Needle, Indignation, Excalibur, Dhaos...).
+#   - Abbreviations are the game's own style (it already ships Gスライム, ACローパー, DGスライム): where the full word
+#     does not fit, keep the head and drop vowels or a suffix - NEEDLE SHELL -> NDLSHEL - rather than paraphrase.
+#
+# Sections follow the six tables, but the lookup is global: a name used by two tables is written once.
+
+# ---------------------------------------------------------------- attack (0x11C025, 0x11C1B5)
+たたく	STRIKE
+つるぎ	SWORD
+かたな	KATANA
+パンチ	PUNCH
+はりて	CHOP
+つえ	CANE
+ゆみ	BOW
+ナイフ	KNIFE
+ダガー	DAGGER
+にんじゃとう	NINJATO
+もってけどろぼう	PILFER
+ほん	BOOK
+バジリアタック	BASILIA
+こんぼう	CLUB
+かいてんぎり	SPIN SLASH
+ムチ	WHIP
+フライパン	FRYPAN
+つりざお	FISH ROD
+ハンマー	HAMMER
+絵ふで	BRUSH
+じゅもんしょ	SPELLBOOK
+パックアタック	PACK ATK
+ビーム	BEAM
+しろだま	WHITE ORB
+みつまたやり	TRIDENT
+てっけん	IRON FIST
+たおれる	COLLAPSE
+もえよペン	BURN PEN
+かにばさみ	CRAB CLAW
+すいしょうだま	CRYSTAL ORB
+パーンチ	PUNCH!
+キック	KICK
+フラッグ	FLAG
+ちぃーす!	YO!
+
+# ---------------------------------------------------------------- costume / per-costume attacks (0x11C345)
+つの	HORN
+とげ	SPIKE
+たいあたり	TACKLE
+ねこパンチ	CAT PUNCH
+???????	???????
+つきさす	STAB
+かみつき	BITE
+ずつき	HEADBUTT
+ジャンプアタック	JUMP ATTACK
+アタック	ATTACK
+しっぽ	TAIL
+めずつき	EYE PECK
+かみつく	BITE
+なぐる	BASH
+なめる	LICK
+ひっかく	CLAW
+はねミサイル	WING MISSILE
+ちょうおんぱ	SONIC
+くろいかげ	DARK SHADE
+ひきさく	RIP
+はたく	SLAP
+はばたく	FLAP
+ワンツー	ONE=TWO
+つきあげ	THRUST
+しょくしゅ	TENTACLE
+やり	SPEAR
+した	TONGUE
+ジャンプぎり	JUMP SLASH
+パックン	CHOMP
+きりさく	SLASH
+しゃげき	SHOT
+わちゃわちゃ	FLURRY
+りんご	APPLE
+ねっこ	ROOT
+ぶつかる	BUMP
+ニュルリン	SLITHER
+こうげき	ATTACK
+アッパー	UPPERCUT
+かみのけ	HAIR
+つめ	TALON
+にまいば	TWIN FANG
+アックス	AXE
+ホネ	BONE
+にらむ	GLARE
+てをたたく	CLAP
+ひめい	SHRIEK
+とっしん	RUSH
+キバ	FANG
+つつく	PECK
+カマ	SICKLE
+かじる	NIBBLE
+ミサイル	MISSILE
+きりつける	CLEAVE
+カニカニ	PINCH
+スペル	SPELL
+ひかる	SHINE
+ひのたま	FIRE ORB
+こおりのたま	ICE ORB
+ほのおのたま	FLAME ORB
+ドリるんるん	DORIRUN
+こどもパンチ	KID PUNCH
+けんあつ	WEIGHT
+ゴッドバード	GOD BIRD
+ほしのかけら	STAR PIECE
+でんげき	BOLT
+シャドーソウル	SHADOW SOUL
+ぐれんのほのお	HELLFIRE
+らいげき	THUNDERBOLT
+こおりのやいば	ICE BLADE
+めったぎり	RANDOM SLASH
+うらみのまなこ	EVIL EYE
+ダオスアタック	DAOS ATTACK
+おーっす	YO
+あんこくけん	DARK SWORD
+ガーディアン	GUARDIAN
+
+# ---------------------------------------------------------------- magic / skills (0x11C79D)
+なにもない	NOTHING
+ファイアボール	FIREBALL
+アイスニードル	ICE NEEDLE
+ストーム	STORM
+ストーンブラスト	STONE BLAST
+ライトニング	LIGHTNING
+イラプション	ERUPTION
+ファイアストーム	FIRE STORM
+アイストーネード	ICE TORNADO
+メイルストローム	MAELSTROM
+サイクロン	CYCLONE
+テンペスト	TEMPEST
+グレイブ	GRAVE
+ロックマウンテン	ROCK MOUNTAIN
+サンダーブレード	THUNDER BLADE
+エクスプロード	EXPLODE
+ゴッドブレス	GOD BREATH
+タイダルウェーブ	TIDAL WAVE
+アースクェイク	EARTHQUAKE
+レイ	RAY
+ブラックホール	BLACK HOLE
+インデグニション	INDIGNATION
+ファーストエイド	FIRST AID
+アンチドート	ANTIDOTE
+キュア	CURE
+リカバー	RECOVER
+ナース	NURSE
+ヒール	HEAL
+レイズデッド	RAISE DEAD
+リザレクション	RESURRECTION
+まじんけん	DEMON SWORD
+あきさざめ	AUTUMN DEW
+こがはざん	FANG BREAK
+しんくうはざん	VOID SLASH
+ぐれんけん	CRIMSON BLADE
+せんくうれつは	SKY SPLITTER
+まじんそうはざん	DEMON DUAL
+いあいぎり	IAI SLASH
+れんげき	COMBO
+ごうしょうらい	PALM THUNDER
+ししせんこう	LION ROAR
+じゅうしょうらい	BEAST PALM
+しゅうきほう	STENCH GUN
+ほうおうてんく	PHOENIX RISE
+ばくらいじん	BOLT MINE
+てんしょうよく	SKY WING
+つっぱり	SHOVE
+ぐれん	CRIMSON
+とうが	SWORD FANG
+ごうてん	SKY ROAR
+しょうは	SOAR BREAK
+せいしんとういつ	FOCUS
+わしゅう	EAGLE PALM
+しんてん	QUAKE
+そげき	SNIPE
+しのびあし	STEALTH
+ぬすむ	STEAL
+かくれみの	CAMOUFLAGE
+いちげきひっさつ	ONE=HIT KILL
+いづなおとし	BOLT DROP
+まんじゅしゃげ	SPIDER LILY
+かまいたち	SICKLE WIND
+はがくれ	LEAF HIDE
+そでのした	BRIBE
+ばいしゅう	BUYOUT
+かいどく	DECODE
+さつげき	KILL BLOW
+かえんぎり	FLAME SLASH
+つばめがえし	SWALLOW CUT
+らいじんけん	THUNDER GOD
+せいなるひかり	HOLY LIGHT
+てっぺき	IRON WALL
+ふくごうまほう	DUAL MAGIC
+せきかこうせん	PETRIFY RAY
+かいてんアタック	SPIN ATTACK
+せきかぎり	STONE CUT
+ちょうきょう	TRAIN
+のろいのことば	CURSE WORD
+ふしぎなおどり	WEIRD DANCE
+スマイル	SMILE
+セクシーポーズ	SEXY POSE
+こもりうた	LULLABY
+イカサマ	CHEAT
+げんえい	ILLUSION
+だっしゅつ	ESCAPE
+ゆうわくぎり	CHARM CUT
+さすらう	WANDER
+じこはんだん	SELF JUDGE
+ひゃくれつなべ	POT COMBO
+とくせいりょうり	CHEF SPECIAL
+いっぽんづり	ONE CAST
+にがおえ	PORTRAIT
+うんまかせ	LUCK
+りゅうみゃく	DRAGON VEIN
+みくだし	SELF CRUSH
+おうじのキス	PRINCE KISS
+しちにんのこびと	SEVEN DWARFS
+どくのりんご	POISON APPLE
+ガラスのくつ	GLASS SHOES
+こくうそうはざん	VOID TWIN
+じげんけん	DIMENSION
+くうかんてんい	WARP
+ざんしょうけん	GLOW SWORD
+シルフ	SYLPH
+らいでん	RAIDEN
+さみだれ	DRIZZLE
+しらぬい	SEA FIRE
+じばく	SELF BOMB
+ダオスレーザー	DAOS LASER
+ダオスビーム	DAOS BEAM
+テトラスペル	TETRA SPELL
+テトラアサルト	TETRA ASSAULT
+すりぬけ	SLIP
+バリア	BARRIER
+がびょう	TACK
+シビシビ	TINGLE
+かぶとわり	HELM SPLIT
+せんぷうけん	WIND SWORD
+ぶんしんのじゅつ	CLONE JUTSU
+ハートのうつわ	HEART VESSEL
+ワンダーリング	WONDER RING
+ワンダービーム	WONDER BEAM
+W・タイフーン	W TYPHOON
+ふうじんけん	WIND GOD
+ちょうぱちき	FLUTTER
+サークルウィンド	CIRCLE WIND
+ビッグバン	BIG BANG
+メテオスォーム	METEOR SWARM
+デススペル	DEATH SPELL
+エクスカリバー	EXCALIBUR
+ピコハン	PIKOHAN
+ピコピコハンマー	PIKO HAMMER
+ディープミスト	DEEP MIST
+アシッドレイン	ACID RAIN
+タイムストップ	TIME STOP
+みじんがくれ	DUST HIDE
+シャープネス	SHARPEN
+バリアー	BARRIER
+はやて	GALE
+こおりブロック	ICE BLOCK
+ねむりサンダー	SLEEP BOLT
+とんでくポニョン	FLY PONYON
+おちるニコニコ	SMILE DROP
+おちるクリスタル	CRYSTAL DROP
+こおりのタマ	ICE BALL
+そらとぶハネ	FLY FEATHER
+みずのウェーブ	WATER WAVE
+ほのおのタマ	FLAME BALL
+ひのタマ	FIRE ORB
+ひのパンチ	FIRE PUNCH
+あやしいスター	ODD STAR
+とんでけカッター	FLY CUTTER
+サメアタック	SHARK ATTACK
+イフリート	IFRIT
+ウンディーネ	UNDINE
+ノーム	GNOME
+バーニンアタック	BURN ATTACK
+フリーズアタック	FREEZE ATTACK
+エアーアタック	AIR ATTACK
+アースアタック	EARTH ATTACK
+ピカリアタック	SPARK ATTACK
+ダークアタック	DARK ATTACK
+ビリビリアタック	ZAP ATTACK
+ざんげき	SLASH
+もぐる	DIG
+だっしゅつ技	ESCAPE
+ダッシュアタック	DASH ATTACK
+フライングプレス	FLYING PRESS
+サイコニードル	PSYCHO NEEDLE
+れんぞくぎり	COMBO CUT
+きあいだん	KI BLAST
+ペネトレイトレイ	PENETRATE RAY
+ファイナルブロー	FINAL BLOW
+ディレイバスター	DELAY BUSTER
+しょうげきは	SHOCKWAVE
+エアスライサー	AIR SLICER
+ダブルアタック	DOUBLE ATTACK
+スタンボンバー	STUN BOMBER
+テレキネシス	TELEKINESIS
+レイニースター	RAINY STAR
+エモシオバースト	EMOTION BURST
+アイスソード	ICE SWORD
+おおぶりハンマー	BIG HAMMER
+カニにげ	CRAB FLEE
+ジャンプげり	JUMP KICK
+ほしだま	STAR ORB
+サンダーソード	THUNDER SWORD
+闇女らいじんけん	DARK THUNDER
+ゆうばく	BLAST
+ガントレット	GAUNTLET
+ハイパーシールド	HYPER SHIELD
+プロテクション	PROTECTION
+スリープ	SLEEP
+せきかキス	STONE KISS
+ひえんれんきゃく	SWALLOW KICK
+かげぶんしん	SHADOW CLONE
+
+# ---------------------------------------------------------------- monsters (0x11CBAD) - 7 characters maximum
+ビー	BEE
+バシャーン	BASHAN
+ミミガー	MIMIGA
+キラービー	KILLBEE
+ニードルシェル	NDLSHEL
+スコーピオン	SCORPIO
+デスストーカー	DTHSTLK
+スパイダー	SPIDER
+リザードフライ	LIZ FLY
+デザートワーム	DSRTWRM
+ファイアフライ	FIREFLY
+ポイズンモス	PSNMOTH
+センチピード	CENTIPE
+スラッグ	SLUG
+ガジガジ	GAJIGAJ
+ダークスネイル	DKSNAIL
+モールドリーチ	MOLDRCH
+スライム	SLIME
+オークジェリィ	ORKJELY
+キューブ	CUBE
+ウーズ	OOZE
+アウル	OWL
+キラーアウル	KILLOWL
+プレデター	PREDATR
+バルチャー	VULTURE
+ワーバルチャー	WARVULT
+スカベンジャー	SCAVNGR
+バット	BAT
+バンパイア	VAMPIRE
+ブラッククロー	BLKCLAW
+ナイトウイング	NITEWNG
+ハーピィ	HARPIE
+セイレーン	SIREN
+フェニックス	PHOENIX
+ピヨピヨ	CHIRPY
+チュンチュン	SPARROW
+プテラーノ	PTERANO
+ヒトデマン	STARFSH
+エビルスター	EVILSTR
+プラネット	PLANET
+スクイッド	SQUID
+マンオブウォー	MANOWAR
+クラーケン	KRAKEN
+マーマン	MERMAN
+マンタ	MANTA
+フロッグ	FROG
+モッコモコ	FLUFFY
+ドリアンナ	DURIAN
+タンプラント	TANPLNT
+ドゥームトード	DOOMTOD
+バグベア	BUGBEAR
+ボーグル	BOGLE
+バダッハ	BADDAH
+ボガート	BOGART
+ケイブマン	CAVEMAN
+ボウレンジャー	BOWMAN
+オーガ	OGRE
+デザートキング	DSRTKNG
+シザーハンド	SCISHND
+フロストキング	FRSTKNG
+ビッグフット	BIGFOOT
+ゴーレム	GOLEM
+ガンゴーレム	GUNGOLM
+アイスゴーレム	ICEGOLM
+ゴーレムナイト	GOLMKNT
+クレイゴーレム	CLYGOLM
+クレイアイドル	CLYIDOL
+ジン	DJINN
+パペットマン	PUPPET
+シャイターン	SHAITAN
+アースマン	EARTHMN
+オークロット	OAKROT
+デッドツリー	DEADTRE
+ラフレシアン	RAFLSIA
+ベラドンナ	BELLDON
+ナイトキャップ	NITECAP
+クノイチ	KUNOICH
+マンドレイク	MANDRAK
+パンプキン	PUMPKIN
+ランタン	LANTERN
+ソードリザード	SWORDLZ
+ドラゴンナイト	DRAGKNT
+ドラゴニュート	DRAGNWT
+リザード	LIZARD
+デストータス	DTHTUSK
+レイジリザード	RAGELIZ
+ドラゴンシルバ	SLVRDRG
+ドラゴンサンダ	THNDRDR
+ドラゴンアクア	AQUADRG
+ドラゴンゴルド	GOLDDRG
+ドラゴンエビル	EVILDRG
+アナコンダ	ANACOND
+カモーン	CAMON
+パカニュル	PAKANUL
+ツインスネーク	TWINSNK
+キングコブラ	KINGCOB
+ワイヴァーン	WYVERN
+ケルベロス	CERBERU
+マンティコア	MANTICR
+ダークアイ	DRK EYE
+ロームアイ	ROAMEYE
+ヒドゥンアイ	HIDDEYE
+ガルフビースト	GULFBST
+イシュバード	ISHBARD
+バドルトーナ	BADLTON
+Gローパー	G ROPER
+レッドローパー	REDROPR
+ACローパー	ACROPER
+ブルーローパー	BLUEROP
+アザー	AZAR
+フレイムジィ	FLAMEZY
+インフェルノ	INFERNO
+クレイデーモン	CLYDEMN
+ウイングデビル	WNGDEVL
+カースドドール	CRSDDOL
+ガーゴイル	GARGOYL
+アークデーモン	ARCHDMN
+ネビロス	NEBILOS
+バルログ	BALROG
+シュール	SHULE
+ビーストマスタ	BSTMSTR
+アークナイト	ARCHKNT
+ドゥームガード	DOOMGRD
+エビルナイト	EVILKNT
+ヘルマスター	HELLMST
+イーブルロード	EVILORD
+シュヴァリエ	CHEVALR
+タイラント	TYRANT
+グール	GHOUL
+ソウルイーター	SOULEAT
+タールゴースト	TARGHST
+ワイト	WIGHT
+ゾンビ	ZOMBIE
+スケルトン	SKELETN
+ボーンナイト	BONEKNT
+ビッグゾンビ	BIGZOMB
+タイアーデッド	TIREADD
+ドラゴトゥース	DRAGTOO
+ボーンキング	BONEKNG
+マミー	MUMMY
+ファラオ	PHARAOH
+レイス	WRAITH
+シェイド	SHADE
+ファントム	PHANTOM
+スペクター	SPECTER
+ナイトメア	NIGHTMR
+リッチ	LICH
+サマエル	SAMAEL
+ライカーガス	LYCARG
+バンシー	BANSHEE
+ファイアバグ	FIREBUG
+クリスタル	CRYSTAL
+イグニス	IGNIS
+ボア	BOAR
+ボアボア	BOARBOA
+グレートタスク	GRTTUSK
+ディンゴ	DINGO
+ブラックバグ	BLKCBUG
+ベジタブルマン	VEGGMAN
+ヘルハウンド	HELLHND
+コカトリス	COCATRI
+ロボ	ROBO
+ブラウンベア	BRNBEAR
+ルコボクシス	LUKOBOK
+セルーナビド	CELUNAV
+デスシックル	DTHSICK
+スノーバニー	SNOWBUN
+シャラク	SHARAKU
+バジリスク	BASILIS
+ヘッジホッグ	HEDGEHG
+コカドリーユ	COCADRL
+クリスタルコア	CRYSCOR
+モンク	MONK
+ビショップ	BISHOP
+ヘルキャット	HELLCAT
+サイキック	PSYCHIC
+シャーマン	SHAMAN
+アパッチキング	APACHKG
+ソーサリス	SORCERI
+ウィッチ	WITCH
+カゲ	KAGE
+ハンゾウ	HANZO
+サムライ	SAMURAI
+ハタモト	HATAMOT
+80Z	80Z
+30V	30V
+リビングソード	LIVSWRD
+フレイムソード	FLAMESW
+ボアチャイルド	BOARCHL
+レッドシルフ	REDSYLP
+ブルーシルフ	BLUSYLP
+かに	CRAB
+ブルーナイト	BLUEKNT
+メイジ	MAGE
+メイジゴースト	MAGEGST
+ブルーウィスプ	BLUEWSP
+クオックス	QUOX
+ニセイシター	FAKEISH
+Gスライム	G SLIME
+Bスライム	B SLIME
+レッドスライム	REDSLIM
+ブルースライム	BLUESLM
+DGスライム	DGSLIME
+DYスライム	DYSLIME
+ソーサラー	SORCRER
+ドルイド	DRUID
+ウィザード	WIZARD
+ブラックナイト	BLCKKNT
+ミラーナイト	MIRRKNT
+ハイパーナイト	HYPRKNT
+リザードマン	LIZARDM
+レッドナイト	REDKNT
+Dゴースト	D GHOST
+Wゴースト	W GHOST
+Sドラゴン	S DRAGN
+Bドラゴン	B DRAGN
+レッドウィスプ	REDWISP
+こだいへいき	ANCIENT
+ウサぴょん	USAPYON
+シルフ	SYLPH
+イフリート	IFRIT
+ウンディーネ	UNDINE
+ノーム	GNOME
+マクスウェル	MAXWELL
+グレムリンレア	GRMLNRA
+アスカ	ASUKA
+ルナ	LUNA
+ヴォルト	VOLT
+シャドウ	SHADOW
+プルート	PLUTO
+オリジン	ORIGIN
+フェンビースト	FENBEST
+フラムベルク	FLAMBRG
+ドルアーガ	DRUAGA
+イシュラント	ISHLANT
+ジェストーナ	JESTONA
+ビッグアイ	BIG EYE
+ダオス	DHAOS
+アーチェ	ARCHE
+ディオス	DIOS
+メルティア	MELTIA
+ノルン	NORN
+リリス	LILITH

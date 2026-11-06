@@ -189,6 +189,8 @@ def t_menu_applied():
         expected[offset:offset + len(old)] = bytes(ins.ENGLISH[ch] for ch in text)
     for offset, old, new, _why in menu_patch.menu.BYTES:
         expected[offset:offset + len(old)] = new
+    import name_patch
+    name_patch.apply(expected, data)
     import title_art
     title_art.apply(expected, data)
     ins.fix_checksum(expected)
@@ -197,6 +199,18 @@ def t_menu_applied():
         bad = [i for i in range(len(built)) if expected[i] != built[i]]
         raise RuntimeError(f"build differs from insert+menu in {len(bad)} bytes, first {[hex(b) for b in bad[:5]]}")
     return f"{len(menu_patch.menu.SCREENS)} menu screen(s) present"
+
+
+def t_battle_names():
+    """The battle vocabulary must be in the build, decoded through each record the way the game reads it.
+
+    Bank 71's names are in no text extract (D9), so neither the translation nor the menu guard can see them: a build
+    made without the name_patch step silently shows Japanese in every battle, and a half-applied repoint would only
+    surface there too. This walks all 858 records and follows each 24-bit pointer to the string it now names.
+    """
+    import name_patch
+    built = (ROOT / "build" / "topnd_en.gbc").read_bytes()
+    return name_patch.verify(built)
 
 
 def main():
@@ -210,6 +224,7 @@ def main():
     check("pointer tables are refused", t_pointer_guard)
     check("build touches only translated bytes", t_only_translated_bytes)
     check("menu screens are in the build", t_menu_applied)
+    check("battle vocabulary is English", t_battle_names)
     check("title subtitle box is English", t_title_art)
     if not fast:
         check("build boots in the emulator", t_build_boots)

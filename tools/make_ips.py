@@ -118,7 +118,7 @@ def main():
             raise SystemExit(f"no dump at {DUMP}")
         records = runs(dump, build, args.gap)
         patch = encode(records)
-        out = Path(args.out)
+        out = Path(args.out).resolve()
         out.parent.mkdir(parents=True, exist_ok=True)
         out.write_bytes(patch)
         changed = sum(len(d) for _, d in records)
