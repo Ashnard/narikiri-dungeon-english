@@ -289,13 +289,14 @@ STATS_DETAIL = {
         0x1F, 0x08, 0x7D, 0x84, 0x70, 0x94, 0xFB, 0x72, 0xED, 0x74, 0x81, 0x7E, 0x9B,
         # The list is 73 BYTES = 3 prefix + 70 glyphs, so slot 0 is つ (tile 0x89) and the first appended letter is
         # slot 70 -> tile 0xCF. (Measured: S landed at 0xCF, T at 0xD0.) Adding 73 instead was the round-30 garble.
-        # slots 70..83: S T A N E X O V I C L F P space -> tiles 0xCF..0xDC
-        0x53, 0x54, 0x41, 0x4E, 0x45, 0x58, 0x4F, 0x56, 0x49, 0x43, 0x4C, 0x46, 0x50, 0x20,
+        # slots 70..84: S T A N E X O V I C L F P space R -> tiles 0xCF..0xDD
+        0x53, 0x54, 0x41, 0x4E, 0x45, 0x58, 0x4F, 0x56, 0x49, 0x43, 0x4C, 0x46, 0x50, 0x20, 0x52,
     ]),
     "raw": [
         (0x11C7B, b"\x05\xae\xa8\xf9\xad\x89", "D2 D3 D4 D0 DC", "a-to-ik-tsu -> NEXT"),
         (0x11C34, b"\x06\xac\xa3\xa7\xad\x9a\x9d", "D2 D5 D6 D7 D8 D3", "mi-ju-ku-mo-no -> NOVICE"),
         (0x11C84, b"\x08\xa3\x93\xaa\xf9\x96\xf9\x96\x93", "D9 D7 DA D3 DC D3 D4 DB", "ji-n-se-i-ke-i-ke-n -> LIFE EXP"),
+        (0x11C77, b"\x03\xb8\xb9\xfc", "D0 DD D2", "na-ri-<icon> -> TRN (narikiri gauge, 3 cells)"),
     ],
     # The つよさ tab is NOT drawn from a row in this region: writing at 0x11AA7 and then 0x11AAD left the tab unchanged,
     # and those addresses are inside other structures, so both attempts are removed rather than left as blind writes.
