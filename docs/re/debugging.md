@@ -4,6 +4,51 @@ The renderer work needs a debugger. PyBoy gives one PC sample per frame and no w
 wall for many rounds. mGBA 0.10 does have scripting, and two builds are now in the workspace
 (`mGBA-0.10.5-win32/`, `mGBA-0.10.5-ubuntu64-oracular.tar.xz`). Both contain Lua 5.4.7 statically linked.
 
+## The renderer model is now known: glyphs are composed into their own tiles
+
+Reaching the actual dialogue in the headless harness settled what the renderer does, and it is better news than
+expected. At the prologue, the `0x9800` map reads:
+
+```
+TM 9800 14 0E00 E0E1E2E3E4E5E6E7E8E9EAEBECEDEEEF 000E
+TM 9800 16 0E00 F0F1F2F3F4F5F6F7F8F9FA0000000000 0E
+```
+
+The tiles are **sequential**, which rules out `tile = code + 0x9F`. Dumping the tile bitmaps proves why:
+
+| tile | bitmap | letter |
+|---|---|---|
+| E0 | `..###...` / `.#...#..` / `##......` | **C** |
+| E1 | `.##...#.` / `.###...#` / `.######.` | **H** |
+| E2 | `.####...` / `..##....` | **I** |
+| E3 | `####....` / `.##.....` | **L** |
+| E4 | `#####...` / `..#..#..` | **D** |
+
+"CHILDREN" is C,H,I,L,D,R,E,N at tiles `E0`-`E7`, and "PARENT" continues at `F0`-`FA`. So the engine
+**composes each glyph into its own VRAM tile slot, in map order, and writes that slot index into the map**. It is not a
+font cache (the two `R`s in the two lines occupy different tiles).
+
+This matters a lot for the objective: a narrower advance does not require inventing a glyph compositor, because one is
+already running. It requires changing how many columns a glyph consumes in that composition, and the tile slots it hands
+out. The 4px target (two glyphs per tile) is a change to this composition step, not a new renderer.
+
+### Getting there in the harness
+
+The ROM does boot in binjgb; earlier "white screen, all-zero maps" was simply the intro phase. Reaching the dialogue
+needs `frames 600` then about 400 alternating `press a` / `press start` with ~20 frames between. `save` at that point
+gives `work/shots/text.state`, so later experiments `load` it instead of replaying ~10k frames.
+
+Two dead ends worth recording, so they are not repeated:
+- `watch 99C2` reported a `nop` as the writer and the byte oscillating `E0<->FF`. `emulator_read_u8_raw` goes through
+  `read_u8_pair(..., TRUE)` and returns `INVALID_READ_BYTE` (0xFF) while the PPU owns VRAM, so a raw read of the tile
+  map mid-frame is meaningless. Use `emulator_get_tile_map()` / `emulator_get_tile_data()` for VRAM, or watch WRAM.
+- `watch C705` (the column counter) saw no write, because the saved state sits at a **finished page** and the injected
+  A presses only completed the last glyph (the `。` appeared between screenshots) rather than starting a new page. Input
+  itself is proven working: before/after screenshots differ.
+
+Next step: catch the glyph-composition routine by watching the **tile data** it writes, which needs a VRAM read that
+does not go through the PPU-blocked path (compare `emulator_get_tile_data()` snapshots, or watch the tile-map array).
+
 ## Headless in WSL: binjgb harness (no windows, no sound)
 
 The mGBA debugger works but is a **GUI window**, which kept appearing over the user's desktop. So the debugger is now a
