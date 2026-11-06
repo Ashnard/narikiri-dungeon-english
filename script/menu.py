@@ -194,22 +194,39 @@ LITERALS = [
 # ha of ...-ha-jimeru are drawn from the shared generic list (tiles 0xF9/0xF8); the English does not need them.
 TITLE = {
     "name": "title start menu",
-    "glyphs_at": 0x1155D,
-    "glyph_slots": 32,
+    # The list's kana are NOT spare: with a save present the title also prints the save-slot lines from the same slots
+    # (name, time), so replacing them with letters garbled those two lines - caught only when a save was finally tested.
+    # Relocated copy keeps all 38 kana and appends 16 letters for the three menu rows, which are re-pointed at them.
+    "relocate": (0x13E00, 0x35A75),
     "base": 0x50,
-    "glyphs": " ABCDEFGHIJKLMNOPQRSTUVWXYZ",
-    "runs_at": None,
+    "raw_glyphs": bytes([
+        0x20, 0x01, 0x30,
+        0xBB, 0xBC, 0xAE, 0xB6, 0xD7, 0x0D, 0xD2, 0xD9, 0xC1, 0xAD, 0xB3, 0x11, 0xDD, 0xC0,
+        0xC4, 0xBA, 0xDB, 0x81, 0xB0, 0xFD, 0x7D, 0x80, 0x84, 0x70, 0x94, 0xA6, 0xBD, 0x7A,
+        0x6F, 0x9A, 0x7B, 0x83, 0xC2, 0x44, 0x45, 0x42, 0x55, 0x47,
+        # slots 38..56: N E W G A M C O T I U S P D V space H F R -> tiles 0x76..0x88
+        0x4E, 0x45, 0x57, 0x47, 0x41, 0x4D, 0x43, 0x4F, 0x54, 0x49, 0x55, 0x53, 0x50, 0x44, 0x56, 0x20,
+        0x48, 0x46, 0x52,
+    ]),
+    "raw": [
+        # Two more title lines, count-prefixed runs of 13 tiles: ko-su-chi-yu-mu-wo-ko-u-ka-n-su-ru and
+        # kya-ra-ku-ta--wo-i-n-ki-tsu-su-ru. They only appear once a save exists, which is why they went unnoticed.
+        (0x11468, b"\x0d\x64\x65\x66\x67\x62\x68\x69\x5f\x5a\x53\x5c\x6a\x57",
+         "7C 86 7A 76 79 77 85 7D 80 7E 87 7F 7E", "costume change line"),
+        (0x11476, b"\x0d\x6b\x6c\x6d\x6e\x6f\x62\x69\xf9\x5c\x50\x70\x6a\x57",
+         "82 88 7F 76 7E 85 7C 86 7A 88 7A 7C 85", "print character line"),
+    ],
     "tiles": [
         (0x1143E,
          bytes([0x50, 0xF9, 0x51, 0x52, 0x53, 0x54, 0xF8, 0x55, 0x56, 0x57]),
-         "N E W 50 G A M E 50 50", "new game"),
+         "76 77 78 85 79 7A 7B 77 85 85", "new game"),
         (0x11449,
          bytes([0x58, 0x59, 0x5A, 0x5B, 0x5C, 0x51, 0x5D, 0x5E, 0x5F, 0x60,
                 0x53, 0x54, 0xF8, 0x55, 0x56, 0x57]),
-         "C O N T I N U E 50 S U S P E N D", "continue from suspension"),
+         "7C 7D 76 7E 7F 76 80 77 85 81 80 81 82 77 76 83", "continue from suspension"),
         (0x1145A,
          bytes([0x61, 0x62, 0x63, 0x51, 0x5D, 0x5E, 0x5F, 0x60, 0x53, 0x54, 0xF8, 0x55, 0x56, 0x57]),
-         "C O N T I N U E 50 S A V E 50", "continue from save"),
+         "7C 7D 76 7E 7F 76 80 77 85 81 7A 84 77 85", "continue from save"),
     ],
 }
 SCREENS.append(TITLE)
