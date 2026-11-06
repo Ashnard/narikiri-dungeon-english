@@ -297,9 +297,9 @@ STATS_DETAIL = {
         (0x11C34, b"\x06\xac\xa3\xa7\xad\x9a\x9d", "D2 D5 D6 D7 D8 D3", "mi-ju-ku-mo-no -> NOVICE"),
         (0x11C84, b"\x08\xa3\x93\xaa\xf9\x96\xf9\x96\x93", "D9 D7 DA D3 DC D3 D4 DB", "ji-n-se-i-ke-i-ke-n -> LIFE EXP"),
     ],
-    "tiles": [
-        (0x11AA7, b"\x89\x8a\x8b", "CF D0 D1", "tab tsu-yo-sa -> STA"),
-    ],
+    # The つよさ tab is NOT drawn from a row in this region: writing at 0x11AA7 and then 0x11AAD left the tab unchanged,
+    # and those addresses are inside other structures, so both attempts are removed rather than left as blind writes.
+    # Find the tab's own draw site before retrying.
 }
 # DISABLED (round 30): the three labels were re-pointed at appended slots 73..86, but the screen rendered OIVE / OCLEPV /
 # FAVTVIR - the appended glyphs are NOT landing at tile base+73 on this page, so its uploader does something different
