@@ -535,9 +535,7 @@ instruction that writes a tile.
 3. If neither works, the practical fallback is a GB debugger with real watchpoints (BGB on Windows), which is not
    installed and would need to be fetched.
 
-## The `gbdbg` watchpoint harness IS usable from WSL - and it is what the leftover UI labels need
-
-The binjgb harness described above boots and runs the built ROM from WSL:
+## The `gbdbg` watchpoint harness IS usable from WSL - and it is what the leftover UI labels needThe binjgb harness described above boots and runs the built ROM from WSL:
 
 ```
 printf 'frames 400\nshot /tmp/x.png\nquit\n' \
@@ -591,3 +589,24 @@ Round 3 also added a PyBoy-side substitute (`work/store_watch.py`): register an 
 site (`0x22 0x32 0x77 0x12`) across all 128 banks and filter by the target address in `HL`/`DE`. It registers ~21k hooks
 and does fire, but it found no write to the confirm prompt's map cell (`0x9971`) nor to the WRAM template at `0xC6CA`
 that holds the pair's tile numbers - the write is not a plain store in a mapped bank.
+
+## Round 5: libmgba CAN render the player's savestates - that is how to check screens you cannot reach
+
+`tools/gbdbg/mgbarun.c` (built at `/root/mgba/mgbarun`) loads a ROM plus a **raw 0x11800 GB savestate** and writes PNGs.
+The player's `.ssN` files are mGBA savestate PNGs whose `gbAs` chunk is exactly that state, zlib-compressed, so
+`work/extract_ss.py` turns one into the raw file mgbarun wants:
+
+```
+python -X utf8 work/extract_ss.py build/topnd_en.ss6 work/yn/ss6.state      # -> 71680 bytes (0x11800)
+wsl -e bash -lc "cd <repo> && LD_LIBRARY_PATH=/root/mgba/build /root/mgba/mgbarun build/topnd_en.gbc work/yn/ss6.state 60 work/yn/out.png 10:20:DOWN"
+```
+
+Two things this settles. The prebuilt libmgba in `~/mgba/x/usr/lib` needs `libavcodec.so.61`, so point `LD_LIBRARY_PATH`
+at `~/mgba/build` (the locally built, ffmpeg-free core). And the state loads even into a *different build* of the ROM - it
+rendered the save-slot screen from `ss6` under the current build without complaint.
+
+**What it cannot do: drive the game.** Key presses in `first:last:KEY` form are accepted, but the screen does not change
+over 460 frames (not even the cursor), so a state cannot be used to make the game *re-draw* a screen. That matters
+because a savestate restores VRAM: the tiles stay the old build's until something redraws them, so mgbarun verifies "the
+screen as the player saw it", not a change just made. The two ways forward for a redraw are a PyBoy route to the same
+screen (input works there) or fixing `gbdbg`'s jump-into-data boot.

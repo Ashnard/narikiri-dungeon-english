@@ -254,6 +254,23 @@ BYTES = [
     (0x13F25, bytes(5), bytes.fromhex("04 90 93 92 94"), "TIME run"),
     (0x35E55, b"\x45\x55", b"\x20\x7f", "GALD run re-pointed (0x5545 -> 0x7F20)"),
     (0x35E61, b"\x49\x55", b"\x25\x7f", "TIME run re-pointed (0x5549 -> 0x7F25)"),
+    # --- in-game SAVE screen: データをセーブしますか? -> SAVE DATA?, ガルド -> GALD, じかん -> TIME ---
+    # PREPARED, NOT ENABLED: it cannot be verified on screen yet. Its run table is at 0x11DB1 (12 <prompt> / 02 47 48 LV /
+    # 03 49 4A 4B ガルド / 03 4C 45 4D じかん) and its glyph list at 0x11DC9 (base 0x3C, 18 glyphs, uploaded by the only
+    # `LD HL,0x5DC9` + far-call-0x0959 site, at 0x2D61E). The list moves to 0x13F80 with eleven letter slots appended
+    # (tiles 0x4E..0x58), the prompt keeps its run in place (12 tiles, padded with spaces so the LV run after it does not
+    # move), and GALD/TIME get new 4-tile runs at 0x13FB0/0x13FB5 with the `LD HL` immediates at 0x2D829/0x2D835
+    # re-pointed. The draw sites are 0x2D90C (prompt), 0x2D807/0x2D813/0x2D81F (LV), 0x2D829 (ガルド), 0x2D835 (じかん).
+    # Why it is off: the screen is reachable only in-game at a memory stone, and neither route available here re-draws it -
+    # the player's ss6 savestate renders it through tools/gbdbg/mgbarun but the screen is already drawn in VRAM and the
+    # harness's key presses do not reach the game (`10:20:DOWN` moves nothing over 460 frames). Enable these five entries
+    # together with SAVE_SCREEN once a route that re-draws the screen exists.
+    # (0x11DB1, bytes.fromhex("0c3c3d3e3f403d414243444546"),
+    #  bytes.fromhex("0c4e4f505154524f534f465454"), "SAVE DATA? prompt run"),
+    # (0x13FB0, bytes(5), bytes.fromhex("04 55 4f 56 52"), "save screen GALD run"),
+    # (0x13FB5, bytes(5), bytes.fromhex("04 53 57 58 51"), "save screen TIME run"),
+    # (0x2D829, b"\xc1\x5d", b"\xb0\x7f", "save screen GALD run re-pointed (0x5DC1 -> 0x7FB0)"),
+    # (0x2D835, b"\xc5\x5d", b"\xb5\x7f", "save screen TIME run re-pointed (0x5DC5 -> 0x7FB5)"),
 ]
 
 # Small in-place text swaps: a page tab or similar label drawn from its own glyph list, where the box already has a
@@ -428,6 +445,24 @@ SAVEFILE = {
     # translating these cannot affect it.
 }
 SCREENS.append(SAVEFILE)
+
+# The in-game SAVE screen (reached at a memory stone) - PREPARED, NOT ENABLED. Its whole text is one run table at 0x11DB1
+# drawn from its own glyph list at 0x11DC9 (prefix `20 01 1C` -> base 0x3C, 18 glyphs). This relocation plus the five
+# disabled BYTES entries above translate it (SAVE DATA? / GALD / TIME); both are off until a route that re-draws the
+# screen exists, because shipping unverified menu data is how the title screen broke twice.
+SAVE_SCREEN = {
+    "name": "in-game save screen (prompt + bottom bar)",
+    "relocate": (0x13F80, 0x2D61F),
+    "base": 0x3C,
+    "raw_glyphs": bytes([
+        0x20, 0x01, 0x1C,                                   # prefix: base = 0x20 + 0x1C = 0x3C
+        0xF4, 0xB0, 0x83, 0xA6, 0x81, 0xFD, 0xBC, 0xCF, 0xBD,   # デ ー タ を セ ブ し ま す
+        0xB6, 0x3F, 0x4C, 0x56, 0xE7, 0x9C, 0xF5, 0x0D, 0xDD,   # か ? L V ガ ル ド じ ん  (0x3C..0x4D)
+        # slots 18..28: S A V E D T space G L I M -> tiles 0x4E..0x58
+        0x53, 0x41, 0x56, 0x45, 0x44, 0x54, 0x20, 0x47, 0x4C, 0x49, 0x4D,
+    ]),
+}
+# SCREENS.append(SAVE_SCREEN)  # DISABLED: see the note above - no route re-draws the screen yet
 
 # Status detail screen (B, down x5, A, A). List at 0x11CC6 (prefix `20 01 69`, 73 glyphs, base tile 0x89 - the つ of
 # its つよさ tab is tile 0x89). Everything else on the screen is already English (DIO, LV, HP, TP, EXP); the Japanese is
