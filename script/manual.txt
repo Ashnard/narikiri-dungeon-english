@@ -326,3 +326,31 @@
 # changing the first byte to 0x29 breaks it, changing a glyph in the middle does not. Prefix kept as {2804}{D920}, so the
 # line still renders as "(<name> CAME TO TALK)". 17 bytes in an 18-byte slot.
 0A0000	{2804}{D920}CAME TO TALK)
+
+# Last three gaps in the corpus. The two card slots are pointers into the middle of the "Arcana Card" message, so they
+# are worded to match the established pattern used at 0x087E8D / 0x083D62 ("GOT ARCANA CARD.|ARCANA 8:JUSTICE|").
+# Both fill their slot exactly.
+07BDE0	GOT ARCANA CARD.|6: THE LOVERS|
+0ABE0F	GOT ARCANA CARD.|11: STRENGTH|
+
+# Madame Mysti's speech after seeing all 22 cards. 11 pages in the original, 273 bytes used; this version keeps the same
+# page count and line breaks (each first line padded to 16 so the engine breaks where intended) and fits in 254 bytes.
+0928E7	SO YOU HAVE 22  CARDS.|OH MY... THIS   IS RUDE.|LET ME READ     YOUR FUTURE.|......|I CANNOT SEE    PAST OR FUTURE.|YOU... WHO      ARE YOU?|......|OH HO HO! TAKE  CARDS BACK.|YES! YOU SHOWED ME THE ARCANA.|I MUST THANK    YOU!|TAKE MY         TREASURE!|
+
+# Remaining gaps: six more Arcana-card lines (same pattern as the others) and nine short strings.
+# Sizes checked against each slot; the hyphen is not in the English character set, so "P-BDAY" became "PBDAY".
+00C426	ACTOR
+00C5E0	PEN{04DB}
+00E4B4	1 DASH AND PUNCH!
+00E863	PBDAY
+00F8BF	WANTS SEE.
+00F931	USE MOVE
+00F96D	POWER MOVES, NO COST SPARED.
+014666	SHY
+014715	SHY
+064696	GOT ARCANA CARD.|2: THE PRIEST|
+064FDB	GOT ARCANA CARD.|5: THE POPE|
+065C45	GOT ARCANA CARD.|12: THE HANGED MAN|
+066481	GOT ARCANA CARD.|13: DEATH|
+067013	GOT ARCANA CARD.|17: THE STAR|
+07B0B4	GOT ARCANA CARD.|1: THE MAGICIAN|

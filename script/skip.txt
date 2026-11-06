@@ -2,6 +2,8 @@
 #
 # Format: one hex address per line, '#' starts a comment.
 #
-# Currently empty. 0A0000 used to be listed here: its slot begins with 0x28, and translating it naively broke room
-# transitions. It is now translated while preserving that leading byte and the name control - see script/manual.txt.
-
+# 06449D - a 2-byte fragment "<05>ね" that is really a pointer into the middle of a longer line. 0x05 is a THREE-byte
+#          control per CONTROL_WIDTH, so it runs past the slot's terminator into the next string. Writing anything here
+#          (even preserving the control bytes) would make the engine read into the following message, so it cannot be
+#          translated within its slot. Left as-is; documented here so no future merge adds a row for it.
+06449D
