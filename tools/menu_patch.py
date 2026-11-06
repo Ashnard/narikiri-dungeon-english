@@ -79,6 +79,24 @@ def _frame_writes(screen, base):
     return out
 
 
+def _extra_writes(screen, base):
+    """The `raw` (count-prefixed run) and `tiles` (bare tile array) rewrites, shared by both screen shapes."""
+    out = []
+    for offset, old, spec, why in screen.get("raw", []):
+        tiles = frame_tiles(spec, None, base)
+        payload = bytes([len(tiles), *tiles])
+        if len(payload) != len(old):
+            raise MenuError(f"{screen['name']} / {why}: {len(tiles)} tiles but the run holds {old[0]}")
+        out.append((offset, payload, f"raw {why}"))
+    for offset, old, spec, why in screen.get("tiles", []):
+        tiles = frame_tiles(spec, None, base)
+        payload = bytes(tiles)
+        if len(payload) != len(old):
+            raise MenuError(f"{screen['name']} / {why}: {len(tiles)} tiles but the row is {len(old)} tiles")
+        out.append((offset, payload, f"tiles {why}"))
+    return out
+
+
 def build_screen(screen):
     """Return [(offset, bytes, why)] for one screen, fully validated."""
     base = screen.get("base", GLYPH_BASE)
@@ -92,7 +110,7 @@ def build_screen(screen):
         return [
             (new_at, codes, f"relocated glyph list ({len(codes) - 1} slots)"),
             (ref, bytes([addr & 0xFF, addr >> 8]), "upload call re-pointed at the relocated list"),
-        ] + _frame_writes(screen, base)
+        ] + _frame_writes(screen, base) + _extra_writes(screen, base)
 
     glyphs = screen["glyphs"]
     slots = screen["glyph_slots"]
