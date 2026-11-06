@@ -114,7 +114,9 @@ SKILLS = {
     "glyphs_at": 0x117AD,
     "glyph_slots": 32,
     "base": 0xA2,
-    "glyphs": " ABCDEFGHIJKLMNOPQRSTUVWXYZ",
+    # The shared generic UI list occupies tiles 0x9A..0xA7, so this list's slots 0..5 are unsafe. Slots 0..5 therefore
+    # hold six throwaway characters ("." "?" "!" "=" ":" "<") and the letters + the space glyph live from slot 6 up.
+    "glyphs": ".?!=:<>ACEGHIKLNOPRSTU ",
     "runs_at": None,
     "frame_at": 0x1169E,
     "frame": {0: "0E S K L 0E 00 00 00 00 0E 00 00 00 00 00 00 00 00 00 0E"},
@@ -129,10 +131,13 @@ SKILLS = {
          "P R E S S A2 A A2 T O A2 U S E A2", "help line 3"),
     ],
 }
-# The help rows are NOT drawn from this list alone: a second upload writes into a subset of the same tiles, so letters
-# placed at those slots render as other glyphs. Enabling this without identifying that second list gives "T? ?S? A SKILL"
-# - the words render but individual letters garble - so the page stays disabled until the overlay is mapped.
-# SCREENS.append(SKILLS)
+# The help rows also draw from the SHARED generic UI list at 0x12D87 (`+-○✕↑↓→←はいえHPT`), whose base tile is 0x9A, so
+# it occupies tiles 0x9A..0xA7 - the skills list starts at 0xA2, so their first six slots collide and whichever uploads
+# last wins. That is why letters on slots 0..5 (and the space glyph at slot 0) come out as は い え H P T or as symbols:
+# enabling this without accounting for the overlap gives "T? ?S? A SKILL". The fix is to keep the skills list's slots
+# 0..5 free and put the space + 26 letters on slots 6..31, but 26 letters + a space needs 27 slots and only 26 survive,
+# so the wording has to drop the space (or one letter) - a wording decision, not a code one.
+# SCREENS.append(SKILLS)  # DISABLED: see the note above - three attempts garbled it
 
 # Small in-place text swaps: a page tab or similar label drawn from its own glyph list, where the box already has a
 # fixed number of cells. `old` must match the Japan dump exactly and the English must have the same glyph count, so
