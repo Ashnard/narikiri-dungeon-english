@@ -638,3 +638,38 @@ What would actually unblock it, in order of cost:
 
 Until one of those is available, the honest state is: the four remaining UI items are measured but not translatable, and
 `docs/status.md` carries every address found so far.
+
+## Round 7: what the confirm box's はい/いいえ actually are (measured)
+
+The VRAM page dump settles the mechanism. With the in-game box on screen, tiles `D0`-`E9` identify as:
+
+```
+D0..D7  (no font match - leftovers)
+D8 は   D9 い   DA え   DB L  DC I  DD F  DE E  DF space  E0 E ... E9 E   ("LIFE EXPERIENCE")
+```
+
+and **before** the press the same tiles read `はいえ EVERGREEN, LOVE`. So the box always draws the pair into the same
+three page slots and the description after it:
+
+- the pair is **page slots 8, 9, 10** of a page based at `0xD0` - which is why the cells hold `D8 D9` / `D9 D9 DA`;
+- the description starts at slot 11, so the box's message stream begins with the pair;
+- the glyphs are **cached**: wiping tiles `D8..DA` in VRAM and pressing A still writes the cells (`02 D8 D9` reappears) but
+  does not re-upload the glyphs, and wiping the page buffer at `0xC6C0..0xC700` does not force an upload either. A patched
+  printer therefore only shows up on the **first** box of a session.
+
+New lead: bank 0 **`0x15AE`** stores the kana code `0xCA` (は) just before pointing `0xC6C8` at that page buffer:
+
+```
+15AE: af         XOR A
+15AF: ea 19 c7   LD (0xC719),A
+15B2: 21 ea c6   LD HL,0xC6EA
+15B5: 3e ca      LD A,0xCA        <- は
+15B7: 22         LD (HL+),A
+15B8: 36 c6      LD (HL),0xC6     -> 0xC6EA holds the pointer 0xC6CA
+15BA: cd c4 15   CALL 0x15C4      (0x15C4 computes a VRAM address from 0xC704/0xC705)
+15BD: 21 c8 c6   LD HL,0xC6C8     (the buffer whose contents hold D8 D9 DA ...)
+```
+
+`0x15B6` and `0x15B7` were patched to `'Y'` in scratch ROMs and neither changed the pair, **but those tests were invalid**
+- a loaded state reuses a cached page, and the fresh-boot walk is position-dependent so it never opened a box. Re-running
+both patches on a route that reaches the box's *first* appearance is the first thing to do next round.
