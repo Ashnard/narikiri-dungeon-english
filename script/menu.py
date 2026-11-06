@@ -287,17 +287,22 @@ STATS_DETAIL = {
         0xDC, 0xD9, 0xC0, 0xAD, 0xC4, 0x11, 0xBE, 0x3F, 0xD0, 0xB8, 0xB1, 0xC6, 0xBC, 0xD7, 0xCF,
         0x9D, 0xFE, 0x9C, 0x4C, 0x56, 0x45, 0x58, 0x43, 0x92, 0x80, 0x83, 0xB6, 0x1B, 0xBA, 0x0A,
         0x1F, 0x08, 0x7D, 0x84, 0x70, 0x94, 0xFB, 0x72, 0xED, 0x74, 0x81, 0x7E, 0x9B,
-        # slots 73..86: S T A N E X O V I C L F P space -> tiles 0xD2..0xDF
+        # The list is 73 BYTES = 3 prefix + 70 glyphs, so slot 0 is つ (tile 0x89) and the first appended letter is
+        # slot 70 -> tile 0xCF. (Measured: S landed at 0xCF, T at 0xD0.) Adding 73 instead was the round-30 garble.
+        # slots 70..83: S T A N E X O V I C L F P space -> tiles 0xCF..0xDC
         0x53, 0x54, 0x41, 0x4E, 0x45, 0x58, 0x4F, 0x56, 0x49, 0x43, 0x4C, 0x46, 0x50, 0x20,
     ]),
     "raw": [
-        (0x11C7B, b"\x05\xae\xa8\xf9\xad\x89", "D5 D6 D7 D3 DF", "a-to-ik-tsu -> NEXT"),
-        (0x11C34, b"\x06\xac\xa3\xa7\xad\x9a\x9d", "D5 D8 D9 DA DB D6", "mi-ju-ku-mo-no -> NOVICE"),
-        (0x11C84, b"\x08\xa3\x93\xaa\xf9\x96\xf9\x96\x93", "DC DA DD D6 DF D6 D7 DE", "ji-n-se-i-ke-i-ke-n -> LIFE EXP"),
+        (0x11C7B, b"\x05\xae\xa8\xf9\xad\x89", "D2 D3 D4 D0 DC", "a-to-ik-tsu -> NEXT"),
+        (0x11C34, b"\x06\xac\xa3\xa7\xad\x9a\x9d", "D2 D5 D6 D7 D8 D3", "mi-ju-ku-mo-no -> NOVICE"),
+        (0x11C84, b"\x08\xa3\x93\xaa\xf9\x96\xf9\x96\x93", "D9 D7 DA D3 DC D3 D4 DB", "ji-n-se-i-ke-i-ke-n -> LIFE EXP"),
+    ],
+    "tiles": [
+        (0x11AA7, b"\x89\x8a\x8b", "CF D0 D1", "tab tsu-yo-sa -> STA"),
     ],
 }
 # DISABLED (round 30): the three labels were re-pointed at appended slots 73..86, but the screen rendered OIVE / OCLEPV /
 # FAVTVIR - the appended glyphs are NOT landing at tile base+73 on this page, so its uploader does something different
 # from the items/skills pages (which both worked this way). Reverted; the appended-order mapping needs measuring on THIS
 # screen before another attempt. Known-good tiles are in the comment above.
-# SCREENS.append(STATS_DETAIL)
+SCREENS.append(STATS_DETAIL)  # TEMPORARILY ENABLED for a slot-mapping measurement (round 31)
