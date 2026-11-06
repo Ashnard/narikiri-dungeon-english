@@ -1,4 +1,4 @@
-"""menu_patch.py: write the translated menu screens from script/menu.py into the built ROM.
+﻿"""menu_patch.py: write the translated menu screens from script/menu.py into the built ROM.
 
 Menu screens are drawn from their own tables, not from 0x00-terminated dialogue strings (docs/re/menu.md), so
 `insert.py` cannot see them. This applies them after the text, with the same philosophy as the rest of the build: every
@@ -221,10 +221,10 @@ def main():
 
     print(f"== menu: {len(menu.SCREENS)} screen(s), {total} bytes")
 
-    # In-place byte edits that are neither a glyph list nor a row: the はい/いいえ pair lives in the shared UI list's
+    # In-place byte edits that are neither a glyph list nor a row: the ã¯ã„/ã„ã„ãˆ pair lives in the shared UI list's
     # character codes plus four row cells (script/menu.py carries the measurements). Same rule as everything else - the
     # old bytes must match the Japan dump and the build must still hold them untouched.
-    for offset, old, new, why in menu.YESNO_BYTES:
+    for offset, old, new, why in menu.BYTES:
         if dump[offset:offset + len(old)] != old:
             raise MenuError(f"byte edit {why}: {offset:#08x} holds {dump[offset:offset + len(old)].hex(' ')}, "
                             f"expected {old.hex(' ')}")
@@ -258,3 +258,4 @@ def main():
 
 if __name__ == "__main__":
     main()
+

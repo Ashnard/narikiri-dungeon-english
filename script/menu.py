@@ -197,34 +197,55 @@ SKILLS = {
 # English word does that, so with one blank slot the two answers become single letters, which is the only shape that
 # reads correctly in all of them: Y and N. `YES` / `NO` needs five distinct letters and the list has three.
 #
-# `BYTES` is the in-place byte form: (offset, old_bytes, new_bytes, why). `menu_patch` validates `old` against the Japan
-# dump and refuses a write whose target is not untouched, so a stale offset fails the build instead of shipping.
+# This used to be blocked: the same three slots drew は/い/え in "you suspended the game", which was still Japanese, so
+# turning the pair on corrupted it (`Nらんでください`, `きNてしま`). That message is a menu message now translated below
+# (glyph list at 0x127F4 + 8 runs), it no longer references tiles F8..FA, and the pair is enabled with the message.
 #
-# DISABLED (measured, not cautious): translating the pair means overwriting slots 8,9,10 of the shared list, and that list
-# is ALSO what draws は/い/え in Japanese text that is not translated yet. The "you suspended the game" message proves it:
-# its rows are baked menu tiles at 0x12770-0x127E0 (8 count-prefixed runs behind the pointer table at 0x127E4) and they
-# address tiles F8/F9/FA for は/い/え. With the pair enabled that message rendered "Nらんでください" for
-# えらんでください and "きNてしま" for きえてしまいます - a glyph corruption this change would introduce, on a screen the
-# player passes through every time they quit.
-#
-# The patch itself is finished and correct (Y / N verified on the save-file screen and in the suspend confirm); it is
-# waiting on ONE of these:
-#   a) translate that message (and any other Japanese that still draws slots 8/9/10), or
-#   b) find the code that composes the third confirm widget - `work/sweep_box.py` narrows it to 0x10000-0x10400 - and
-#      repoint its cells at letter slots appended past the list, which frees は/い/え from being the answer glyphs.
-# Re-enabling is the list below, uncommented.
-YESNO_BYTES = [
-    # --- the pair's own three slots of the shared list ---
-    # (0x12D92, b"\xca", b"\x59", "generic UI slot 8 (tile 0xF8): は -> Y"),
-    # (0x12D93, b"\xb2", b"\x20", "generic UI slot 9 (tile 0xF9): い -> blank"),
-    # (0x12D94, b"\xb4", b"\x4e", "generic UI slot 10 (tile 0xFA): え -> N"),
-    # --- the two いいえ rows: (F9 F9 FA) -> (FA 00 00) = N + two blanks; the はい rows already read Y ---
-    # (0x11398, b"\xf9", b"\xfa", "narrow いいえ row: first い -> N (0xFA)"),
-    # (0x11399, b"\xf9", b"\x00", "narrow いいえ row: second い -> blank"),
-    # (0x1139A, b"\xfa", b"\x00", "narrow いいえ row: え -> blank"),
-    # (0x114DA, b"\xf9", b"\xfa", "wide いいえ row: first い -> N (0xFA)"),
-    # (0x114DB, b"\xf9", b"\x00", "wide いいえ row: second い -> blank"),
-    # (0x114DC, b"\xfa", b"\x00", "wide いいえ row: え -> blank"),
+# `BYTES` is the in-place byte form for everything that is neither a glyph list nor a row:
+# (offset, old_bytes, new_bytes, why). `menu_patch` validates `old` against the Japan dump and refuses a write whose
+# target is not untouched, so a stale offset fails the build instead of shipping.
+BYTES = [
+    # --- the "you suspended the game" message (see the block above it) ---
+    # 0x127F4 is a 0x00-terminated GLYPH list - glyph i is uploaded to tile 0x20 + i - and the 8 runs below address those
+    # tiles. Written as English it also stops being the main consumer of は/い/え from the shared list, which is what
+    # allowed the はい/いいえ patch to be enabled.
+    (0x127F4, bytes.fromhex("eab094a6a4c1adb311ddbccfc0a1bbb6bdd9c4b7a2ba"),
+     bytes.fromhex("47414d45205355504e44a1544f5249434b594c465600"), "suspend message glyph list"),
+    # 'GAME SUSPENDED.'
+    (0x12770, bytes.fromhex("0f202122232425262728292a2b2a2c2d"),
+     bytes.fromhex("0f20212223242526252723282923292a"), "suspend message run at 0x12770"),
+    # 'TO RESUME PICK'
+    (0x12780, bytes.fromhex("0f2ef92ff930313233f8342526272829"),
+     bytes.fromhex("0f2b2c242d232526222324272e2f3024"), "suspend message run at 0x12780"),
+    # 'CONTINUE'
+    (0x12790, bytes.fromhex("0d2a2c3235362f37f83839313a23"),
+     bytes.fromhex("0d2f2c282b2e2826232424242424"), "suspend message run at 0x12790"),
+    # 'SUSPEND.'
+    (0x1279E, bytes.fromhex("09fa37293b3c282ef92d"),
+     bytes.fromhex("09252625272328292a24"), "suspend message run at 0x1279E"),
+    # 'YOUR RECORD IS'
+    (0x127A8, bytes.fromhex("0e353d33363cf8242ef92ff9303132"),
+     bytes.fromhex("0e312c262d242d232f2c2d29242e25"), "suspend message run at 0x127A8"),
+    # 'LOST IF YOU'
+    (0x127B7, bytes.fromhex("0b33fa3e2a2bf92b303d3b24"),
+     bytes.fromhex("0b322c252b242e3324312c26"), "suspend message run at 0x127B7"),
+    # 'RESUME. SAVE AT'
+    (0x127C3, bytes.fromhex("1033363c233d352a2cf93ff8243433403c"),
+     bytes.fromhex("102d23252622232a242521342324212b24"), "suspend message run at 0x127C3"),
+    # 'MEMORY STONE.'
+    (0x127D4, bytes.fromhex("0e38293a3b4121422a3e3c282ef92d"),
+     bytes.fromhex("0e2223222c2d3124252b2c28232a24"), "suspend message run at 0x127D4"),
+    # --- the はい / いいえ pair ---
+    (0x12D92, b"\xca", b"\x59", "generic UI slot 8 (tile 0xF8): は -> Y"),
+    (0x12D93, b"\xb2", b"\x20", "generic UI slot 9 (tile 0xF9): い -> blank"),
+    (0x12D94, b"\xb4", b"\x4e", "generic UI slot 10 (tile 0xFA): え -> N"),
+    # the two いいえ rows: (F9 F9 FA) -> (FA 00 00) = N + two blanks; the はい rows already read Y
+    (0x11398, b"\xf9", b"\xfa", "narrow いいえ row: first い -> N (0xFA)"),
+    (0x11399, b"\xf9", b"\x00", "narrow いいえ row: second い -> blank"),
+    (0x1139A, b"\xfa", b"\x00", "narrow いいえ row: え -> blank"),
+    (0x114DA, b"\xf9", b"\xfa", "wide いいえ row: first い -> N (0xFA)"),
+    (0x114DB, b"\xf9", b"\x00", "wide いいえ row: second い -> blank"),
+    (0x114DC, b"\xfa", b"\x00", "wide いいえ row: え -> blank"),
 ]
 
 # Small in-place text swaps: a page tab or similar label drawn from its own glyph list, where the box already has a
@@ -371,7 +392,7 @@ SCREENS.append(EQUIP_PAGE)
 # be read with the list alone. Its own list (0x1154D, prefix `76 01 0C` -> base 0x82, nine glyphs at 0x82..0x8A) is
 # uploaded through the single `LD HL,0x554D` at 0x35D9D, so the list is relocated there with letter slots appended at
 # 0x8B..0x90 and the prompt row repointed at them: `LOAD DATA?`.
-# The はい/いいえ cells are left exactly as they are - they read Y / N through the shared list (see YESNO_BYTES).
+# The はい/いいえ cells are left exactly as they are - they read Y / N through the shared list (see BYTES).
 SAVEFILE = {
     "name": "save-file select screen (load prompt)",
     "relocate": (0x13F00, 0x35D9D),

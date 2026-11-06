@@ -1,4 +1,4 @@
-"""check.py: the guards that keep this translation honest. Run it before every commit.
+﻿"""check.py: the guards that keep this translation honest. Run it before every commit.
 
 Tests, cheapest first:
   1. the dump matches rom.sha1
@@ -108,7 +108,7 @@ def t_pointer_guard():
     This is the bug a translator agent caught: bank 71's records `LO HI BANK 00` decode to plausible kana, and the
     inserter's own "ROM matches the extract" rule would not have stopped a translation there because the extract was
     wrong in the same way. The guard therefore inspects the bytes. The test drives the real code path with a record we
-    know is a pointer (`0x11C025` -> `0x4777CA` -> `0x11F7CA` = たたく).
+    know is a pointer (`0x11C025` -> `0x4777CA` -> `0x11F7CA` = ãŸãŸã).
     """
     data = ins.ROM.read_bytes()
     addr = 0x11C025
@@ -164,7 +164,7 @@ def t_menu_applied():
             expected[offset:offset + len(payload)] = payload
     for offset, old, text, _why in menu_patch.menu.LITERALS:
         expected[offset:offset + len(old)] = bytes(ins.ENGLISH[ch] for ch in text)
-    for offset, old, new, _why in menu_patch.menu.YESNO_BYTES:
+    for offset, old, new, _why in menu_patch.menu.BYTES:
         expected[offset:offset + len(old)] = new
     ins.fix_checksum(expected)
     built = (ROOT / "build" / "topnd_en.gbc").read_bytes()
@@ -197,3 +197,4 @@ def main():
 
 if __name__ == "__main__":
     main()
+
