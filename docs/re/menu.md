@@ -140,6 +140,23 @@ Two ways to get the site list without reading the bytecode:
    with `HL` = the run address and `DE` = the buffer position. That is the fastest inventory: navigate to the screen and
    log `(HL, DE)`. The site for each is then found by searching the ROM for the run's two address bytes.
 
+### Page tabs
+
+Each content page shows its own name in a small tab at the top left (the tactics page shows さくせん). The tab is a
+**frame record** with the glyph tiles baked in - `14 0E 88 89 8A 8B 0E ...` at `0x11AA4` for tactics, `14 0E AA AB AC 0E`
+at `0x1190F` for formation - and the characters come from the page's own small glyph list, uploaded with a prefix that
+sets the base tile (`20 01 68` puts the tactics list's glyphs at tiles `0x88..`; the status list starts at `0x40`).
+
+So a tab is translated by **replacing the glyph codes** in that list: the same tiles then render different characters.
+The cell count is fixed by the frame record, so the English must have the same glyph count. `script/menu.py`'s
+`LITERALS` does this - it checks the old bytes against the Japan dump and the length against the box:
+
+| page | tab list | glyphs | cells | English |
+|---|---|---|---|---|
+| tactics | `0x11B47` | さくせん | 4 | `TACT` |
+
+Verified on screen: the tactics page now reads `TACT` with its (already English) body intact.
+
 ### The end-to-end attempt that garbled, and what it taught
 
 The first attempt rewrote the runs **without re-pointing the display list**, and every row after the first came out as
