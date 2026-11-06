@@ -232,3 +232,26 @@ SKILLS_PAGE = {
     ],
 }
 SCREENS.append(SKILLS_PAGE)
+
+# Equipment page (B, down, A, A). List at 0x118CD (prefix `20 01 6D`, base tile 0x8D). The in-place LITERALS above
+# already translate so-u-bi / ba-tsu-ji / a-ku-se-sa-ri-; this relocated copy carries those same edits AND appends two
+# letter slots (O, F at slots 41,42 -> tiles 0xB6,0xB7) so the header's ha-zu-su can become OFF. Row 0x117E9 holds both
+# the tab (cols 1..3) and the header (cols 12..14) plus the trailing 3 cells at 16..18 that read ha-zu-su.
+EQUIP_PAGE = {
+    "name": "equipment page (header remove label)",
+    "relocate": (0x13C00, 0x227A3),
+    "base": 0x8D,
+    "raw_glyphs": bytes([
+        0x20, 0x01, 0x6D,                                  # prefix
+        0x45, 0x51, 0x50,                                  # slots 0..2  E Q P   (so-u-bi)
+        0x0E, 0xBD,                                        # slots 3..4  unchanged (zu, su)
+        0x42, 0x44, 0x47,                                  # slots 5..7  B D G   (ba-tsu-ji)
+        0x41, 0x43, 0x43, 0x45, 0x53, 0x53,                # slots 8..13 A C C E S S
+        0x7D, 0x80, 0x84, 0x70, 0x94, 0xBA, 0x0A, 0xB7, 0x1F, 0x08, 0xAE, 0xC1, 0xD8, 0xB8,
+        0x1B, 0xD4, 0xBB, 0xBC, 0x0D, 0xC5, 0xC6, 0xD3, 0xB1, 0xCF, 0xBE, 0xDD, 0x14,
+        0x4F, 0x46,                                        # slots 41..42 O F  -> tiles 0xB6,0xB7
+    ]),
+    "frame_at": 0x117E9,
+    "frame": {0: "0E 8D 8E 8F 0E 00 00 00 00 00 0E 00 8D 8E 8F 00 B6 B7 B7 0E"},
+}
+SCREENS.append(EQUIP_PAGE)
