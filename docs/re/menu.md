@@ -293,6 +293,40 @@ raw ROM bytes. That is what identified the display-list mechanism: the play had 
 sequentially. Keep this in mind when changing run lengths - the failure mode is unmistakable (the map shows glyph-list
 bytes such as `4D 4E 4F 50`).
 
+### The in-game confirm box (はい / いいえ): a code-drawn pair with its own 3-code string
+
+This widget is **not** drawn from a glyph list, a run, or the shared UI list's slots 8..10 - which is why every search
+that started from those places failed. It is a string printed by the text interpreter, with a tile base the caller
+chooses:
+
+| address (file) | meaning |
+|---|---|
+| `0x14242` (bank 5, CPU `0x4242`) | "print the pair": `LD (0xC700),A` (A = the tile number of the first glyph), `ADD A,3` -> `0xC747` (the first free tile after the pair, where the description starts), `0xC745 <- DE` (the caller's back-reference), then `LD DE,0x4262` and `CALL 0x123F` |
+| `0x14262` | the pair itself: `CA B2 B4 00` = は い え - a 3-code, `0x00`-terminated string **inside bank 5's code** |
+| `0x123F` (bank 0) | the text interpreter. `0x14C5` copies `font(0x590B + code*16)` to VRAM tile `0xC700`; `0x158F` stores that tile number in the page buffer at `0xC6CA`, bumps column `0xC705` and `0xC700` |
+| `0x2EFDE`, `0x34748` | the only two far-call sites (`CALL 0x04F7` + addr + bank) that reach `0x4242`: bank 11 with `A=0xDD`, bank 13 with `A=0xD8` |
+
+So the pair lands in three **dedicated** tiles (`0xD8..0xDA`, or `0xDD..0xDF` for the other caller) and never in the
+shared list's slots 8..10, and the widget composes two labels from the three glyphs: **yes = `[g0][g1]`, no =
+`[g1][g1][g2]`**. Measured on `work/states/prebox.state`: map row 11 cells 17,18 and 24,25,26 hold tiles `D8 D9` /
+`D9 D9 DA`, and the cursor (tile `0x02`) sits at cell 16 for yes and 23 for no. That doubling is why no English word
+fits there and the three codes are `Y`, blank, `N`.
+
+Two corrections to earlier notes, each of which cost a session:
+
+* **`CA B2 B4` does occur in the ROM** - five times. The one that matters is `0x14262`. The older "never occurs" was a
+  claim about the regions that had been searched, not about the ROM.
+* The pair's tiles are **not** a glyph-list upload (`0x0959`) and **not** left over from an earlier screen: this routine
+  prints them when the game starts. That is why patching the three string bytes changes them, and why a savestate -
+  which restores VRAM - can never show the change.
+
+Recipe that verifies this without a watchpoint:
+
+    work/pair_fix_test.py --bytes "41 42 43"    # scratch ROM: patch the three codes, read tiles D8/D9/DA at game start
+    tools/research/preview_cached_page.py --state prebox --tiles D8,D9,DA --bytes "59 20 4e"
+                                                # write the wanted glyphs into those tiles on a box state and press A:
+                                                # the page is cached, so the box renders what the patched ROM would
+
 ## Still unknown
 
 - Which other screens use which tables. The pause menu has at least: the status tab (above), a skills tab, an

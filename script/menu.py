@@ -190,8 +190,7 @@ SKILLS = {
 #   narrow box  0x11395  06 | 0e 00 F9 F9 FA 0e |            no  = slots 9,9,10
 #   wide box    0x1149F  14 | 0e ... 00 0e 00 F8 F9 00 0e    yes = slots 8,9 at cells 16,17
 #   wide box    0x114C8  14 | 0e ... 0e 00 F9 F9 FA 0e       no  = slots 9,9,10
-#   in-game box          drawn by code (the triple `F9 F9 FA` exists nowhere in the ROM as data), same slots: the
-#                        suspend confirm reads `▶Y ... N` - yes at the cursor, no two cells to its right.
+#   in-game box          a SEPARATE widget with its own codes - see "the in-game confirm pair" below.
 #
 # The negative answer is therefore `slot9 slot9 slot10` in every widget, i.e. it always doubles its middle letter. No
 # English word does that, so with one blank slot the two answers become single letters, which is the only shape that
@@ -246,6 +245,31 @@ BYTES = [
     (0x114DA, b"\xf9", b"\xfa", "wide いいえ row: first い -> N (0xFA)"),
     (0x114DB, b"\xf9", b"\x00", "wide いいえ row: second い -> blank"),
     (0x114DC, b"\xfa", b"\x00", "wide いいえ row: え -> blank"),
+    # --- the in-game confirm box's pair (the second widget, drawn by CODE, not from the shared list) ---
+    # This one kept escaping every search because the handoff recorded "CA B2 B4 never occurs" - it does: five times,
+    # and the one that matters is a 0x00-terminated 3-code string inside bank 5's CODE at 0x14262:
+    #
+    #   0x14242  LD (0xC700),A      ; A = the tile number of the first of the three glyphs (the caller chooses it)
+    #   0x14245  ADD A,3 / LD (0xC747),A   ; 0xC747 = the first free tile after the pair, where the description starts
+    #   0x1424A  LD HL,0xC745 / LD (HL),DE ; DE = the caller's back-reference
+    #   0x14250  LD A,0 / LDH (0xD0),A / LD A,0x22 / LDH (0xD0),A
+    #   0x14258  LD DE,0x4262      ; <- the 3-code string, CPU address in bank 5
+    #   0x1425C  CALL 0x123F       ; the text interpreter prints exactly these three glyphs
+    #   0x14262  CA B2 B4 00       ; は い え
+    #
+    # Two widgets call it through the far-call trampoline (`CALL 0x04F7` + addr + bank): file 0x2EFDE (bank 11, A=0xDD)
+    # and file 0x34748 (bank 13, A=0xD8). So the pair lands in three DEDICATED tiles (0xD8/D9/DA or 0xDD/DE/DF), never in
+    # the shared list's slots 8..10 - which is why the shared-list patch did not change this box. The widget then draws
+    # five cells from those three glyphs: yes = [g0][g1], no = [g1][g1][g2] (measured on `work/states/prebox.state`:
+    # map row 11 cells 17,18 and 24,25,26 hold tiles D8 D9 / D9 D9 DA). No English word survives that doubling, so the
+    # three glyphs become Y / blank / N, i.e. `▶Y .... N`, and both labels read correctly in both cursor positions.
+    #
+    # Proved, not inferred: patching these three bytes in a scratch ROM turned VRAM tiles D8/D9/DA into A/B/C on the
+    # frame the game starts (work/pair_stream_hook.py, work/pair_fix_test.py); writing Y/blank/N into D8..DA and opening
+    # the box with `prebox.state` renders `▶Y .... N` (work/pair_fix_show.py, work/yn/yn_cur.png).
+    (0x14262, b"\xca", b"\x59", "in-game confirm pair glyph 1 (は; the yes label's first cell): -> Y"),
+    (0x14263, b"\xb2", b"\x20", "in-game confirm pair glyph 2 (い; yes cell 2 and both doubled no cells): -> blank"),
+    (0x14264, b"\xb4", b"\x4e", "in-game confirm pair glyph 3 (え; the no label's third cell): -> N"),
     # --- load screen bottom bar: ガルド -> GALD, じかん -> TIME ---
     # The two Japanese runs are 3 tiles each and the English is 4, so they move into the zero-filled gap at 0x13F20 (in
     # bank 4, right after the relocated save-file list) and the two `LD HL` immediates that draw them are re-pointed.
