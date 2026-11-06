@@ -102,7 +102,7 @@ ITEMS = {
     #   0x11989 si-... 0x11992 ko-su-chi-yu-mu 0x11999 ba-tsu-ji 0x1199D a-ku-se-sa-ri-
     #   0x119A4 ku-su-ri 0x119A8 shi-na-ri-o-a-i-te-mu 0x119B1 ta-be-mo-no 0x119B6 do-u-gu
     "raw": [
-        (0x11989, b"\x08\xb5\xb6\xb7\xb8\xb9\xba\xbb\xbc", "EB E8 DD DD DB EB D7 DE", "collected -> COLLECT"),
+        (0x119BA, b"\x08\xb2\xd4\xab\xb2\xd4\xab\xd5\xbc", "EB E8 DD DD DB EB D7 DE", "collected -> COLLECT"),
         (0x11992, b"\x06\xbd\xbe\xbf\xc0\xc1\xc2", "E8 D9 D7 E9 D6 D7", "costume -> OUTFIT"),
         (0x11999, b"\x03\xc3\xc4\xc5", "E6 DC E7", "badge -> BDG"),
         (0x1199D, b"\x06\xc6\xc7\xc8\xc9\xca\xc1", "EA EB EB DB DA DA", "accessory -> ACCESS"),
