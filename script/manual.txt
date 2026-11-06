@@ -312,3 +312,11 @@
 # columns 14-16. Rewording to "... ROOM IS FULL OF STUFF." puts column 16 on the space before FULL, so the break is clean.
 # 30 bytes in a 31-byte slot.
 09C57C	THE {04D9} ROOM IS FULL OF STUFF.|
+
+# These three had an EXTRA {03xx} control injected that the Japanese never contained. 0x03-0x06 are unidentified 2-byte
+# controls (docs/re/text.md), and ruling D8 says preserve them verbatim - inventing one is not safe: the engine consumes
+# a parameter byte after the code, so an extra code shifts everything that follows it. They sit in the money/record
+# messages that play around a battle, which is where the "dialogue then title screen" report points.
+098FD7	{06E803}GALD. ITS     RARE.
+09911B	OH, ENCOUNTERS  ...|{06E803} TIMES.
+0992CA	ITEM TYPES: {06E803}|
