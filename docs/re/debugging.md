@@ -673,3 +673,28 @@ New lead: bank 0 **`0x15AE`** stores the kana code `0xCA` (は) just before poin
 `0x15B6` and `0x15B7` were patched to `'Y'` in scratch ROMs and neither changed the pair, **but those tests were invalid**
 - a loaded state reuses a cached page, and the fresh-boot walk is position-dependent so it never opened a box. Re-running
 both patches on a route that reaches the box's *first* appearance is the first thing to do next round.
+
+## Round 8: the pair comes from the FONT glyphs - and `0x15AE` is not what prints it
+
+Two results that narrow the search, both measured:
+
+1. **The box's page tiles are copies of the font glyphs.** Rewriting the font's は glyph to the shape of `Y` (and え to
+   `N`) in a scratch ROM (`work/font_swap.py`) changes tiles `D8` and `DA` accordingly. So the box really does print codes
+   `0xCA`/`0xB2`/`0xB4` through the normal text engine; nothing exotic is going on.
+2. **The page is already warm before any box opens.** A fresh boot to the first gameplay frame shows tiles `D8..DA` holding
+   は/い/え with the map cells still showing the room - so the pair is printed during startup/first text, not when a box
+   appears. That is why wiping the tiles or the page buffer and then opening a box never re-uploads them
+   (`work/cold_page.py`: three different wipe ranges, all still `cells D8 D9`, page blank).
+3. **`0x15B6`/`0x15B7` patched to `'Y'` on a fresh boot changes nothing** (`work/fresh_box.py`, now made valid by checking
+   the *page* rather than a box). So bank 0 `0x15AE` merely *computes* with `0xCA` on some other path.
+4. The engine flushes its glyph commands through **`0x15F8`**, which on a boot takes 7 calls with `A=0x03` and `HL` walking
+   `0xC74B`, `0xC753`, `0xC75B`… (8-byte records in WRAM) - i.e. the queue the glyph commands are appended to. The tile
+   values written to VRAM come from those records, so dumping the queue at boot is the next place to look for `D8 D9 DA`.
+
+Also ruled out by byte search: no ROM string, packed table (`CA B2 B2 B4`), count-prefixed payload (`02 CA B2`), WRAM copy
+of the codes, or pre-rendered tile block exists - the only occurrence of は's glyph in the ROM is the font itself, and the
+7 sites containing `B2 B2 B4` are ordinary dialogue ("いいえ・・・").
+
+One decisive detail about *this* engine: a single PyBoy hook is reliable, and `RegisterFile` has **no `BC`/`DE`/`HL`
+properties for pairs** - `r.B`, `r.C`, `r.D`, `r.E`, `r.HL` are separate (using `r.BC` raises inside the hook and the
+exception is swallowed, which silently produced "0 calls" twice).
