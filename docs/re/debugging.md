@@ -4,7 +4,44 @@ The renderer work needs a debugger. PyBoy gives one PC sample per frame and no w
 wall for many rounds. mGBA 0.10 does have scripting, and two builds are now in the workspace
 (`mGBA-0.10.5-win32/`, `mGBA-0.10.5-ubuntu64-oracular.tar.xz`). Both contain Lua 5.4.7 statically linked.
 
-## The working bridge
+## Headless in WSL: binjgb harness (no windows, no sound)
+
+The mGBA debugger works but is a **GUI window**, which kept appearing over the user's desktop. So the debugger is now a
+small C program, `tools/gbdbg/gbdbg.c`, linked against binjgb's core - a plain C library with no SDL and no GUI:
+
+```
+git clone --depth 1 https://github.com/binji/binjgb ~/binjgb
+cd ~/binjgb && gcc -O2 -I src -I . -o ~/gbdbg <repo>/tools/gbdbg/gbdbg.c \
+    src/emulator-debug.c src/memory.c src/common.c src/joypad.c -lm
+```
+
+`src/emulator-debug.c` `#include`s `emulator.c`, so that one file plus `memory.c`/`common.c`/`joypad.c` is the whole
+emulator. It exposes exactly what was missing: `emulator_get_registers()` (with **PC**), `emulator_read_u8_raw`/
+`write_u8_raw`, `emulator_disassemble`, `emulator_get_tile_map`, the framebuffer, and `emulator_step`.
+
+Commands: `frames N`, `step N`, `regs`, `read ADDR LEN`, `write ADDR VAL`, `dis ADDR`, `watch ADDR MAXSTEPS`,
+`press NAME`, `tilemap [9800|9c00]`, `fbstat`, `shot PATH`, `save/load PATH`, `ticks`, `quit`.
+**`watch` is the point of the tool**: it steps one instruction at a time, compares the watched byte, and prints the PC of
+the instruction that changed it - a software watchpoint, which is the capability every earlier attempt lacked.
+
+Verified working: ROM header parsed and checksum OK, `read 0x100` returns `00 C3 50 01` plus the Nintendo logo bytes,
+`read 0xFF44` returns a changing LY, `LCDC = 0x91`, ticks advance 97396 -> 194788 -> 292180, and `shot` writes a PPM.
+
+Three bugs worth remembering:
+- `Result` is `{OK = 0, ERROR = 1}`, so `if (!file_read(...))` **inverts** the test and rejects a good ROM.
+- `init.audio_frequency = 0` crashes the core with **SIGFPE** (it divides by the rate). 44100 is fine and still silent,
+  because only binjgb's SDL frontend ever opens an audio device.
+- `emulator_read_u8_raw(0x9800)` returns all `FF`, so the first watchpoint was aimed at a bogus address. Use
+  `emulator_get_tile_map()` instead of raw bus reads for the maps.
+
+### Current obstacle
+
+The ROM does not reach the prologue under binjgb: after 1000 frames the tile maps (`0x9800` and `0x9C00`) are all zero,
+the framebuffer is uniformly white, and the PC keeps sampling inside a delay loop at `0x650`-`0x658`
+(`dec c` / `jr nz,-7`), with `BC`/`HL` changing between samples so the CPU *is* executing. `IE` read `0x00` at one
+sample. So this is not a harness bug in the "is it running" sense - it is a boot/behaviour difference from PyBoy, which
+shows the title and prologue on the same ROM. Next things to try: force CGB mode, check whether the game is waiting on
+something binjgb does not raise, or seed a savestate.
 
 `tools/hooks/vwfdbg.lua` + `tools/mgbadbg.py` + `tools/mgba_session.ps1`.
 
