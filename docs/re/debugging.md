@@ -132,24 +132,35 @@ Required work, in order:
 3. Make `bank0:15A5` advance the slot every second character.
 4. Re-flow the corpus to 36 characters per line (2 per 8px tile over 18 tiles).
 
-### Font sizing evidence, before writing the patch
+### Font sizing, measured properly (round 32 correction)
 
-Two candidates were measured for a sub-8px advance, and neither is free:
+My first measurement of `m3x6` was at the wrong size and made it look unusable. Its **native size is 16**, where it gives:
 
-| font | ink width | height | fits 4px slot? |
+| size | advance | ink | height |
 |---|---|---|---|
-| condensed pack | 2-6px (mean 4.1) | 7px | **no** - `M`/`W` are 6px |
-| m3x6 at size 8 | 1-3px | 3-5px | yes |
+| 8 (wrong) | 2.0 | 1-3px | 3-5px |
+| **16 (native)** | **4.0** | **3-5px** | **6-7px** |
 
-The condensed pack cannot do 4px (its M and W are 6px wide), so its natural advance is 5px = mean ink + 1 - and 5 does not
-divide 8, which means genuine sub-tile pixel shifting. `m3x6` does fit a 4px slot and the two-glyph interleave renders
-correctly (see `work/fontpreview/fourpx.png`), but at 1-3px ink and 3-5px height it is markedly smaller than the current
-7px-tall font.
+A 4.0px advance is exactly the 4px slot, and 6-7px height matches the current font, so legibility is preserved. The
+two-glyph interleave renders correctly: `work/fontpreview/fourpx.png` shows **"A CHILD HOLDS GREAT PROMISE" - 27
+characters on one 160px line**, against 16 today. Some glyphs (M/W) reach 5px ink and are squeezed by 1px in the
+composition, which is acceptable.
 
-So the two remaining routes are:
-- **5px advance** (28 chars/line): keeps full-height legible glyphs, but needs a sub-tile blitter - a large change.
-- **4px advance** (36 chars/line): needs no blitter (two glyphs per tile, composition already demonstrated), but needs a
-  better 4px font than m3x6 to stay legible.
+**So the 4px target is achievable and legible.** The condensed pack remains unusable for 4px (its M/W are 6px wide), and
+5px would need a sub-tile blitter; m3x6 at 4px avoids both.
+
+### Implementation plan for 4px (two glyphs per tile)
+
+The display-list executor copies 16 bytes from a source address to a tile, and `ld a,[hl]` can read **WRAM** as easily as
+ROM, which makes runtime composition possible without a pair table in ROM:
+
+1. Add an 8-byte-per-glyph 4px font (m3x6 at size 16, truncated to 4px) for the ~40 characters used = ~320 bytes.
+2. Add a small routine: given two codes, read both 8-byte glyphs and write the 16 interleaved bytes into a WRAM scratch
+   tile.
+3. Patch the builder at `bank5:40C1` to, for each **pair**, compose the scratch tile and emit a copy command sourcing it,
+   then write **both** map cells with the same slot.
+4. Make `bank0:15A5`'s slot advance happen once per pair instead of once per character.
+5. Re-flow the corpus to 36 characters per line (18 tiles x 2 glyphs).
 
 ## What the display list contains per character (round 30)
 
