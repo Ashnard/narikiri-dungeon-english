@@ -534,3 +534,39 @@ instruction that writes a tile.
    debugger.
 3. If neither works, the practical fallback is a GB debugger with real watchpoints (BGB on Windows), which is not
    installed and would need to be fetched.
+
+## The `gbdbg` watchpoint harness IS usable from WSL - and it is what the leftover UI labels need
+
+The binjgb harness described above boots and runs the built ROM from WSL:
+
+```
+printf 'frames 400\nshot /tmp/x.png\nquit\n' \
+  | /root/gbdbg /path/to/repo/build/topnd_en.gbc
+```
+
+prints the cartridge header (`CGB_FLAG_SUPPORTED`, `MBC5_RAM_BATTERY`, `2M`), runs frames and writes the PNG. Earlier
+notes said the ROM "does not reach the prologue" under binjgb; that was with a bare `frames` run and no input - the title
+screen needs `press start` first, exactly like PyBoy.
+
+Command set (read off `tools/gbdbg/gbdbg.c`): `at bt dis drive fbstat frames invoke load press quit read regs save shot
+step ticks tiledata tilemap trace watch watchm watchv watchw write`.
+
+**Why this matters now.** Three UI defects are drawn by code that *none* of the PyBoy-visible mechanisms see - no glyph
+list upload at `0x0959`, no run draw at `0x52FE`, no per-character placement at `0x158F`, no `0x15F8`/`0x0A64` glyph copy
+at the moment they paint:
+
+| screen | watch this screen-buffer cell | expected tiles |
+|---|---|---|
+| in-game confirm (`はい` / `いいえ`) | `0xD243 + 11*32 + 17` = `0xD3B4` (はい), `+ 24` = `0xD3BB` (いいえ) | `D8 D9` / `D9 D9 DA` |
+| status detail row 14 | `0xD243 + 14*32 + 1` = `0xD404` (left label), `+ 12` = `0xD40F` (`ほしいレベル`) | `50 51 52 …` / the right label's tiles |
+
+Watch the **screen buffer** in WRAM, not VRAM: the display-list destination is `0xD243 + row*32 + col`, and a hit prints
+the PC of the storing instruction plus `bt`/`dis` around it.
+
+Driving there: `gbdbg` has `press NAME` + `frames N` and no hold primitive, so replay the PyBoy routes with one
+`press`+`frames` pair per step (the engine needs A held several frames - a one-frame press is swallowed, see
+`docs/re/emulation.md`). Routes: the confirm box needs the Martel's-house walk in `work/stone_hunt.py`; the status detail
+is `B`, `down` x5, `A`, `A`, and `right` x2 reaches KLUE's page where `ほしいレベル` renders (`work/yn/klue_sheet.png`).
+
+When the watch fires, that routine is the thing to re-point at letter tiles - and re-pointing it also frees the shared
+list's `は い え` slots, which is what `YES` / `NO` has been waiting on.
