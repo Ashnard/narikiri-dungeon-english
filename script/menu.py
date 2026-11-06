@@ -246,6 +246,14 @@ BYTES = [
     (0x114DA, b"\xf9", b"\xfa", "wide いいえ row: first い -> N (0xFA)"),
     (0x114DB, b"\xf9", b"\x00", "wide いいえ row: second い -> blank"),
     (0x114DC, b"\xfa", b"\x00", "wide いいえ row: え -> blank"),
+    # --- load screen bottom bar: ガルド -> GALD, じかん -> TIME ---
+    # The two Japanese runs are 3 tiles each and the English is 4, so they move into the zero-filled gap at 0x13F20 (in
+    # bank 4, right after the relocated save-file list) and the two `LD HL` immediates that draw them are re-pointed.
+    # Tiles come from that screen's own relocated list: G=0x91 A=0x8D L=0x8B D=0x8E, T=0x90 I=0x93 M=0x92 E=0x94.
+    (0x13F20, bytes(5), bytes.fromhex("04 91 8D 8B 8E"), "GALD run"),
+    (0x13F25, bytes(5), bytes.fromhex("04 90 93 92 94"), "TIME run"),
+    (0x35E55, b"\x45\x55", b"\x20\x7f", "GALD run re-pointed (0x5545 -> 0x7F20)"),
+    (0x35E61, b"\x49\x55", b"\x25\x7f", "TIME run re-pointed (0x5549 -> 0x7F25)"),
 ]
 
 # Small in-place text swaps: a page tab or similar label drawn from its own glyph list, where the box already has a
@@ -402,6 +410,8 @@ SAVEFILE = {
         0xF4, 0x9E, 0xF5, 0xCF, 0x3F, 0x4C, 0x56, 0xE7, 0x9C,   # デ ロ ド ま ? L V ガ ル  (0x82..0x8A)
         # slots 9..14: L O A D space T -> tiles 0x8B..0x90
         0x4C, 0x4F, 0x41, 0x44, 0x20, 0x54,
+        # slots 15..18: G M I E -> tiles 0x91..0x94, for the bottom bar's GALD / TIME
+        0x47, 0x4D, 0x49, 0x45,
     ]),
     "tiles": [
         # border, L O A D _ D A T A ?, blanks, divider, cursor cell, Y, blank, blank, border
@@ -410,6 +420,12 @@ SAVEFILE = {
                 0x6A, 0x53, 0x86, 0x00, 0x0E, 0x00, 0xF8, 0xF9, 0x00, 0x0E]),
          "0E 8B 8C 8D 8E 8F 8E 8D 90 8D 86 00 00 00 0E 00 F8 F9 00 0E", "load prompt row"),
     ],
+    # The bottom bar's two labels are runs in the table at 0x11542: `02 87 88` (LV), `03 89 8A 84` (ガルド) and
+    # `03 55 53 5C` (じかん), drawn by `LD HL` immediates at 0x35E31/0x35E3D/0x35E49 (LV) and 0x35E55/0x35E61. GALD and
+    # TIME are one tile longer each, so the two runs move into the free space at 0x13F20 and their two immediates are
+    # re-pointed - the writes live in BYTES (see "load screen bottom bar"). This is the LOAD screen only: the in-game save
+    # screen keeps its own copies of these runs at 0x11DB1-0x11DC5 (`12 <prompt> 02 47 48 03 49 4A 4B 03 4C 45 4D`), so
+    # translating these cannot affect it.
 }
 SCREENS.append(SAVEFILE)
 
