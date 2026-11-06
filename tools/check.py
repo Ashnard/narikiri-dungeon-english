@@ -162,6 +162,8 @@ def t_menu_applied():
     for screen in menu_patch.menu.SCREENS:
         for offset, payload, _why in menu_patch.build_screen(screen):
             expected[offset:offset + len(payload)] = payload
+    for offset, old, text, _why in menu_patch.menu.LITERALS:
+        expected[offset:offset + len(old)] = bytes(ins.ENGLISH[ch] for ch in text)
     ins.fix_checksum(expected)
     built = (ROOT / "build" / "topnd_en.gbc").read_bytes()
     if bytes(expected) != built:

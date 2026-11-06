@@ -158,6 +158,20 @@ def main():
             print(f"  {screen['name']}: {why} {len(data)} bytes at {offset:#08x}")
 
     print(f"== menu: {len(menu.SCREENS)} screen(s), {total} bytes")
+
+    for offset, old, text, why in menu.LITERALS:
+        if dump[offset:offset + len(old)] != old:
+            raise MenuError(f"literal {why}: {offset:#08x} does not match the Japan dump")
+        codes = bytes(insert.ENGLISH[ch] for ch in text)
+        if len(codes) != len(old):
+            raise MenuError(f"literal {why}: {text!r} is {len(codes)} glyphs, the box has {len(old)}")
+        if bytes(image[offset:offset + len(old)]) != old:
+            raise MenuError(f"literal {why}: build at {offset:#08x} is not the Japan dump (stale offset?)")
+        image[offset:offset + len(old)] = codes
+        total += len(codes)
+        print(f"  literal {why}: {text!r} at {offset:#08x}")
+    print(f"== menu: {len(menu.LITERALS)} literal(s), total {total} bytes")
+
     if args.check:
         print("== check only, nothing written")
         return

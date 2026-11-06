@@ -67,3 +67,12 @@ STATUS = {
 }
 
 SCREENS = [STATUS]
+
+# Small in-place text swaps: a page tab or similar label drawn from its own glyph list, where the box already has a
+# fixed number of cells. `old` must match the Japan dump exactly and the English must have the same glyph count, so
+# nothing moves - the same tiles simply render different characters.
+#
+# (offset, old_bytes, new_text, why)
+LITERALS = [
+    (0x11B4A, b"\xbb\xb8\xbe\xdd", "TACT", "tactics page tab (sa-ku-se-n, 4 cells)"),
+]
