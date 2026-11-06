@@ -86,7 +86,7 @@ ITEMS = {
     "frame_at": 0x1190F,
     "frame": {0: "0E I T M 0E 00 00 00 00 00 0E 00 U S E 00 D E L 0E"},
 }
-# SCREENS.append(ITEMS)  # DISABLED: rewriting this list broke the item rows (they index the same list); see note below
+# SCREENS.append(ITEMS)  # superseded by the slot LITERALS below (no whole-list rewrite)
 
 # Formation page. Its tab and its "formation leader" header are one frame row at 0x11A18, and both words come from a
 # six-glyph list at 0x11A93: prefix `20 01 24`, then た れ つ リ ー ダ, base tile 0x44. The い of たいれつ is drawn from
@@ -152,6 +152,10 @@ LITERALS = [
     (0x118D0, b"\xbf\xb3\x1c", "EQP", "equipment tab and header (so-u-bi)"),
     (0x118D5, b"\xfb\x72\xed", "BDG", "badge label (ba-tsu-ji)"),
     (0x118D8, b"\x74\x7b\x81\x7e\x9b\xb0", "ACCESS", "accessory label (a-ku-se-sa-ri-)"),
+    # Items page (B, down, down, A). Its list at 0x119D6 is do-u-gu / tsu-ka-u / su-te-ru / ... with base tile 0xAA. The
+    # three words SHARE one slot: do-u-gu is slots 0,1,2 and tsu-ka-u is slots 3,4,1, so the letter on slot 1 has to
+    # suit both. With slot 1 = T the tab is ITM and the submenu is GET / DEL; the category words further down the list
+    # are untouched, so the page stays consistent.
 ]
 
 # Title screen start menu. Its list at 0x1155D (prefix `20 01 30`) starts sa-shi-yo-ka-ra-ji-me-ru..., base tile 0x50.
