@@ -204,13 +204,27 @@ English word does, and only は/い/え are free (H/P/T are the HP/TP labels: `0
 the rest are menu/d-pad glyphs). With the middle slot blanked, the two answers become `Y` and `N`: the row boxes read
 `Y` / `N` left-aligned, and the code-drawn box reads `▶Y ... N`. `YES`/`NO` would need five distinct slots.
 
-**Why `script/menu.py`'s `YESNO_BYTES` is present but commented out.** Replacing those three slots also changes `は`/`い`/
-`え` in Japanese text that is not translated yet, and there is at least one such consumer: the "you suspended the game"
-message, whose rows are baked menu tiles at `0x12770`-`0x127E0` (8 count-prefixed runs behind the pointer table at
-`0x127E4`, with a source string at `0x127F4`) that address `F8 F9 FA` for `は い え`. With the pair enabled that message
-rendered `Nらんでください` and `きNてしま`. Two ways forward, both recorded in the source comment: translate that message
-(and any other Japanese still using those slots), or find the code-drawn widget (below) and repoint its cells, which
-frees the three slots from being answer glyphs.
+**The pair is translated** (`script/menu.py`'s `BYTES`, sharing the list with the message below). It was blocked for a
+while by one consumer: the "you suspended the game" message drew `は`/`い`/`え` from these three slots, so turning the
+pair on rendered `Nらんでください` / `きNてしま`. That message is now English (see "Menu messages"), no run references
+`F8..FA` any more, and the pair is enabled. Still worth knowing: the code-drawn widget (the in-game `SUSPEND THE GAME?`
+box) also addresses slots 8,9,10 directly, so `は い え` cannot be freed for a longer `YES`/`NO` until that code is
+found.
+
+### Menu messages: a glyph list plus one run per line
+
+The "you suspended the game" text is not a dialogue string and not a row table. It is:
+
+| | |
+|---|---|
+| `0x127F4` | `0x00`-terminated **glyph list**: glyph *i* is uploaded to tile `0x20 + i` |
+| `0x12770`-`0x127E0` | 8 count-prefixed **runs** of tile numbers (`tile = 0x20 + glyph index`) |
+| `0x127E3` | 8 x 16-bit pointers to those runs |
+
+To translate one: replace the glyph list with the English text's distinct characters (21 of them here, 35 in Japanese),
+then rewrite every run so each line's cells index the new list. Run counts are fixed by the box layout (15,15,13,9,14,
+11,16,14 here), so pad each line with the space glyph; the whole message fits 8 lines. Old bytes for every run were
+validated against the Japan dump by `menu_patch`, which refused one off-by-one while doing it.
 
 ### The start menu composes small kana as separate glyphs
 
