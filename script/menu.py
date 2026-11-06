@@ -244,7 +244,11 @@ TITLE = {
     "name": "title start menu",
     # The list's kana are NOT spare: with a save present the title also prints the save-slot lines from the same slots
     # (name, time), so replacing them with letters garbled those two lines - caught only when a save was finally tested.
-    # Relocated copy keeps all 38 kana and appends 16 letters for the three menu rows, which are re-pointed at them.
+    # Relocated copy keeps all 38 kana and appends letters for the menu rows, which are re-pointed at them.
+    #
+    # The letters start at slot 62 (tile 0x8E), not slot 38 (tile 0x76), because the SAVE-FILE SELECT screen reuses these
+    # same three rows and draws its own text over tiles 0x76..0x8D: with the letters at 0x76 the top box read `DIOま
+    # MLIまま` instead of the two options. Slots 38..61 are fillers that keep the letters clear of that range.
     "relocate": (0x13E00, 0x35A75),
     "base": 0x50,
     "raw_glyphs": bytes([
@@ -252,7 +256,10 @@ TITLE = {
         0xBB, 0xBC, 0xAE, 0xB6, 0xD7, 0x0D, 0xD2, 0xD9, 0xC1, 0xAD, 0xB3, 0x11, 0xDD, 0xC0,
         0xC4, 0xBA, 0xDB, 0x81, 0xB0, 0xFD, 0x7D, 0x80, 0x84, 0x70, 0x94, 0xA6, 0xBD, 0x7A,
         0x6F, 0x9A, 0x7B, 0x83, 0xC2, 0x44, 0x45, 0x42, 0x55, 0x47,
-        # slots 38..56: N E W G A M C O T I U S P D V space H F R -> tiles 0x76..0x88
+        # slots 38..61: fillers (tiles 0x76..0x8D) - the save-file screen draws its own text there
+        0x20, 0x20, 0x20, 0x20, 0x20, 0x20, 0x20, 0x20, 0x20, 0x20, 0x20, 0x20,
+        0x20, 0x20, 0x20, 0x20, 0x20, 0x20, 0x20, 0x20, 0x20, 0x20, 0x20, 0x20,
+        # slots 62..80: N E W G A M C O T I U S P D V space H F R -> tiles 0x8E..0xA0
         0x4E, 0x45, 0x57, 0x47, 0x41, 0x4D, 0x43, 0x4F, 0x54, 0x49, 0x55, 0x53, 0x50, 0x44, 0x56, 0x20,
         0x48, 0x46, 0x52,
     ]),
@@ -260,21 +267,21 @@ TITLE = {
         # Two more title lines, count-prefixed runs of 13 tiles: ko-su-chi-yu-mu-wo-ko-u-ka-n-su-ru and
         # kya-ra-ku-ta--wo-i-n-ki-tsu-su-ru. They only appear once a save exists, which is why they went unnoticed.
         (0x11468, b"\x0d\x64\x65\x66\x67\x62\x68\x69\x5f\x5a\x53\x5c\x6a\x57",
-         "7C 86 7A 76 79 77 85 7D 80 7E 87 7F 7E", "costume change line"),
+         "94 9E 92 8E 91 8F 9D 95 98 96 9F 97 96", "costume change line"),
         (0x11476, b"\x0d\x6b\x6c\x6d\x6e\x6f\x62\x69\xf9\x5c\x50\x70\x6a\x57",
-         "82 88 7F 76 7E 85 7C 86 7A 88 7A 7C 85", "print character line"),
+         "9A A0 97 8E 96 9D 94 9E 92 A0 92 94 9D", "print character line"),
     ],
     "tiles": [
         (0x1143E,
          bytes([0x50, 0xF9, 0x51, 0x52, 0x53, 0x54, 0xF8, 0x55, 0x56, 0x57]),
-         "76 77 78 85 79 7A 7B 77 85 85", "new game"),
+         "8E 8F 90 9D 91 92 93 8F 9D 9D", "new game"),
         (0x11449,
          bytes([0x58, 0x59, 0x5A, 0x5B, 0x5C, 0x51, 0x5D, 0x5E, 0x5F, 0x60,
                 0x53, 0x54, 0xF8, 0x55, 0x56, 0x57]),
-         "7C 7D 76 7E 7F 76 80 77 85 81 80 81 82 77 76 83", "continue from suspension"),
+         "94 95 8E 96 97 8E 98 8F 9D 99 98 99 9A 8F 8E 9B", "continue from suspension"),
         (0x1145A,
          bytes([0x61, 0x62, 0x63, 0x51, 0x5D, 0x5E, 0x5F, 0x60, 0x53, 0x54, 0xF8, 0x55, 0x56, 0x57]),
-         "7C 7D 76 7E 7F 76 80 77 85 81 7A 84 77 85", "continue from save"),
+         "94 95 8E 96 97 8E 98 8F 9D 99 92 9C 8F 9D", "continue from save"),
     ],
 }
 SCREENS.append(TITLE)
