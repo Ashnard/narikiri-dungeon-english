@@ -182,11 +182,11 @@ CONTROL = set(CONTROL_WIDTH)
 # prompts, bank 32 Tortis Village (ここは、トーティス村です / トムのいえ), bank 34 Valhalla town dialogue. A savestate from the
 # user landed on an untranslated caption, which is how this surfaced - the earlier "every string is translated" claim
 # was only ever true of the banks listed here, and the list was wrong.
-TEXT_BANKS = (2, 3, 5, 9, 25, 27, 28, 29, 30, 32, 33, 34, 35, 36, 38, 39, 40, 42)
+TEXT_BANKS = (2, 3, 5, 9, 25, 26, 27, 28, 29, 30, 32, 33, 34, 35, 36, 38, 39, 40, 42)
 
 # Two banks are mostly graphics with a small prose island. There, "plausible text" is not enough - a string must read
 # as a sentence to count, or the artwork around it comes along too. The marker is a Japanese verb ending.
-PROSE_ONLY_BANKS = {27, 28, 35, 42}
+PROSE_ONLY_BANKS = {26, 27, 28, 35, 42}
 PROSE_MARKERS = ("です", "ます", "ました", "ません", "ください", "でしょう", "なさい", "ですか")
 
 
@@ -265,6 +265,10 @@ TEXT_REGIONS = {
     # Both banks are mostly graphics, so PROSE_ONLY_BANKS gates them: a run must read as a sentence.
     27: ((0x06C800, 0x06FFFF),),
     28: ((0x070C00, 0x073FFF),),
+    # Bank 26 was also missing. A sweep of every uncovered bank (tools/research/sweep_banks.py, prose markers) found it to
+    # be the only one with real dialogue left: 18 prose strings, all inside 0x69800-0x6AFFF (e.g. 0x0699BF the save prompt,
+    # 0x069C02 人は、あやまちをおかすように…). The other uncovered banks produced only graphics noise.
+    26: ((0x069800, 0x06AFFF),),
 }
 
 
