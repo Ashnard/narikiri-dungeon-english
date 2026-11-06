@@ -186,6 +186,25 @@ Consequence, and it is the fix for the pages that would not translate: a page th
 other word keeps the slots it had, so nothing else moves. The three failed attempts at the items page (shared `う`,
 shared `ア`) were working around a limit that does not exist.
 
+### Finding a screen's draw sites: hook the helper, don't search for tiles
+
+Searching the ROM for a row's tile sequence finds *data copies*, not the code that draws it - which is why writing the
+`つよさ` tab's `89 8A 8B` at `0x11AA7` and `0x11AAD` changed nothing on screen (round 32). The reliable method is to hook
+the bank-4 draw helper at CPU `0x52FE` and log `HL` (run) against `DE` (destination):
+
+    work/drawsite.py     # logs (row, col) -> run address for every draw on the current screen
+
+`DE` has to be composed from `D` and `E` (PyBoy exposes no `DE`). Run it on the status-detail screen and it prints, for
+example, `row 14 col 09 run 0x11C84`, confirming the `LIFE EXP` run directly.
+
+Two results worth knowing from that run:
+
+* The status-detail screen issues only **13** draws through the helper, at cols 15/12/8 - so the left-hand labels and the
+  tab are **not** drawn as runs at all. They are built elsewhere (the tab row is not present in the ROM as bytes, so
+  something composes it), which is why tile searches for them fail.
+* `なりきりし` is the run `03 B8 B9 FC` at `0x11C77` - only three tiles, with `FC` an icon tile, so the five characters
+  seen on screen are not five tiles.
+
 ### 0x00 inside a run can be a placeholder, not a space
 
 The skills page's help rows look like runs of 17/16/15 tiles, and rewriting them renders the words but garbles
