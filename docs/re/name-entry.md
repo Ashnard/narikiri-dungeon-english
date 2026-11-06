@@ -92,3 +92,24 @@ keyboard's tiles are still in the map, rows 7..15), so the tiles themselves have
 glyph list over the range the keyboard uses. The next step is the control experiment: drive the **Japan** ROM to the same
 prompt and compare, which says whether the dialog is ours to fix or the original's behaviour.
 
+
+## The "weird tiles" are the MODE page, not a dialog
+
+Pressing four times down + A does **not** reach DONE - it lands on **MODE**, which switches the keyboard to its second
+page. That page's map uses the same tile base (**0x67**) but nothing uploads glyphs to it any more: our Latin list is
+uploaded once, to base 0xB0, and in the original game page 1's kana upload is what page 2 reuses. So page 2 renders stale
+tiles - the black blocks the player saw (`work/play/done_beta4.png`).
+
+Evidence:
+
+- decoding page 2's cells through the **original** list (`20 01 47` at file `0x11F88`) gives the kana keyboard back
+  (`あうおかきくけこ / さしすせそ / たちつてと / なにぬねの`, plus `トミマニ` where our DONE label would be) - so the cells
+  are the kana layout, drawn from a list whose tiles are not there;
+- with the list moved back to base 0x67 (scratch ROM `work/play/base67.gbc`) the blocks become **letters** - page 2
+  renders whatever page 1 uploaded, confirming there is only one upload;
+- the same state renders identically on **beta3** and on the Japan ROM, so this is not a regression from the input fix.
+
+**Next step (unstarted):** page 2 needs its own glyphs. Either find what triggers its draw (hooking the far-call
+trampoline `0x04F7` and logging `HL` while pressing MODE is the cheap probe) or give it a Latin list too. Its key
+**codes** are already ASCII - they are the second copy 0x91 later that `_NAME_KEY_ROWS` patches.
+
