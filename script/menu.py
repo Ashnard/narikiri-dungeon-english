@@ -346,6 +346,30 @@ BYTES = [
     (0x11F83, b"\x04\x6d\x93\x77\xf9", b"\x04\xb3\xbe\xbd\xb4", "confirm label けってい -> DONE"),
 ]
 
+# The name-entry keyboard's KEY CODES (see docs/re/name-entry.md). Turning the keys into Latin letters repointed the glyph
+# list, but the byte each key *stores* comes from a separate kana list read by the handler at bank 8 0x2336E (it walks a
+# pointer table at cpu 0x794C and appends the byte to the name buffer at 0xD6F1, which the field then draws as
+# font(code)). So the Latin keyboard was cosmetic: typing BEE stored ナニヌ. Each row of five keys is five consecutive
+# bytes and the whole list exists twice, 0x91 apart (the in-game kana/alphabet copies); both are patched, so a name comes
+# out as ASCII whichever list the screen is reading.
+#
+# (offset, kana bytes the dump holds, ASCII bytes we want, label) - generated for the two copies below.
+_NAME_KEY_ROWS = [
+    (0x2397C, "c0c1c2c3c4", "5556575859", "U V W X Y"),
+    (0x23995, "d7d8d9dadb", "2920202020", ") and blanks"),
+    (0x239B4, "7475767778", "464748494a", "F G H I J"),
+    (0x239B9, "797a7b7c7d", "4b4c4d4e4f", "K L M N O"),
+    (0x239BE, "7e7f808182", "5051525354", "P Q R S T"),
+    (0x239C8, "88898a8b8c", "4142434445", "A B C D E"),
+    (0x239CD, "8d8e8f9091", "3435363738", "4 5 6 7 8"),
+    (0x239D2, "9293949596", "39202ea121", "9 space , . !"),
+    (0x239D7, "9720982099", "3f2d3a2f28", "? - : / ("),
+    (0x239E1, "9f69a020b0", "5a30313233", "Z 0 1 2 3"),
+]
+for _at, _kana, _ascii, _label in _NAME_KEY_ROWS:
+    BYTES.append((_at, bytes.fromhex(_kana), bytes.fromhex(_ascii), "name-entry key codes: " + _label + " (copy 1)"))
+    BYTES.append((_at + 0x91, bytes.fromhex(_kana), bytes.fromhex(_ascii), "name-entry key codes: " + _label + " (copy 2)"))
+
 # Small in-place text swaps: a page tab or similar label drawn from its own glyph list, where the box already has a
 # fixed number of cells. `old` must match the Japan dump exactly and the English must have the same glyph count, so
 # nothing moves - the same tiles simply render different characters.

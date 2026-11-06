@@ -213,6 +213,34 @@ def t_battle_names():
     return name_patch.verify(built)
 
 
+def t_name_keys():
+    """The name-entry keyboard must store ASCII, not the kana it shipped with.
+
+    Turning the keys into Latin letters only repointed the glyph list; the byte a key *stores* comes from a separate kana
+    list read by the handler at bank 8 0x2336E (docs/re/name-entry.md), so the Latin keyboard was cosmetic and typed names
+    came out as kana - in the field, in the save and in every later use of the name. menu.py patches both copies of those
+    key-code rows; this reads them back out of the build and fails if any row is still kana, or is not the ASCII its own
+    label says it should be.
+    """
+    import menu
+    dump = ins.ROM.read_bytes()
+    built = (ROOT / "build" / "topnd_en.gbc").read_bytes()
+    rows = getattr(menu, "_NAME_KEY_ROWS", None)
+    if not rows:
+        raise RuntimeError("script/menu.py has no _NAME_KEY_ROWS - the guard is blind")
+    bad = []
+    for at, kana, ascii_codes, label in rows:
+        for off in (at, at + 0x91):
+            if built[off:off + 5] != bytes.fromhex(ascii_codes):
+                bad.append(f"{label} at {off:#07X} reads {built[off:off + 5].hex(' ')}, "
+                           f"expected {ascii_codes}")
+            if dump[off:off + 5] != bytes.fromhex(kana):
+                bad.append(f"{label} at {off:#07X}: the dump no longer holds {kana}")
+    if bad:
+        raise RuntimeError(f"{len(bad)} key-code row(s) are wrong, first: {bad[0]}")
+    return f"{len(rows) * 2} key rows store ASCII"
+
+
 def main():
     fast = "--fast" in sys.argv
     print("== checks")
@@ -225,6 +253,7 @@ def main():
     check("build touches only translated bytes", t_only_translated_bytes)
     check("menu screens are in the build", t_menu_applied)
     check("battle vocabulary is English", t_battle_names)
+    check("name-entry keys store ASCII", t_name_keys)
     check("title subtitle box is English", t_title_art)
     if not fast:
         check("build boots in the emulator", t_build_boots)

@@ -58,3 +58,37 @@ python -X utf8 work/run2/nameprobe3.py                                    # one 
 ```
 
 Both drive PyBoy to `GIRL NAME?` (START, UP, A, then A presses until row 1 reads NAME) and read `0xD6F1`.
+
+## Resolution (same session): the key codes are patched
+
+The indirection was found by hooking the fetch itself: with PyBoy's `hook_register` on **bank 8, cpu 0x73B2** (the
+`LD A,(HL)` that reads the code), the callback's `register_file.HL` names the exact ROM byte each key stores.
+Pressing keys on the unmodified build gave:
+
+```
+key A -> HL=79C8 code=88 ナ      key C -> HL=79CA code=8A ヌ
+key B -> HL=79C9 code=89 ニ      one row down -> HL=79E1 code=9F ワ (the Z key)
+```
+
+`0x79C8` in bank 8 is file **`0x239C8`**, and the five bytes there (`88 89 8A 8B 8C`) are the A-E row. Every row of the
+grid is five consecutive bytes like that, and the whole list exists **twice**, `0x91` apart (`0x239C8` and
+`0x23A59`) - the game's two kana copies. Ten rows x two copies = 20 writes, all in `script/menu.py` as
+`_NAME_KEY_ROWS` (appended to `BYTES`), so `menu_patch` validates the old kana against the Japan dump like every other
+edit.
+
+Verified on screen with the rebuilt ROM (`docs/screenshots/37_name_entry_ascii.png`): typing A B C puts `41 42 43` in the
+buffer at `0xD6F1` and the field reads `ABC`, and the keys still render their Latin letters. `check.py` gained
+"name-entry keys store ASCII", which reads all 20 rows back out of the build and fails if any is still kana.
+
+**The rows are, in keyboard order** (kana -> ASCII): ナニヌネノ -> A-E, アイウエオ -> F-J, カキクケコ -> K-O,
+サシスセソ -> P-T, たちつてと -> U-Y, ワ≡ンー -> Z0123, ハヒフヘホ -> 45678, マミムメモ -> `9 , . !`,
+ヤ ユ ヨ -> `? - : / (`, らりるれろ -> `)` + blanks.
+
+## Still open on this screen: the DONE confirmation
+
+Pressing DONE now reproduces the player's second report (`work/play/done_after.png`): the keyboard area turns into black
+blocks with stray fragments, and only `N Y` and `DONE` stay readable. The tile map is *unchanged* at that moment (the
+keyboard's tiles are still in the map, rows 7..15), so the tiles themselves have been overwritten - the dialog uploads a
+glyph list over the range the keyboard uses. The next step is the control experiment: drive the **Japan** ROM to the same
+prompt and compare, which says whether the dialog is ours to fix or the original's behaviour.
+
