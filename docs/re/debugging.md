@@ -89,6 +89,36 @@ computed **earlier**, by whatever builds the display list - that is where a colu
 hits are in unrelated banks. Next: trace the record builder by watching the 3-byte record as it is produced (the stream
 pointer at `0xC748` is known, so watch the bytes just past it), or break on `0x4D1F` and inspect `HL`/`DE` on entry.
 
+## What the display list contains per character (round 30)
+
+Stopping at the executor `0x15F8` while text is drawn dumps the command stream. Each character produces **two** commands,
+7 bytes apart in the stream (observed stride 8):
+
+```
+HL=C74B  record: 00 8E 1B 5D C2 99
+HL=C753  record: 10 8E 0B 5B C3 99
+HL=C75B  record: 20 8E 3B 5D C4 99
+HL=C763  record: 30 8E 8B 5D C5 99
+```
+
+`0x15F8` decodes a header as: dest = `(byte2)(byte1)`, count = byte3, source pointer = `(byte4)(byte3)`; the unrolled copy
+then moves bytes from the source to DE. So command 1 for the first character is "copy to `0x8E00`", the next is "copy to
+`0x8E10`", then `0x8E20` - **VRAM tile data, one 16-byte tile per character**, and the following three bytes are the map
+write (`C2 99` = cell `0x99C2`, then the tile index).
+
+So the pipeline is confirmed: **one ROM-to-VRAM 16-byte copy per glyph, into a dedicated tile slot, plus a map write**. That
+is exactly why every character owns a tile.
+
+### Open question
+
+The **source** of that copy does not decode as a plain 8x8 2bpp tile at any bank tried (0, 1, 2, 5 for addresses
+`0x5D1B`, `0x5B0B` - the bytes look like unrelated data, not glyph bitmaps). Either the copy length is not 16, the header
+parse is off by a byte, or the source is stored in a different form. This has to be settled before the glyph half of a
+4px patch can be written, because composing two glyphs into one tile means controlling exactly this copy.
+
+Concrete next step: stop at `0x15F8` and single-step the copy loop for one command, dumping the source bytes as they are
+read and the destination as they land. That removes the guesswork about length, order and bank.
+
 ## The text renderer, mapped (round 29)
 
 The complete per-character path is now known. All addresses are CPU addresses; bank 5 is the display-list builder, bank 0
