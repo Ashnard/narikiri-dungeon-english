@@ -316,18 +316,34 @@ BYTES = [
     # The screen's glyph list is at file 0x11F88 (`20 01 47` + 112 kana, base tile 0x67), uploaded by the `LD HL,0x5F88`
     # at file 0x230DB. Its labels are count-prefixed runs into that list: `05 00 7e 8a d6 79` draws ひらがな (the input-mode
     # label) and `04 6d 93 77 f9` draws けってい (confirm) - whose last tile 0xF9 is the SHARED list's い slot, which the
-    # はい/いいえ patch blanks, so the label read `けって `. The list is therefore relocated with A..Y appended at slots
-    # 112.. -> tiles 0xD7..0xEF (0xF0 belongs to the shared list, which the screen also uploads) and both labels are
-    # rewritten in letters.
-    (0x13B40, bytes(140),
-     bytes.fromhex("200147b1b3b5b6b7b8b9babbbcbdbebfc0c1c2c3c4c5c6c7c8c9cbcccdcecfd0d1d2d3d4d5"
-                   "d6d7d8d9dadbdca6ddb0afacadaea7a8a9aaaba5a42e79838874757677787a7b7c7d7e7f80"
-                   "818284858687898a8b8c8d8e8f909192939495969798999a9b9c9d9e9f69a0726f70716a6b6c"
-                   "6d6e074142434445464748494a4b4c4d4e4f50515253545556575859"),
-     "name-entry glyph list relocated with A..Y appended (tiles 0xD7..0xEF)"),
+    # はい/いいえ patch blanks, so the label read `けって `.
+    #
+    # The list is replaced outright by a LATIN one: 46 glyphs (A-Z, 0-9, space, , . ! ? - : / ( )) at base 0xB0 (prefix
+    # `20 01 90`) -> tiles 0xB0..0xDD. Base 0x42 was tried first and collided: something on this screen draws glyph data
+    # into tiles 0x42..0x46, so A..E rendered as garbage while F.. read correctly. 0xB0 is where the old kana keys lived
+    # (free now), below the shared list (0xF0+, which this screen also uploads) and clear of the header (0x30..0x41).
+    (0x13B40, bytes(49),
+     bytes.fromhex("2001904142434445464748494a4b4c4d4e4f505152535455565758595a"
+                   "30313233343536373839"
+                   "202ea1213f2d3a2f2829"),
+     "name-entry glyph list -> latin keyboard (A-Z 0-9 space , . ! ? - : / ( ) at base 0xB0)"),
     (0x230DC, b"\x88\x5f", b"\x40\x7b", "name-entry list upload re-pointed (0x5F88 -> 0x7B40)"),
-    (0x11F61, b"\x05\x00\x7e\x8a\xd6\x79", b"\x05\x00\xe1\xd7\xe4\xd7", "input-mode label ひらがな -> KANA"),
-    (0x11F83, b"\x04\x6d\x93\x77\xf9", b"\x04\xda\xe5\xe4\xdb", "confirm label けってい -> DONE"),
+    # the 13 keyboard runs, in the pointer table's order (0x11F67 -> 0x5F15, 6 bytes apart): three columns of five rows
+    (0x11F15, b"\x05\xa2\xa3\xa4\xa5\xa6", b"\x05\xb0\xb1\xb2\xb3\xb4", "keyboard row 1: A B C D E"),
+    (0x11F1B, b"\x05\x9f\xa7\xa8\xa9\xaa", b"\x05\xb5\xb6\xb7\xb8\xb9", "keyboard row 2: F G H I J"),
+    (0x11F21, b"\x05\xab\xac\xad\xae\xaf", b"\x05\xba\xbb\xbc\xbd\xbe", "keyboard row 3: K L M N O"),
+    (0x11F27, b"\x05\xa0\xb0\xb1\xb2\xb3", b"\x05\xbf\xc0\xc1\xc2\xc3", "keyboard row 4: P Q R S T"),
+    (0x11F2D, b"\x05\xa1\xb4\xb5\xb6\xb7", b"\x05\xc4\xc5\xc6\xc7\xc8", "keyboard row 5: U V W X Y"),
+    (0x11F33, b"\x05\xb8\xb9\xba\xbb\xbc", b"\x05\xc9\xca\xcb\xcc\xcd", "keyboard row 6: Z 0 1 2 3"),
+    (0x11F39, b"\x05\xbd\xbe\xbf\xc0\xc1", b"\x05\xce\xcf\xd0\xd1\xd2", "keyboard row 7: 4 5 6 7 8"),
+    (0x11F3F, b"\x05\xc2\x00\xc3\x00\xc4", b"\x05\xd3\xd4\xd5\xd6\xd7", "keyboard row 8: 9 space , . !"),
+    (0x11F45, b"\x05\xc5\xc6\xc7\xc8\xc9", b"\x05\xd8\xd9\xda\xdb\xdc", "keyboard row 9: ? - : / ("),
+    (0x11F4B, b"\x05\xca\xcb\xcc\x00\x92", b"\x05\xdd\xd4\xd4\xd4\xd4", "keyboard row 10: ) and blanks"),
+    (0x11F51, b"\x05\xcd\x00\xce\xcf\xd0", b"\x05\xd4\xd4\xd4\xd4\xd4", "keyboard row 11: blanks"),
+    (0x11F57, b"\x05\xd1\xd2\xd3\xd4\xd5", b"\x05\xd4\xd4\xd4\xd4\xd4", "keyboard row 12: blanks"),
+    (0x11F5D, b"\x03\x9c\x9d\x9e", b"\x03\xd4\xd4\xd4", "keyboard row 13: blanks"),
+    (0x11F61, b"\x05\x00\x7e\x8a\xd6\x79", b"\x05\x00\xbc\xbe\xb3\xb4", "input-mode label ひらがな -> MODE"),
+    (0x11F83, b"\x04\x6d\x93\x77\xf9", b"\x04\xb3\xbe\xbd\xb4", "confirm label けってい -> DONE"),
 ]
 
 # Small in-place text swaps: a page tab or similar label drawn from its own glyph list, where the box already has a
