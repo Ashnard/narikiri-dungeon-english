@@ -510,3 +510,8 @@
 06A8F3	BIG BRO! I AM A REAL LADY NOW!
 06ABF5	MOTHER, FATHER! STOP KILLING!
 06AD8E	ALL CARRY HEART WOUNDS.
+
+# The last untranslated extract row. "<05>ね" is a 2-byte fragment: a control plus one glyph. {053F} is the same 0x05
+# control followed by "?", two bytes exactly like the original, so the byte layout is unchanged whether the control is
+# read as one byte or three (see script/skip.txt).
+06449D	{053F}

@@ -2,8 +2,11 @@
 #
 # Format: one hex address per line, '#' starts a comment.
 #
-# 06449D - a 2-byte fragment "<05>ね" that is really a pointer into the middle of a longer line. 0x05 is a THREE-byte
-#          control per CONTROL_WIDTH, so it runs past the slot's terminator into the next string. Writing anything here
-#          (even preserving the control bytes) would make the engine read into the following message, so it cannot be
-#          translated within its slot. Left as-is; documented here so no future merge adds a row for it.
-06449D
+# Currently empty.
+#
+# 06449D used to be listed here. It is the 2-byte fragment "<05>ね", where 0x05 is a control per CONTROL_WIDTH. The
+# concern was that writing there would make the engine read into the next message. That is true only if the control is
+# read as three bytes - and in that case the terminator is consumed exactly as it is today, so replacing the glyph does
+# not change the structure at all. The row now writes {053F}, i.e. the same 0x05 control followed by "?", which is two
+# bytes exactly like the original. If the control is one byte (as the extractor's own decode assumes, since only one byte
+# follows it) the line now reads "?" instead of "ね"; if it is three bytes nothing changes.
