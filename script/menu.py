@@ -246,9 +246,10 @@ TITLE = {
     # (name, time), so replacing them with letters garbled those two lines - caught only when a save was finally tested.
     # Relocated copy keeps all 38 kana and appends letters for the menu rows, which are re-pointed at them.
     #
-    # The letters start at slot 62 (tile 0x8E), not slot 38 (tile 0x76), because the SAVE-FILE SELECT screen reuses these
-    # same three rows and draws its own text over tiles 0x76..0x8D: with the letters at 0x76 the top box read `DIOま
-    # MLIまま` instead of the two options. Slots 38..61 are fillers that keep the letters clear of that range.
+    # The letters start at slot 96 (tile 0xB0) because the SAVE-FILE SELECT screen reuses these same three rows AND
+    # uploads its own list at base 0x82 with appended letters (0x8B..0x90): with the letters lower down the two screens
+    # overwrote each other's tiles and the top box read `DIOま MLIまま` instead of the two options. Slots 38..95 are
+    # fillers that keep this list's letters clear of every other screen's glyph ranges.
     "relocate": (0x13E00, 0x35A75),
     "base": 0x50,
     "raw_glyphs": bytes([
@@ -256,10 +257,15 @@ TITLE = {
         0xBB, 0xBC, 0xAE, 0xB6, 0xD7, 0x0D, 0xD2, 0xD9, 0xC1, 0xAD, 0xB3, 0x11, 0xDD, 0xC0,
         0xC4, 0xBA, 0xDB, 0x81, 0xB0, 0xFD, 0x7D, 0x80, 0x84, 0x70, 0x94, 0xA6, 0xBD, 0x7A,
         0x6F, 0x9A, 0x7B, 0x83, 0xC2, 0x44, 0x45, 0x42, 0x55, 0x47,
-        # slots 38..61: fillers (tiles 0x76..0x8D) - the save-file screen draws its own text there
-        0x20, 0x20, 0x20, 0x20, 0x20, 0x20, 0x20, 0x20, 0x20, 0x20, 0x20, 0x20,
-        0x20, 0x20, 0x20, 0x20, 0x20, 0x20, 0x20, 0x20, 0x20, 0x20, 0x20, 0x20,
-        # slots 62..80: N E W G A M C O T I U S P D V space H F R -> tiles 0x8E..0xA0
+        # slots 38..53: fillers (tiles 0x76..0x85)
+        0x20, 0x20, 0x20, 0x20, 0x20, 0x20, 0x20, 0x20, 0x20, 0x20, 0x20, 0x20, 0x20, 0x20, 0x20, 0x20,
+        # slots 54..69: fillers (tiles 0x86..0x95)
+        0x20, 0x20, 0x20, 0x20, 0x20, 0x20, 0x20, 0x20, 0x20, 0x20, 0x20, 0x20, 0x20, 0x20, 0x20, 0x20,
+        # slots 70..85: fillers (tiles 0x96..0xA5)
+        0x20, 0x20, 0x20, 0x20, 0x20, 0x20, 0x20, 0x20, 0x20, 0x20, 0x20, 0x20, 0x20, 0x20, 0x20, 0x20,
+        # slots 86..95: fillers (tiles 0xA6..0xAF)
+        0x20, 0x20, 0x20, 0x20, 0x20, 0x20, 0x20, 0x20, 0x20, 0x20,
+        # slots 96..114: N E W G A M C O T I U S P D V space H F R -> tiles 0xB0..0xC2
         0x4E, 0x45, 0x57, 0x47, 0x41, 0x4D, 0x43, 0x4F, 0x54, 0x49, 0x55, 0x53, 0x50, 0x44, 0x56, 0x20,
         0x48, 0x46, 0x52,
     ]),
@@ -267,21 +273,21 @@ TITLE = {
         # Two more title lines, count-prefixed runs of 13 tiles: ko-su-chi-yu-mu-wo-ko-u-ka-n-su-ru and
         # kya-ra-ku-ta--wo-i-n-ki-tsu-su-ru. They only appear once a save exists, which is why they went unnoticed.
         (0x11468, b"\x0d\x64\x65\x66\x67\x62\x68\x69\x5f\x5a\x53\x5c\x6a\x57",
-         "94 9E 92 8E 91 8F 9D 95 98 96 9F 97 96", "costume change line"),
+         "B6 C0 B4 B0 B3 B1 BF B7 BA B8 C1 B9 B8", "costume change line"),
         (0x11476, b"\x0d\x6b\x6c\x6d\x6e\x6f\x62\x69\xf9\x5c\x50\x70\x6a\x57",
-         "9A A0 97 8E 96 9D 94 9E 92 A0 92 94 9D", "print character line"),
+         "BC C2 B9 B0 B8 BF B6 C0 B4 C2 B4 B6 BF", "print character line"),
     ],
     "tiles": [
         (0x1143E,
          bytes([0x50, 0xF9, 0x51, 0x52, 0x53, 0x54, 0xF8, 0x55, 0x56, 0x57]),
-         "8E 8F 90 9D 91 92 93 8F 9D 9D", "new game"),
+         "B0 B1 B2 BF B3 B4 B5 B1 BF BF", "new game"),
         (0x11449,
          bytes([0x58, 0x59, 0x5A, 0x5B, 0x5C, 0x51, 0x5D, 0x5E, 0x5F, 0x60,
                 0x53, 0x54, 0xF8, 0x55, 0x56, 0x57]),
-         "94 95 8E 96 97 8E 98 8F 9D 99 98 99 9A 8F 8E 9B", "continue from suspension"),
+         "B6 B7 B0 B8 B9 B0 BA B1 BF BB BA BB BC B1 B0 BD", "continue from suspension"),
         (0x1145A,
          bytes([0x61, 0x62, 0x63, 0x51, 0x5D, 0x5E, 0x5F, 0x60, 0x53, 0x54, 0xF8, 0x55, 0x56, 0x57]),
-         "94 95 8E 96 97 8E 98 8F 9D 99 92 9C 8F 9D", "continue from save"),
+         "B6 B7 B0 B8 B9 B0 BA B1 BF BB B4 BE B1 BF", "continue from save"),
     ],
 }
 SCREENS.append(TITLE)
@@ -344,6 +350,33 @@ EQUIP_PAGE = {
     "frame": {0: "0E 8D 8E 8F 0E 00 00 00 00 00 0E 00 8D 8E 8F 00 B6 B7 B7 0E"},
 }
 SCREENS.append(EQUIP_PAGE)
+
+# The save-file select screen (title -> CONTINUE SAVE -> A). Its only text of its own is the confirm prompt, drawn as a
+# 20-cell row at 0x114A0 whose tiles are `82 62 6f 69 83 62 84 51 85 6a 53 86` = データをロードしますか? - the tiles for
+# ー タ を し す か come from an earlier screen's upload, not from this screen's list at all, which is why the row cannot
+# be read with the list alone. Its own list (0x1154D, prefix `76 01 0C` -> base 0x82, nine glyphs at 0x82..0x8A) is
+# uploaded through the single `LD HL,0x554D` at 0x35D9D, so the list is relocated there with letter slots appended at
+# 0x8B..0x90 and the prompt row repointed at them: `LOAD DATA?`.
+# The はい/いいえ cells are left exactly as they are - they read Y / N through the shared list (see YESNO_BYTES).
+SAVEFILE = {
+    "name": "save-file select screen (load prompt)",
+    "relocate": (0x13F00, 0x35D9D),
+    "base": 0x82,
+    "raw_glyphs": bytes([
+        0x76, 0x01, 0x0C,                                  # prefix: base = 0x76 + 0x0C = 0x82
+        0xF4, 0x9E, 0xF5, 0xCF, 0x3F, 0x4C, 0x56, 0xE7, 0x9C,   # デ ロ ド ま ? L V ガ ル  (0x82..0x8A)
+        # slots 9..14: L O A D space T -> tiles 0x8B..0x90
+        0x4C, 0x4F, 0x41, 0x44, 0x20, 0x54,
+    ]),
+    "tiles": [
+        # border, L O A D _ D A T A ?, blanks, divider, cursor cell, Y, blank, blank, border
+        (0x114A0,
+         bytes([0x0E, 0x82, 0x62, 0x6F, 0x69, 0x83, 0x62, 0x84, 0x51, 0x85,
+                0x6A, 0x53, 0x86, 0x00, 0x0E, 0x00, 0xF8, 0xF9, 0x00, 0x0E]),
+         "0E 8B 8C 8D 8E 8F 8E 8D 90 8D 86 00 00 00 0E 00 F8 F9 00 0E", "load prompt row"),
+    ],
+}
+SCREENS.append(SAVEFILE)
 
 # Status detail screen (B, down x5, A, A). List at 0x11CC6 (prefix `20 01 69`, 73 glyphs, base tile 0x89 - the つ of
 # its つよさ tab is tile 0x89). Everything else on the screen is already English (DIO, LV, HP, TP, EXP); the Japanese is
