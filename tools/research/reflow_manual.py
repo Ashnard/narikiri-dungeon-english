@@ -64,16 +64,10 @@ def reflow_page(page):
     lines = []
     cur = []
     cur_w = 0
-    for idx, word in enumerate(words):
+    for word in words:
         w = sum(width for _t, width in tokens(word))
         need = w if not cur else cur_w + 1 + w
-        too_long = need > MAX_COLS
-        # The FINAL line of a page may use the full 16 columns: nothing follows it, so there is no break to protect.
-        # Without this, "... TRAINED IN WATER" (exactly 16) is split into "TRAINED IN" + "WATER", which costs a whole
-        # padded line and overflows slots that currently fit.
-        rest = " ".join(words[idx:])
-        last_chance = glyphs_of(rest) <= LINE
-        if too_long and cur and not last_chance:
+        if need > MAX_COLS and cur:
             lines.append(cur)
             cur = [word]
             cur_w = w
