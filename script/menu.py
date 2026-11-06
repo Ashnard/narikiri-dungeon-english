@@ -89,15 +89,28 @@ ITEMS = {
         0x9B, 0xB8, 0x7F, 0x88, 0x78, 0x75, 0x86, 0xC0, 0x1E, 0xC9, 0xAD, 0xCB,
         # slots 44..51: I T M U S E D L  ->  tiles 0xD6..0xDD
         0x49, 0x54, 0x4D, 0x55, 0x53, 0x45, 0x44, 0x4C,
+        # slots 52..59: filler, so the next letters land past the portrait tiles 0xE0..0xE3
+        0x20, 0x20, 0x20, 0x20, 0x20, 0x20, 0x20, 0x20,
+        # slots 60..67: B G O F A C R Y  ->  tiles 0xE6..0xED
+        0x42, 0x47, 0x4F, 0x46, 0x41, 0x43, 0x52, 0x59,
     ]),
     "base": 0xAA,
     "frame_at": 0x1190F,
     # tab (cols 1..3) and the use/discard submenu (12..14, 16..18), now addressing the appended slots
     "frame": {0: "0E D6 D7 D8 0E 00 00 00 00 00 0E 00 D9 DA DB 00 DC DB DD 0E"},
-    # The category list below the box is a chain of runs starting at 0x11990, but the words do NOT each begin with a
-    # count byte where the tiles appear: at 0x11996 the bytes are `A2 C0 C9 C2 C3 C4 C5 C6`, so `C3 C4 C5` (ba-tsu-ji)
-    # starts mid-run and has no count of its own. Writing a `03` in front of it corrupted the chain (round 24). The
-    # category rows need their run boundaries mapped before they can be re-pointed.
+    # The category list is a chain of count-prefixed runs; each count byte sits one before its first tile:
+    #   0x11989 si-... 0x11992 ko-su-chi-yu-mu 0x11999 ba-tsu-ji 0x1199D a-ku-se-sa-ri-
+    #   0x119A4 ku-su-ri 0x119A8 shi-na-ri-o-a-i-te-mu 0x119B1 ta-be-mo-no 0x119B6 do-u-gu
+    "raw": [
+        (0x11989, b"\x08\xb5\xb6\xb7\xb8\xb9\xba\xbb\xbc", "EB E8 DD DD DB EB D7 DE", "collected -> COLLECT"),
+        (0x11992, b"\x06\xbd\xbe\xbf\xc0\xc1\xc2", "E8 D9 D7 E9 D6 D7", "costume -> OUTFIT"),
+        (0x11999, b"\x03\xc3\xc4\xc5", "E6 DC E7", "badge -> BDG"),
+        (0x1199D, b"\x06\xc6\xc7\xc8\xc9\xca\xc1", "EA EB EB DB DA DA", "accessory -> ACCESS"),
+        (0x119A4, b"\x03\xcb\xaf\xb9", "D8 DB DC", "medicine -> MED"),
+        (0x119A8, b"\x08\xcc\xcd\xca\xce\xc6\xcf\xd0\xc2", "DA D7 E8 EC ED DE DE DE", "story items -> STORY"),
+        (0x119B1, b"\x04\xd1\xd2\xb7\xd3", "E9 E8 E8 DC", "food -> FOOD"),
+        (0x119B6, b"\x03\xaa\xab\xac", "D6 D7 D8", "items -> ITM"),
+    ],
 }
 SCREENS.append(ITEMS)
 
