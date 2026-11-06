@@ -312,6 +312,22 @@ BYTES = [
     (0x13FB5, bytes(5), bytes.fromhex("04 53 57 58 51"), "save screen TIME run"),
     (0x2D829, b"\xc1\x5d", b"\xb0\x7f", "save screen GALD run re-pointed (0x5DC1 -> 0x7FB0)"),
     (0x2D835, b"\xc5\x5d", b"\xb5\x7f", "save screen TIME run re-pointed (0x5DC5 -> 0x7FB5)"),
+    # --- the name-entry screen's labels (the kana keyboard itself is still Japanese; see the note in docs/status.md) ---
+    # The screen's glyph list is at file 0x11F88 (`20 01 47` + 112 kana, base tile 0x67), uploaded by the `LD HL,0x5F88`
+    # at file 0x230DB. Its labels are count-prefixed runs into that list: `05 00 7e 8a d6 79` draws ひらがな (the input-mode
+    # label) and `04 6d 93 77 f9` draws けってい (confirm) - whose last tile 0xF9 is the SHARED list's い slot, which the
+    # はい/いいえ patch blanks, so the label read `けって `. The list is therefore relocated with A..Y appended at slots
+    # 112.. -> tiles 0xD7..0xEF (0xF0 belongs to the shared list, which the screen also uploads) and both labels are
+    # rewritten in letters.
+    (0x13B40, bytes(140),
+     bytes.fromhex("200147b1b3b5b6b7b8b9babbbcbdbebfc0c1c2c3c4c5c6c7c8c9cbcccdcecfd0d1d2d3d4d5"
+                   "d6d7d8d9dadbdca6ddb0afacadaea7a8a9aaaba5a42e79838874757677787a7b7c7d7e7f80"
+                   "818284858687898a8b8c8d8e8f909192939495969798999a9b9c9d9e9f69a0726f70716a6b6c"
+                   "6d6e074142434445464748494a4b4c4d4e4f50515253545556575859"),
+     "name-entry glyph list relocated with A..Y appended (tiles 0xD7..0xEF)"),
+    (0x230DC, b"\x88\x5f", b"\x40\x7b", "name-entry list upload re-pointed (0x5F88 -> 0x7B40)"),
+    (0x11F61, b"\x05\x00\x7e\x8a\xd6\x79", b"\x05\x00\xe1\xd7\xe4\xd7", "input-mode label ひらがな -> KANA"),
+    (0x11F83, b"\x04\x6d\x93\x77\xf9", b"\x04\xda\xe5\xe4\xdb", "confirm label けってい -> DONE"),
 ]
 
 # Small in-place text swaps: a page tab or similar label drawn from its own glyph list, where the box already has a
