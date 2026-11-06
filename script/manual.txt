@@ -311,7 +311,7 @@
 # and {04D9} costs 3 of them (0x04 is width 2, 0xD9 is width 1), so "THE {04D9} ROOM" is 12 and the old text put F-U-L in
 # columns 14-16. Rewording to "... ROOM IS FULL OF STUFF." puts column 16 on the space before FULL, so the break is clean.
 # 30 bytes in a 31-byte slot.
-09C57C	THE {04D9} ROOM IS FULL OF STUFF.|
+09C57C	THE {04D9} ROOM IS   FULL OF STUFF.
 
 # These three had an EXTRA {03xx} control injected that the Japanese never contained. 0x03-0x06 are unidentified 2-byte
 # controls (docs/re/text.md), and ruling D8 says preserve them verbatim - inventing one is not safe: the engine consumes
@@ -341,7 +341,7 @@
 # Sizes checked against each slot; the hyphen is not in the English character set, so "P-BDAY" became "PBDAY".
 00C426	ACTOR
 00C5E0	PEN{04DB}
-00E4B4	1 DASH AND PUNCH!
+00E4B4	1 DASH AND PUNCH
 00E863	PBDAY
 00F8BF	WANTS SEE.
 00F931	USE MOVE
@@ -350,7 +350,7 @@
 014715	SHY
 064696	GOT ARCANA CARD.|2: THE PRIEST|
 064FDB	GOT ARCANA CARD.|5: THE POPE|
-065C45	GOT ARCANA CARD.|12: THE HANGED MAN|
+065C45	GOT ARCANA CARD.|12: HANGED MAN|
 066481	GOT ARCANA CARD.|13: DEATH|
 067013	GOT ARCANA CARD.|17: THE STAR|
 07B0B4	GOT ARCANA CARD.|1: THE MAGICIAN|
