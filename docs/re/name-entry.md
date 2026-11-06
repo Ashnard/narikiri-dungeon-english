@@ -1,0 +1,60 @@
+# The name-entry screen (kana in, kana out)
+
+The screen was turned into a Latin keyboard by relocating its glyph list to `0x13B40` (base tile 0xB0) and repointing
+the upload at `0x230DC` from `0x5F88` to `0x7B40`. The **keys** render letters, but a key press still stores the
+original **kana code**, so the typed name shows kana and is saved as kana. This file records what is known so the next
+session does not re-derive it.
+
+## Measured (PyBoy, beta4)
+
+| key | stored code | glyph | key | stored code | glyph |
+|---|---|---|---|---|---|
+| A | `0x88` | ナ | F (one row down) | `0x72` | ッ |
+| B | `0x89` | ニ | K (two rows down) | `0x6A` | ヲ |
+| C | `0x8A` | ヌ | P (three rows down) | `0xA5` | を? |
+| D | `0x8B` | ネ | | | |
+| E | `0x8C` | ノ | | | |
+
+Within a row the codes are consecutive, so each key maps to a byte of a code list. The buffer is `0xD6F1`, the field
+draws `font(code)`, and `B` deletes (a name deleted to empty returns to the default, `ML` for the girl).
+
+**Ruled out** as the source of the stored code: the relocated Latin list (`0x13B40`), the `20 01 47` list at `0x11F88`,
+and the two `LD (0xD6F1),A` sites (`0x1079C`, `0x14E8A`) - hooking every `EA F1 D6` in the ROM fired on none of them
+while keys were typed, so the append happens through `LD (HL),A`.
+
+## Where the code comes from (found)
+
+`tools/research/gbdis.py ROM 0x2336e 120` - the key handler, bank 8:
+
+```
+02336E  F0 B7        LDH A,(FFB7)       ; button state
+023384  FA 8D D4     LD A,(D48D)        ; row selector
+023387  CD F7 04     CALL far(51ED, 0A)
+02338D  7B           LD A,E             ; A = 5*E + D  (key index inside a run)
+023393  FA 21 D7     LD A,(D721)        ; run/group selector
+023397  C6 4C        ADD A,0x4C         ;   ... group pointer table at cpu 0x794C (bank 8)
+023399  6F ...       LD L,A / LD H,0x79
+02339F  2A 66 6F     LD A,(HL+) / LD H,(HL) / LD L,A   ; -> row-pointer list
+0233A2  ...          HL += 2*D48D                          ; -> this row's 5 codes
+0233B1  09 7E        ADD HL,BC / LD A,(HL)                 ; THE CODE
+0233B4  FE 03        CP 3                                  ; codes < 3 ignored
+0233D0  71           LD (HL),C                             ; append to 0xD6F1 + length
+```
+
+Walking the chain (`work/run2/walk_codes.py`) gives the real kana rows, e.g. group 0 has `0x796D: あいうえお`,
+`0x7986: はひふへほ`, `0x799F: っゃゅょ`; group 1 has `0x79B4: アイウエオ`, `0x79CD: ハヒフヘホ`, `0x79E6: ッャュョ`.
+
+**Not yet resolved:** the measured codes (ナニヌネノ for A..E) are *not* in those lists, so the visible keyboard reads a
+different row set than `D721 = 0/1` - either `D721` is switched at runtime (the init writes 1), or the grids for the
+two visible columns come from another table. That mapping is the one remaining step; after it, the fix is a **data patch**:
+overwrite each row's 5 code bytes with the ASCII codes of the letters our glyph list shows at those positions, in the
+same order. No code change and no relocation needed.
+
+## How to test a candidate quickly
+
+```
+python -X utf8 work/run2/nameprobe2.py - build/topnd_en_beta4.gbc          # reach the screen, press one key, print the code
+python -X utf8 work/run2/nameprobe3.py                                    # one boot, several keys (B deletes between presses)
+```
+
+Both drive PyBoy to `GIRL NAME?` (START, UP, A, then A presses until row 1 reads NAME) and read `0xD6F1`.

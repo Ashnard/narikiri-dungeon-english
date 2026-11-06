@@ -15,5 +15,6 @@ This repo appears on the Minh-Nhat Ton-That Localization site
     (`ゆみ` and `ビー`, see `docs/handoff-battle-names.md`), and `35_battle_name_english.png` - the same battle's name
     box before and after beta4's battle-vocabulary pass (`ファイアボール` -> `FIREBALL`). The site shows the first four by
     filename, so to put any of these on the project page one of `01`-`04` has to be replaced or renamed - that is a page
-    decision, not a build one.
+    decision, not a build one. `36_narration_tiles.png` is the intro narration's 128 tiles at 8x with their tile numbers
+    (an editing aid for redrawing it, not a screen shot).
 - `docs/cover.jpg` is added automatically from IGDB. Replace it to fix a wrong match.
