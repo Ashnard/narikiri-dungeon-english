@@ -579,7 +579,15 @@ printf 'frames 400\nwatch D263 3000000\nquit\n' | /root/gbdbg .../build/topnd_en
   HIT pc=0653 bank=00 00>AA  [00]0x0653: 22   ld [hl+],a   (after 26654 steps)
 ```
 
-Two things that recipe shows. First, a hit names the storing instruction and its PC, which is what PyBoy could never do.
-Second, the FIRST write to a screen-buffer cell is usually the engine **clearing the buffer with `0xAA`** (bank 0,
-`0x653`, `ld [hl+],a`), not the text - so arm the watch, take that hit, then arm it again (or arm it only after the
-buffer has been cleared) and the second hit is the real draw.
+**Round 4 correction - this ROM does not actually boot under `gbdbg`.** The hit above is the boot-time WRAM fill (it
+writes `0xAA`, the engine's filler, and PC `0x653` is in the boot code), not the title. Driven for 600 frames and then
+`press start` ten times, the screen stays blank, the tile maps read all zero, and PC is stuck at `0x654`; `LCDC=0x91`,
+`IE=0x00`, `LY` running. Disassembling around it shows the PC is inside a byte run that does not decode (`0b 0c 0d fc`),
+i.e. the game has jumped into data - a binjgb behaviour difference, not a harness setup problem (`binjgb` *does* choose
+CGB mode: `IS_CGB = !force_dmg && (cgb_flag == CGB_FLAG_SUPPORTED || ...)`). So the watchpoint idea is sound but needs a
+debugger that can run this ROM; **BGB on Windows** is the practical option, or find the jump-into-data cause.
+
+Round 3 also added a PyBoy-side substitute (`work/store_watch.py`): register an execution hook on every store-instruction
+site (`0x22 0x32 0x77 0x12`) across all 128 banks and filter by the target address in `HL`/`DE`. It registers ~21k hooks
+and does fire, but it found no write to the confirm prompt's map cell (`0x9971`) nor to the WRAM template at `0xC6CA`
+that holds the pair's tile numbers - the write is not a plain store in a mapped bank.
