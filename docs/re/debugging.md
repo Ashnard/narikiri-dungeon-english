@@ -89,6 +89,49 @@ computed **earlier**, by whatever builds the display list - that is where a colu
 hits are in unrelated banks. Next: trace the record builder by watching the 3-byte record as it is produced (the stream
 pointer at `0xC748` is known, so watch the bytes just past it), or break on `0x4D1F` and inspect `HL`/`DE` on entry.
 
+### SOLVED: the glyph copy source is the font itself, bank 0x2A
+
+Single-stepping the copy settles it. The executor switches bank first:
+
+```
+15F8  3e 2a     ld a,42
+15FA  ea 00 21  ld [0x2100],a   ; switch ROM bank to 0x2A   <-- the missing piece
+15FD  2a        ld a,[hl+]      ; dest lo = 0x00
+15FF  2a        ld a,[hl+]      ; dest hi = 0x8E  -> DE = 0x8E00
+1601  2a        ld a,[hl+]      ; C = 0x1B
+1603  2a        ld a,[hl+]      ; A = 0x5D
+1606  69        ld l,c          ; HL = 0x5D1B  (bank 0x2A)
+1607  2a / 1608 12 / 1609 1c    ; copy 16 bytes, one per tile byte
+```
+
+`0x5D1B` in **bank 0x2A** is file offset `0xA9D1B` = **`0xA990B + 0x41*16`** — the ASCII font glyph for `A`. The copied
+bytes (`00 00 78 78 2C 2C 64 64 46 46 FE FE 86 86`) are exactly the `A` pattern recorded in round 1. My earlier guesses
+(banks 0, 1, 2, 5) were all wrong because the bank is selected by the display list itself, not by the caller.
+
+So the full per-character pipeline is:
+
+1. **`bank5:4086`** picks the next character; wrap check at `40A2` against `0xC705`.
+2. **`bank5:40C1`** emits a display-list command: `copy 16 bytes from font(0xA990B + code*16, bank 0x2A) to tile
+   slot (0x8000 + slot*16)`, then `write tile slot to the map cell`.
+3. **`bank0:158F`** advances the column (`0xC705`) and the tile slot (`0xC700`, via `bank0:15A5 inc a`).
+
+### The 4px patch, concretely
+
+A 4px glyph is 8 bytes (8 rows x 1 byte) rather than 16 (8 rows x 2 bytes), so **two 4px glyphs are exactly 16 bytes =
+one tile**, composed by interleaving the two glyphs row by row. That gives, per character pair:
+
+- one font lookup pair instead of one lookup,
+- one 16-byte copy (already the unit the executor handles),
+- **one** slot advance for two characters (`bank0:15A5` made conditional),
+- both map cells pointing at the same tile.
+
+Required work, in order:
+1. Build a 4px font table: 8 bytes per glyph (take the condensed pack's 4px glyphs), for the ~40 characters used,
+   = ~320 bytes, placed in free ROM space.
+2. Patch the command builder at `bank5:40C1` to emit, for each *pair*, a copy of the two interleaved glyphs.
+3. Make `bank0:15A5` advance the slot every second character.
+4. Re-flow the corpus to 36 characters per line (2 per 8px tile over 18 tiles).
+
 ## What the display list contains per character (round 30)
 
 Stopping at the executor `0x15F8` while text is drawn dumps the command stream. Each character produces **two** commands,
