@@ -42,6 +42,11 @@ def tokens(text):
     return out
 
 
+def glyphs_of(text):
+    """Column width of a fragment, counting a {..} token as one column (same rule as page_check)."""
+    return sum(width for _t, width in tokens(text))
+
+
 def reflow_page(page):
     """Reflow one page.
 
@@ -59,10 +64,16 @@ def reflow_page(page):
     lines = []
     cur = []
     cur_w = 0
-    for word in words:
+    for idx, word in enumerate(words):
         w = sum(width for _t, width in tokens(word))
         need = w if not cur else cur_w + 1 + w
-        if need > MAX_COLS and cur:
+        too_long = need > MAX_COLS
+        # The FINAL line of a page may use the full 16 columns: nothing follows it, so there is no break to protect.
+        # Without this, "... TRAINED IN WATER" (exactly 16) is split into "TRAINED IN" + "WATER", which costs a whole
+        # padded line and overflows slots that currently fit.
+        rest = " ".join(words[idx:])
+        last_chance = glyphs_of(rest) <= LINE
+        if too_long and cur and not last_chance:
             lines.append(cur)
             cur = [word]
             cur_w = w

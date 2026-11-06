@@ -10,7 +10,7 @@
 # Five pages matching the Japanese structure. No name inserts: the Japanese says 男の子/女の子 (boy and girl), and a
 # {04DA}/{04D9} insert renders as a placeholder letter because names are not set yet. Each page is padded so the
 # 16-character wrap lands on a word break.
-0A1B0B	A CHILD HOLDS   GREAT PROMISE.|CHILDREN LEARN  FROM PARENTS.|ALL ARE BORN    WITH PURE HEARTS|HERE ARE TWO    BABIES.|GIRL AND BOY    TWINS.|
+0A1B0B	A CHILD HOLDS   GREAT PROMISE.|CHILDREN LEARN  FROM PARENTS.|ALL ARE BORN    WITH PURE       HEARTS|HERE ARE TWO    BABIES.|GIRL AND BOY    TWINS.|
 
 # --- the witch's tower (bank 33) ---
 # まじょっこの塔に いたのは、どんな 女の子だったの?  - superseded: see the accuracy-review block at the end of this
@@ -23,7 +23,7 @@
 # --- the Druaga series tags (bank 3) ---
 # <ドルアーガの塔 シリーズ> is the "Druaga Tower" series; dropping 塔 lost the noun.
 00D4DA	GOLDEN SWORDSMN ISHTAR. <DRUAGA TOWER>
-00D504	ISHTAR MAIDEN.   <DRUAGA TOWER>
+00D504	ISHTAR MAIDEN.  <DRUAGA TOWER>
 
 # --- a typo that only a read-through would catch ---
 075BD0	ONCE WE WERE    POOR...|SOME DAYS NO    FOOD AT ALL.|THEN HERE WE    FOUND TREASURE!|WE GOT RICH!|..., ...|HA HA HA! WE    DID IT!
@@ -52,7 +52,7 @@
 098F01	NON BUYERS?|(MEAN TONE)|
 
 # ガルドが たりませんねぇ・・・。なに かんがえてるんですか?、(↑なぐりたくなる いいかた)
-098FF0	NOT ENOUGH GALD.|(A PUNCHABLE     TONE)|
+098FF0	NOT ENOUGH GALD.|(A PUNCHABLE    TONE)|
 
 # <05C073>が、はいっていました。 - "[item] was inside". The 3-byte control takes the first three bytes.
 09DD56	{05C073} INSIDE.|
@@ -73,7 +73,7 @@
 08E9A4	SLEEPY?
 08E9AC	A SACK. VARIOUS.
 08E9BE	A POUCH.
-08EBDF	UM... SHALL I    MAKE|YOU A COSTUME?|UM... ACTUALLY   I AM|GOOD AT SEWING.|THE TOOL SHOP    OWNER|TAUGHT ME...|OF COURSE!|
+08EBDF	UM... SHALL I   MAKE|YOU A COSTUME?|UM... ACTUALLY  I AM|GOOD AT SEWING.|THE TOOL SHOP   OWNER|TAUGHT ME...|OF COURSE!|
 08ECE7	TAKE REQUEST?
 08ED3E	PUCK GOT AN|OAKEN BOX.|
 08EE24	GOT THE CRYSTAL.
@@ -90,7 +90,7 @@
 08F5E2	 GOT ONE.|
 08F7FA	TAKE REQUEST?
 08F9D9	GALD.|
-08F9E1	NEED 2 MASTERED  COSTUMES.
+08F9E1	NEED 2 MASTERED COSTUMES.
 08F9FE	1, TWO SAME     MARKS MAKE A|HIGHER RANK ONE.|<CASE 1 EXAMPLE>|{05DA2B}{05DA01}<{05C004}|2, USE A HIGH   RANK MARK TO    GET|A LOWER ONE.|<CASE 2 EXAMPLE>|{05DA2B}(A MARK)<{05D902}|3, A CERTAIN    MARK AS         MATERIAL|MAY GO BEYOND   THE USUAL TYPE.|<CASE 3 EXAMPLE>|{05D92B}{05C009}<{05C02D}
 0AB47C	CLESS.|
 0AB4A8	TO TITLE?
@@ -105,7 +105,7 @@
 0ABB7F	{04E8}{03CA} FORM CHANGED.|
 0ABC09	OK.|
 0ABC0E	{03D9}CANCELLED.
-0ABC1B	NEED 2 SUITS     MASTERED.
+0ABC1B	NEED 2 SUITS    MASTERED.
 0ABD1D	{03D9}SAVE MODE?
 0ABD2F	{03D9}LEAVE DUNGEON?
 0ABDF4	{04D9}: HOT|BLOODED.|
@@ -151,7 +151,7 @@
 # --- job descriptions that broke mid-word with no slack to pad ------------------------------------------------
 # These filled their slots exactly, so `fix_wraps.py` could not help. Shorter wording plus padding to a 16-glyph break
 # fits the same slot and reads better. Byte counts checked against each slot.
-00C7FE	YOUR BODY IS A   WEAPON.
+00C7FE	YOUR BODY IS A  WEAPON.
 00C887	BASIC MAGE.     START HERE.
 00C8C7	WATER MAGE.     TRAINED IN WATER
 00C8E9	WIND MAGE.      TRAINED IN WIND.
@@ -162,15 +162,15 @@
 # <さいかいごにデータはなくなります> is the save-and-quit warning: the data will be gone once you resume. "DATA LOST!"
 # was too terse to carry that.
 00B644	LOST ON RESUME.
-00C730	WEAR COSTUMES    BECOME ANYONE.   NARIKIRI!
-00C789	REAL SWORDSMAN. GOOD WITH BLADES
+00C730	WEAR COSTUMES   BECOME ANYONE.  NARIKIRI!
+00C789	REAL SWORDSMAN. GOOD WITH       BLADES
 00C7B0	SKILLED SWDMN.  USES IT FREELY. A PRO!
-00C85A	A SUMO WRESTLER  PROS SAY         SEKITORI.
+00C85A	A SUMO WRESTLER PROS SAY        SEKITORI.
 00C92F	THUNDER MAGE.   TRAINS THUNDER  MAGIC
-00C9BB	HEALER. BIG      HEALING POWER.
+00C9BB	HEALER. BIG     HEALING POWER.
 00CAC7	TIPTOE. SNEAK   TO YOUR HEART.
 00CAE6	STEALS IN       STYLE. YOURS?
-00CB2C	NINJA WAY IS     STRICT RULES     BIND ME.
+00CB2C	NINJA WAY IS    STRICT RULES    BIND ME.
 
 # --- restoring what the wrap pass cost, where the bytes exist ------------------------------------------------
 # Only <TOYPOP> fits back in cleanly. <GROBDA> (0x00D2AF) and <WONMOMO> (0x00D418) would each push a tag across the
@@ -200,14 +200,14 @@
 # おれの、こぶんに するんだ! - "I will make him my minion", not "mine now".
 09C0A0	THIS ONE?|UP IN THE HILLS.|MY MINION NOW!|
 # ほんとだ - agreement that the star mark is there, not doubt.
-09C0E8	IT IS!|YOUR NAME: STAR  LORD GREAT!|
+09C0E8	IT IS!|YOUR NAME: STAR LORD GREAT!|
 # もっと かわいい なまえの ほうが いいんじゃない? - a proposal, which is why the baby is renamed next page.
 09C10E	A CUTER NAME|MIGHT BE BEST.|
 # おやきょうだい is "like a parent or sibling", i.e. kin - not a clan.
-09C616	{03D9}1:NAME 2:KIN    3:COOL
+09C616	{03D9}1:NAME 2:KIN   3:COOL
 # 戦闘のあとで、コスチュームに おうじた へんかが おきます - after a battle, a change matching the costume you wore.
 # The subject is the personality, not the battle.
-09D3A0	{04D9} AND {04DA} CHANGE   WHEN...|AFTER A DUNGEON  HOW YOU ANSWER|(A PERSONALITY   EVENT.)|AND THE COSTUME  YOU FIGHT IN.|CHANGES YOUR     PERSONALITY.|ALWAYS THE SAME  COSTUME...|TILTS. CAREFUL.|
+09D3A0	{04D9} AND {04DA} CHANGE  WHEN...|AFTER A DUNGEON HOW YOU ANSWER|(A PERSONALITY  EVENT.)|AND THE COSTUME YOU FIGHT IN.|CHANGES YOUR    PERSONALITY.|ALWAYS THE SAME COSTUME...|TILTS. CAREFUL.|
 # ぶきや ぼうぐは、コスチュームの セットに ふくまれています - "weapons and armour are included in the costume set".
 # The previous English was a bare fragment, so the section never made its actual claim.
 09CDFC	JUST BETWEEN    US...|WEAPONS, ARMOR: IN THE COSTUME.|A REAL BARGAIN!|THE EQUIP       COMMAND...|ACCESSORIES AND BADGES.|ATTACK,         DEFENCE...|ACCESSORIES     BOOST.|BADGES CONTROL  TRAITS.|AND YET...|SKY AND FLOWER  BADGES|ARE ORNAMENTS,  NO EFFECT.|THE TWO LIKE    THEM...|IT IS ALL MOOD.|...MOOD, MOOD.|
@@ -215,7 +215,7 @@
 # not an archer.
 09D555	GIRL ONLY       COSTUMES!|SORCERESS,      WITCH,|GODDESS KNIGHT, SHOOTER, DIVA,|...AND MORE.|THOUGHT THERE   WAS MORE?|...NAUGHTY...|
 # 「きがえ」で、コスチュームを きることで、「なりきり」ます - the verb and object were missing.
-09D85D	CASE OPENED.|CHANGE CLOTHES   HERE.|{04D9} AND {04DA}...|NARIKIRI HAVE    NO POWER|PUT ON COSTUME   NARIKIRI!|
+09D85D	CASE OPENED.|CHANGE CLOTHES  HERE.|{04D9} AND {04DA}...|NARIKIRI HAVE   NO POWER|PUT ON COSTUME  NARIKIRI!|
 # Not fixed, and why: 0x09D4E2 needs "PLANT CARE. EVER GREEN" to break at 16, which costs 2 bytes the 24-byte slot
 # does not have; 0x09D905 cannot gain WIZARD without pushing a 32-glyph boundary or dropping WANDERER.
 # Not restorable for the same reason: 0x00D35F needs 4 more bytes for "<GENPEI TOUMA DEN>", 0x00D38E 6 more for
@@ -243,15 +243,15 @@
 # --- bank 29: village and request dialogue ---
 # ここは、ヴァルハラ・・・、まずしい村・・・ - "This is VALHALLA... a poor village". The old "SKY ALHARA" came from a
 # stale decode of ヴ as 空; the ROM byte is E6 (ヴ), not DF (空).
-0745FD	VALHALLA... A    POOR VILLAGE.
+0745FD	VALHALLA... A   POOR VILLAGE.
 # The sign ends with the shop name "EVER GREEN", not an adjective.
 07438C	EVER GREEN|PLANT CARE.
 # おもってほしかった - a wish, not a claim.
 07550D	I WANTED HER TO THINK ME A GOOD MOTHER.
 # とりもどせないから、うつくしい - beautiful *because* you cannot get them back.
-07569A	TIER FLOWER...|FLOWER OF TEARS.|ASK NO MORE...|SOME TRUTHS ARE  HIDDEN.|KEEP THEM.|LOST, THEY STAY  BEAUTIFUL.|
+07569A	TIER FLOWER...|FLOWER OF TEARS.|ASK NO MORE...|SOME TRUTHS ARE HIDDEN.|KEEP THEM.|LOST, THEY STAY BEAUTIFUL.|
 # なにが いいたいのか、きいてやるよ - an offer to listen, not a rebuke.
-074E32	I WILL HEAR YOU  OUT.
+074E32	I WILL HEAR YOU OUT.
 # また、あそびたいなぁ - wistful, not a question to the player.
 075C53	MISS PLAYING.
 
@@ -268,15 +268,15 @@
 # まよいこんできている - has strayed in, which is the joke of the scene.
 0783DD	HIDDEN          NINJA VILLAGE.  AN ODD MERCHANT STRAYED IN THE  KURIKINTON SHOP.
 # だが・・・、つぎは、どうかな? - the master doubting, not announcing.
-0795DF	HM! WELL DONE.|BUT, NEXT IS     HITOKIRI|NIZAEMON?
+0795DF	HM! WELL DONE.|BUT, NEXT IS    HITOKIRI|NIZAEMON?
 
 # --- bank 33: shop and costume dialogue ---
 0840B7	EVER GREEN|PLANT CARE.
-084987	{03D9}{04D9} WEARS THE     FISH SUIT.
+084987	{03D9}{04D9} WEARS THE    FISH SUIT.
 # ゲイでは ないですよ - the げい/ゲイ pun: "it is not THAT kind", not "that way".
 0851BF	NOT THAT KIND!
-08482A	SO MANY ANGLERS  PLEASES ME.
-0850F2	<REWARD> 1000    GALD|
+08482A	SO MANY ANGLERS PLEASES ME.
+0850F2	<REWARD> 1000   GALD|
 # かってに あけるのは よくない - a prohibition, not a claim of privacy.
 084098	LEAVE OTHERS    DRAWERS ALONE.
 # どんな 女の子 - "what kind of girl"; this keeps the tower as well.
@@ -293,13 +293,13 @@
 00B792	DEATHWARD DELTA
 00B8FF	DEATHWARD DELTA
 098CB4	IF WE COULD MEET
-098DE4	BUNNY: SPLIT     COSMOS!
-0990D8	KIMURA, BATTLE   CODER|WANTS 50 BILLION|FROM THE LOTTERY|
+098DE4	BUNNY: SPLIT    COSMOS!
+0990D8	KIMURA, BATTLE  CODER|WANTS 50 BILLION|FROM THE LOTTERY|
 0A0AED	ADVENTURERS|NEED WHAT?
 0A0B52	ADMIRE THEM.|
-0A10D2	{03D9}1:WIDE ROAD     2:STRAIGHT!|3:FLIP A STICK   4:BACK?|
+0A10D2	{03D9}1:WIDE ROAD    2:STRAIGHT!|3:FLIP A STICK  4:BACK?|
 # もてなし is hospitality, not "welcome": the maxim had become a non sequitur ahead of the reprimand.
-09132F	NOW, THE DISH...|HM... YOU LOT...|COOK IN THAT     OUTFIT?!|COOKING IS       HOSPITALITY!|YOU LACK IT!|
+09132F	NOW, THE DISH...|HM... YOU LOT...|COOK IN THAT    OUTFIT?!|COOKING IS      HOSPITALITY!|YOU LACK IT!|
 # じじい ("old geezer") is what makes the polite bio an insult; it had been dropped.
 0915DC	OTTO GUSTAV VON TRITTENHEIM III|HE LOVES HIS    WORLD.|IN SHORT.|OTTO GUSTAV VON TRITTENHEIM III|SELFISH AND     STUBBORN GEEZER|ALSO...|OTTO GUSTAV VON TRITTENHEIM III|SAY FULL NAME   OR HE IS MAD.|
 
@@ -317,7 +317,7 @@
 # controls (docs/re/text.md), and ruling D8 says preserve them verbatim - inventing one is not safe: the engine consumes
 # a parameter byte after the code, so an extra code shifts everything that follows it. They sit in the money/record
 # messages that play around a battle, which is where the "dialogue then title screen" report points.
-098FD7	{06E803}GALD. ITS     RARE.
+098FD7	{06E803}GALD. ITS RARE.
 09911B	OH, ENCOUNTERS  ...|{06E803} TIMES.
 0992CA	ITEM TYPES: {06E803}|
 
@@ -335,7 +335,7 @@
 
 # Madame Mysti's speech after seeing all 22 cards. 11 pages in the original, 273 bytes used; this version keeps the same
 # page count and line breaks (each first line padded to 16 so the engine breaks where intended) and fits in 254 bytes.
-0928E7	SO YOU HAVE 22  CARDS.|OH MY... THIS   IS RUDE.|LET ME READ     YOUR FUTURE.|......|I CANNOT SEE    PAST OR FUTURE.|YOU... WHO      ARE YOU?|......|OH HO HO! TAKE  CARDS BACK.|YES! YOU SHOWED ME THE ARCANA.|I MUST THANK    YOU!|TAKE MY         TREASURE!|
+0928E7	SO YOU HAVE 22  CARDS.|OH MY... THIS   IS RUDE.|LET ME READ     YOUR FUTURE.|......|I CANNOT SEE    PAST OR FUTURE.|YOU... WHO ARE  YOU?|......|OH HO HO! TAKE  CARDS BACK.|YES! YOU SHOWED ME THE ARCANA.|I MUST THANK    YOU!|TAKE MY         TREASURE!|
 
 # Remaining gaps: six more Arcana-card lines (same pattern as the others) and nine short strings.
 # Sizes checked against each slot; the hyphen is not in the English character set, so "P-BDAY" became "PBDAY".
