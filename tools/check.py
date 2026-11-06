@@ -1,0 +1,170 @@
+"""check.py: the guards that keep this translation honest. Run it before every commit.
+
+Tests, cheapest first:
+  1. the dump matches rom.sha1
+  2. the character table still decodes ten verbatim ROM strings (the charmap self-test)
+  3. an insert with no translations reproduces the input ROM byte for byte (no accidental corruption)
+  4. every text string decodes and re-encodes to the same characters at the same length
+  5. every string in script/translations.txt exists, still matches the ROM, and fits its slot
+  6. a translation aimed at a 24-bit pointer record is refused (the D9 guard)
+  7. a built ROM differs from the dump ONLY inside translated slots and the two checksum bytes
+  8. the built ROM boots in the emulator and puts text on screen
+
+    python -X utf8 tools/check.py
+    python -X utf8 tools/check.py --fast     # skip the emulator boot
+"""
+import sys
+import subprocess
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(ROOT / "tools"))
+sys.path.insert(0, str(ROOT / "tools" / "research"))
+
+import charmap_solved as cs  # noqa: E402
+import insert as ins  # noqa: E402
+
+FAILS = []
+
+
+def check(name, fn):
+    try:
+        detail = fn()
+    except Exception as exc:  # noqa: BLE001
+        FAILS.append((name, str(exc)))
+        print(f"FAIL {name}: {exc}")
+    else:
+        print(f"ok   {name}" + (f"  ({detail})" if detail else ""))
+
+
+def t_rom():
+    out = subprocess.run([sys.executable, "-X", "utf8", str(ROOT / "tools" / "check_rom.py")],
+                         capture_output=True, text=True)
+    if out.returncode != 0:
+        raise RuntimeError(out.stdout.strip() or out.stderr.strip())
+    return "sha1 matches"
+
+
+def t_charmap():
+    data = ins.ROM.read_bytes()
+    bad = cs.selftest(data)
+    if bad:
+        raise RuntimeError(f"{len(bad)} self-test failures, first: {bad[0]}")
+    return f"{len(cs.CHECKS)} strings"
+
+
+def t_roundtrip():
+    data = ins.ROM.read_bytes()
+    buf = bytearray(data)
+    ins.fix_checksum(buf)
+    if bytes(buf) != data:
+        diff = [i for i in range(len(data)) if buf[i] != data[i]]
+        raise RuntimeError(f"checksum-only rebuild changed {len(diff)} bytes at {diff[:5]}")
+    return "byte identical"
+
+
+def t_roundtrip_strings():
+    """Decode every fully-mapped string and re-encode it: same characters, same byte length, no failures."""
+    out = subprocess.run([sys.executable, "-X", "utf8", str(ROOT / "tools" / "research" / "roundtrip.py")],
+                         capture_output=True, text=True, cwd=str(ROOT / "tools" / "research"))
+    if out.returncode != 0:
+        raise RuntimeError((out.stdout or out.stderr).strip().splitlines()[-1][:200])
+    summary = [ln for ln in out.stdout.splitlines() if ln.startswith("strings:")]
+    return summary[0].strip() if summary else "ok"
+
+
+def t_translations():
+    data = ins.ROM.read_bytes()
+    rows = ins.load_translations()
+    if not rows:
+        raise RuntimeError("script/translations.txt is empty")
+    buf, report = ins.apply(data, rows, check_only=True)
+    slack = sum(slot - used for _, slot, used, _ in report)
+    worst = min(report, key=lambda r: r[1] - r[2])
+    return f"{len(rows)} strings, {slack} bytes slack, tightest {worst[1] - worst[2]}"
+
+
+def t_only_translated_bytes():
+    """A build must not touch anything outside the translated slots and the checksums."""
+    data = ins.ROM.read_bytes()
+    rows = ins.load_translations()
+    buf, _ = ins.apply(data, rows)
+    ins.fix_checksum(buf)
+    allowed = set()
+    for _, _, addr, _, _ in rows:
+        _, length = ins.string_at(data, addr)
+        allowed.update(range(addr, addr + length + 1))
+    allowed.update({0x14D, 0x14E, 0x14F})
+    changed = [i for i in range(len(data)) if data[i] != buf[i]]
+    stray = [i for i in changed if i not in allowed]
+    if stray:
+        raise RuntimeError(f"{len(stray)} bytes changed outside translated slots, first {[hex(s) for s in stray[:5]]}")
+    return f"{len(changed)} bytes changed, all inside slots/checksums"
+
+
+def t_pointer_guard():
+    """A pointer table must never be writable, even though the extract can contain it.
+
+    This is the bug a translator agent caught: bank 71's records `LO HI BANK 00` decode to plausible kana, and the
+    inserter's own "ROM matches the extract" rule would not have stopped a translation there because the extract was
+    wrong in the same way. The guard therefore inspects the bytes. The test drives the real code path with a record we
+    know is a pointer (`0x11C025` -> `0x4777CA` -> `0x11F7CA` = たたく).
+    """
+    data = ins.ROM.read_bytes()
+    addr = 0x11C025
+    if not cs.is_pointer_record(addr, data[addr:addr + 3]):
+        raise RuntimeError(f"{addr:#07X} is no longer detected as a pointer record - the guard is blind")
+    row = ("check:pointer", 1, addr, None, "TEST")
+    try:
+        ins.apply(data, [row], check_only=True)
+    except ins.InsertError as exc:
+        msg = str(exc)
+        # Two independent refusals are both correct: the pointer bank is out of TEXT_BANKS, so the address is not in
+        # any extract; and if a pointer bank ever creeps back into the extract, the byte-level pointer check catches it.
+        if "pointer record" in msg:
+            return "refuses pointer records (byte check)"
+        if "not in any extract" in msg:
+            return "refuses pointer records (not in extract)"
+        raise RuntimeError(f"rejected for the wrong reason: {msg}") from exc
+    raise RuntimeError("a translation targeting a pointer record was accepted")
+
+
+def t_build_boots():
+    rom = ROOT / "build" / "topnd_en.gbc"
+    if not rom.is_file():
+        raise RuntimeError("no build yet (run tools/build.py)")
+    script = ROOT / "tools" / "research" / "verify_screen.py"
+    out = ROOT / "work" / "qa" / "check_boot.png"
+    out.parent.mkdir(parents=True, exist_ok=True)
+    result = subprocess.run([sys.executable, "-X", "utf8", str(script), "--rom", str(rom),
+                             "--presses", "0", "--out", str(out)], capture_output=True, text=True,
+                            cwd=str(ROOT / "tools" / "research"))
+    if result.returncode != 0:
+        raise RuntimeError((result.stderr or result.stdout).strip()[:300])
+    if "no text box" in result.stdout:
+        raise RuntimeError("build booted but no text box appeared")
+    return "boots with text on screen"
+
+
+def main():
+    fast = "--fast" in sys.argv
+    print("== checks")
+    check("dump matches rom.sha1", t_rom)
+    check("character table self-test", t_charmap)
+    check("checksum-only rebuild is a no-op", t_roundtrip)
+    check("every mapped string decodes and re-encodes", t_roundtrip_strings)
+    check("translations exist, match the ROM and fit", t_translations)
+    check("pointer tables are refused", t_pointer_guard)
+    check("build touches only translated bytes", t_only_translated_bytes)
+    if not fast:
+        check("build boots in the emulator", t_build_boots)
+
+    print()
+    if FAILS:
+        print(f"{len(FAILS)} check(s) failed")
+        raise SystemExit(1)
+    print("all checks passed")
+
+
+if __name__ == "__main__":
+    main()

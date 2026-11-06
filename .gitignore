@@ -10,6 +10,7 @@ tools/*/
 !tools/debug/
 !tools/lua/
 !tools/hooks/
+!tools/research/
 *.sfc
 *.smc
 *.gba

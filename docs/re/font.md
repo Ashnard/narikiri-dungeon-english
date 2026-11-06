@@ -1,0 +1,48 @@
+# Font and screen layout
+
+State: **partly verified**. The dialogue font, text box geometry, the visible text of the first three prologue pages
+and the logo are read off the running game; the code -> glyph order (which byte draws which glyph) is still open - see
+`text.md`.
+
+## Screen
+
+- 160x144, CGB. `LCDC=0xC7` in text scenes: BG on, window on, tiles `0x8000` unsigned, BG map `0x9C00`, OBJ off.
+  **verified** (emulator register read).
+- The dialogue box is a 20x5 tile window at BG rows 13-17: row 13 top border (`05 0F..0F 06`), row 17 bottom border,
+  rows 14 and 16 hold the two text lines, row 15 empty. Text starts at column 2. **verified** (tile map dump,
+  `tools/research/vram_text.py`, `tools/research/vramtext2.py`).
+- A line holds 12 double-width glyphs (24 columns of 8px, starting at x=16). **verified** (glyph cut from the frame,
+  `tools/research/screen_glyphs.py`).
+- A "next page" arrow (`▽`) appears at the bottom-right of the box when more text waits; it is drawn from a tile, not
+  from the text stream.
+
+## Dialogue font
+
+- Glyph tiles are 8x8 and live at VRAM tile indices `0xE0..` in the middle of the sheet; the prologue's visible
+  characters come from that run, and `0xF8..0xFF` are the "HP", "T", "P", digits `0-9` and `:` of the status row
+  that shares the sheet. **verified** (glyph bitmaps cut from the frame).
+- The sheet continues with box-drawing pieces (`─│┐└├┼┤`), `*`, `/`, digits and `:`. **verified** (tile render).
+- Glyphs are drawn at full 8 px width plus a 1 px gap, so a row is 12 characters. **guess** on the gap.
+
+## Prologue, page by page (read from frames - verified text)
+
+| Page | Line 1 | Line 2 |
+|---|---|---|
+| 1 | ・・・子供には、おおきな | かわのうせいが あります。 |
+| 2 | ・・・子供は、おやの | こうどうに まなび… |
+| 3 | うまれたときは だれもが てんし | ・・・まっしろな こころです。 |
+| 4 | やがて、その こころは… (captured, `work/pages/page4.png`) | |
+
+The prologue is a bedtime-story frame: two children asleep on paper boats, and a narrator telling how a child is born
+white-hearted and learns from its parents' backs. That framing matters for the narration's voice (`glossary.md`).
+
+Tile runs per page make the mapping checkable: page 1 line 1 uses tiles `E0..EB`, line 2 `EC..F7`; page 2 line 1 is
+10 glyphs (`E0..E9`), line 2 12 glyphs (`EA..F5`); page 3 line 1 is 12 glyphs (`E0..EB`), line 2 (`F0..FB`). One byte
+per glyph, no gaps, and the run restarts at `E0` on every page - the text engine re-renders from a per-page buffer.
+
+## Reaching a page (do this exactly, or the read is wrong)
+
+Use `tools/research/nd.py` (`open_prologue`, `prologue_page`, `settle`) - never a fixed frame count. A press is
+swallowed while the page is still typing, which silently re-reads the previous page; that is what corrupted an earlier
+kana reading. `tools/research/page_probe.py N` walks pages 1..N and prints each page's tile run, so a regression shows
+up as a changed run.

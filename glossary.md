@@ -1,29 +1,157 @@
-# Glossary - <Game title>
+# Glossary - Tales of Phantasia: Narikiri Dungeon
 
 Binding for every translator and reviewer. Agents propose additions in reports; only the controller edits this file.
 
+Sources, in order of authority:
+1. Official Tales of Phantasia material (the SNES/PS1 English release, Bandai Namco spelling) for anything that
+   already has an official English name.
+2. Our own translation of the Japanese text.
+3. *Never* the 2002 GameFAQs menu guide (`ND1 Walkthrough.htm`) as a source of prose - it is a cross-check only (D2).
+
 ## Rulings (asked of the user once; options and reasons in docs/decisions.md)
-- Honorifics: <kept, hyphenated (Johannes-san) | dropped>. Name order: <JP | Western>.
-- Romanisation source: <official art / anime / Hepburn>.
-- Credits: <stay kanji | English>.
-- Register / flavour: <e.g. keep light JP flavour>. Sound effects: <*Slam!*>.
-- Abbreviations: <default: full names and terms everywhere, prefer engine changes over shortening>.
+- Names: **series names win** (D4/D5) - the names English-speaking Tales players already know, so Mel / Dio / Klue,
+  never the reference guide's Meru / Deio / Kuru-ru. Applies to every character, item and place with an established
+  series spelling.
+- Honorifics: **pending** - likely kept (`-san`) for the child leads.
+- Name order: **pending** - Western order by default.
+- Romanisation source: established Tales English names where they exist (D5), otherwise Hepburn.
+- Credits: **pending** - translate unless the user prefers them left intact.
+- Register / flavour: the leads are children on a make-believe ("narikiri") journey; keep the playful register, do not
+  make it terse. Sound effects: `*Slam!*` caps in asterisks.
+- Abbreviations: prefer shortening *wording* over breaking layout; the dialogue line holds 12 double-width glyphs.
 
 ## Style rules
-- Punctuation map: 「」 -> "...", 『』 -> '...', ・・・ -> ..., ！？ -> !?, <more>.
-- <voice notes per character, or point to docs/style-reference.md>
+- **Uppercase only.** The font has no lowercase glyphs (`docs/re/text.md`): English must be written in capitals, like
+  every English string the game ships ("PUSH START", "NAMCO", "OLIVE VILLAGE"). Lowercase renders as garbage.
+- Punctuation map: 「」 -> "...", 『』 -> '...', ・・・ -> ..., ！？ -> !?, 、 -> , (or drop), ー -> - where it is a
+  long vowel in a borrowed word.
+- Two lines per dialogue page; a page break is a stored control code and every line break is a stored `0x0D`, so keep
+  each line to <= 12 glyphs. **verified** (12-glyph limit in `docs/re/font.md`; stored breaks in `docs/re/text.md`).
 
 ## Characters
+
+Names follow D5 (series spellings). メル / ディオ / クルール are the leads from the reference guide's name list; their
+spelling is settled, their in-game name table has not been found yet.
+
 | JP | EN | max | notes | Avoid |
 |---|---|---|---|---|
+| メル | Mel | see name-entry width | girl, sister of Dio | Meru |
+| ディオ | Dio | | boy, brother of Mel | Deio |
+| クルール | Klue | | the pet/companion that helps them | Kuru-ru, Kuruuru |
 
 ## Places
 | JP | EN | max | notes | Avoid |
 |---|---|---|---|---|
+| (none yet) | | | | |
 
 ## Items / skills / terms
-| JP | EN | max | notes | Avoid |
-|---|---|---|---|---|
+Menu vocabulary, cross-checked against the reference guide; the guide's wording is given where ours differs:
+
+| JP | EN (ours) | Guide said | notes |
+|---|---|---|---|
+| さいしょからはじめる | Start a new game | "Reconsideration from the beginning" | 最初から始める; the guide's reading is wrong |
+| つづきからはじめる | Continue | "ちゅうだんしたところからはじめる" | continue from a save |
+| とくぎ | Skills | Special Skills | |
+| そうび | Equipment | Equipment | |
+| どうぐ | Items | Tools | |
+| たいれつ | Formation | Group Arrangement | |
+| さくせん | Tactics | Tactics | |
+| つよさ | Status | Strength | |
+| ちゅうだん | Save & quit | Break | autosaves |
+| フード | Food | Food | |
+| ガルド | Gald | Garudo/Gald | official Tales currency is **Gald** |
+| バッジ | Badge | Badge | |
+| アクセサリ | Accessory | Accessory | |
+| コスチューム | Costume | Costume/Clothe | |
+| くすり | Medicine | Medicine | |
+| たべもの | Food | Food | item category |
+| シナリオアイテム | Key item | Scenario Item | |
+| きがえ | Change clothes | Changing Clothes | |
+| きる / ぬぐ | Wear / Take off | Wear / Take off | |
+| ぼうぎょ | Defend | Defense | |
+| にげる | Flee | Run | |
+| こうげき | Attack | Attack | |
+| ちから / たいかく / ちりょく / すばやさ | Strength / Build / Intelligence / Speed | Vigor / Physique / Intelligence / Agility | |
+
+## Verified on screen (not from the guide)
+Read off the running Japanese ROM with the headless harness (`docs/re/emulation.md`).
+
+| Where | JP | Notes |
+|---|---|---|
+| Title | `テイルズオブファンタジア` / `なりきりダンジョン` | logo; `©藤島康介 ©2000 NAMCO LTD., ALL RIGHTS RESERVED` under it |
+| Title prompt | `PUSH START` | already English in the JP ROM |
+| Start menu | `さいしょからはじめる` | one box with a single item; pressing DOWN does not add an item |
+| Prologue p1 | `・・・子供には、おおきな` / `かわのうせいが あります。` | 子供/川; two lines per page |
+| Prologue p2 | `・・・子供は、おやの` / `こうどうに まなび…` | a new sentence, not a continuation |
+| Prologue p3 | `うまれたときは だれもが てんし` / `・・・まっしろな こころです。` | born white-hearted |
+| Prologue p4+ | captured, not yet transcribed | `tools/research/page_probe.py N`; rule in `docs/re/font.md` |
+
+The prologue is a bedtime-story frame (children asleep on paper boats), so narration should read as a storyteller's
+voice: plain, gentle, short sentences.
+
+The guide's readings that conflict with the screen are corrected in the table above (D2).
 
 ## Decisions from earlier batches
-- <batch> <JP> -> <EN> (reason)
+Terms fixed while translating bank 39, so later batches stay consistent:
+
+| JP | English | Note |
+|---|---|---|
+| なりきりし | NARIKIRI | the job system; no hyphen glyph exists, so not NARIKIRI-SHI |
+| きおくじん | MEMORY STONE | item |
+| せいかくようそ | TRAIT | character stat |
+| じんせいけいけん | LIFE EXPERIENCE | |
+| たのまれごと | REQUEST | quest-board wording |
+| べんりやさん | HANDYMAN | odd-job shop |
+| ノルン | NORN | |
+| マーテル | MARTEL | |
+| アセリア | ASELIA | world name; `れき` = 暦, so "ASELIA YEAR 4408" |
+| フレイランド | FREILAND | |
+| せいき / じゃき | HOLY / EVIL | aura wording |
+| ガルド | GALD | series currency |
+| メル / ディオ / クルール | MEL / DIO / KLUE | D5 |
+
+Notes for translators, learned in the first batch:
+- `0x60`/`0x61` are the boy/girl child glyphs (男の子/女の子). They cannot be emitted in English (they are outside the
+  English set), so render them BOY / GIRL. This applies **only where those bytes actually occur** - bank 40's
+  「かわいい子@だよ」 uses neither.
+- `0x40` is 供 (as in 子供). It is mapped, so it decodes rather than showing as `@`.
+- Small katakana appear inside words and must be read from context: `0x6A` ァ (ファイアフライ), `0x6B` ィ (ウィッチ),
+  `0x6D` ェ (アーチェ / ニードルシェル), `0x6F` ャ (ギャンブラー), `0x70` ュ (コスチューム), `0x71` ョ (ダンジョン),
+  `0x72` ッ (フードサック).
+- There is no apostrophe and no hyphen in the font, so avoid possessives and rephrase hyphenated compounds.
+- `0x73` is still unidentified. Two lines (`0x9DD56`, `0x9DE1C`) are blocked on it and are deliberately not translated.
+
+## Terms fixed while translating banks 39, 40 and 3
+
+| JP | English | Note |
+|---|---|---|
+| 時空戦士 | TIME WARRIOR | |
+| うんめい | FATE | not DESTINY - it cannot fit the 14-character slot |
+| じゆう | FREEDOM | |
+| よわたり | GET BY | |
+| きめつける | JUDGE | "DONT JUDGE" |
+| マイペース | OWN PACE | |
+| わるくち | INSULT (label) / SPEAK ILL (sentence) | |
+| しんぼうづよさ | PATIENCE | |
+| ちりょく | INTELLIGENCE | **WIT** is the sanctioned short form in 4-option choice menus |
+| おかね / しきんりょく | GALD in menus, MONEY where it fits | do not "fix" either to the other |
+| こうきしん | CURIOUS | |
+| べんしょう | REPAY | "CANT BE REPAID" |
+| しらばっくれ | ACT DUMB | |
+| なおす | FIX | |
+| がくしゃ | SCHOLAR | |
+| ぼうけんか | ADVENTURER | |
+| うえきばち | FLOWERPOT | |
+| ハーフエルフ | HALF ELF | no hyphen glyph |
+| けろ | CROAK | the frog's tic; RIBBIT does not fit |
+| フードサック | FOOD SACK | |
+| よびな | CALL NAME | よびなを かえる = CHANGE NAME |
+| きがえる | DRESS UP | |
+| 「Xが、はなしかけてきました」 | X SAYS HELLO. | appears 11x in bank 40; keep identical everywhere |
+
+Job and costume names (bank 3) are in `script/translations.txt` at `0x00C2xx`/`0x00C4xx`. **Bank 9 contains a second
+copy of the same list behind a `▼` prefix and must reuse these exact strings** - that is a hard consistency
+requirement, not a preference.
+
+The twelve address titles are DAD / PAPA / BIG BRO / OLD MAN / MOM / MAMA / BIG SIS / BOSS / LORD / MY DEAR /
+GRAND ONE / GREAT LEADER.
