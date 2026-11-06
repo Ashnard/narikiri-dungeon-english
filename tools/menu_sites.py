@@ -40,7 +40,7 @@ def read_glyphs(data, offset):
     return list(data[offset:end])
 
 
-def decode(data, run_addr, glyphs):
+def decode(data, run_addr, glyphs, base):
     """Decode a run at a bank-4 window address. Returns (text, count) or None if it is not a run for this list."""
     foff = to_file(run_addr)
     if not (0 <= foff < len(data) - 1):
@@ -52,11 +52,11 @@ def decode(data, run_addr, glyphs):
     if len(tiles) != count:
         return None
     for t in tiles:
-        if not (GLYPH_BASE <= t < GLYPH_BASE + len(glyphs)):
+        if not (base <= t < base + len(glyphs)):
             return None
     chars = []
     for t in tiles:
-        code = glyphs[t - GLYPH_BASE]
+        code = glyphs[t - base]
         chars.append(cs.CMAP.get(code, f"<{t:02X}>"))
     return "".join(chars), count
 
@@ -102,6 +102,8 @@ def find_list_sites(data):
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--glyphs", required=True, help="file offset of the screen's glyph list")
+    ap.add_argument("--base", type=lambda s: int(s, 0), default=GLYPH_BASE,
+                    help="VRAM tile of glyph slot 0 (0x40 for most screens; the upload prefix differs per screen)")
     ap.add_argument("--all", action="store_true", help="also show sites whose run does not decode")
     ap.add_argument("--max-dist", type=lambda s: int(s, 0), default=0x2000,
                     help="only sites whose run is within this distance of the glyph list")
@@ -110,14 +112,14 @@ def main():
     data = ROM.read_bytes()
     glyphs = read_glyphs(data, int(args.glyphs, 0))
     glyph_off = int(args.glyphs, 0)
-    print(f"glyph list @{glyph_off:#08X}; {len(glyphs)} slots: "
+    print(f"glyph list @{glyph_off:#08X}; {len(glyphs)} slots; base tile {args.base:#04X}: "
           f"{''.join(cs.CMAP.get(c, '.') for c in glyphs)!r}")
     print()
 
     rows = []
     for source, sites in (("call", find_direct_sites(data)), ("list", find_list_sites(data))):
         for imm, src, dst in sites:
-            dec = decode(data, src, glyphs)
+            dec = decode(data, src, glyphs, args.base)
             if dec is None and not args.all:
                 continue
             if abs(to_file(src) - glyph_off) > args.max_dist:

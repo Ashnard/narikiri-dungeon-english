@@ -157,6 +157,23 @@ The cell count is fixed by the frame record, so the English must have the same g
 
 Verified on screen: the tactics page now reads `TACT` with its (already English) body intact.
 
+### Per-page glyph base tile
+
+A page's glyph list is uploaded with a `20 01 NN` prefix, and `NN` sets the **base VRAM tile** for slot 0. Most screens
+use `0x40`, but not all: the items page (`0x119D3`) starts at `0xA7`, so its どうぐ tab is tiles `AA AB AC` and its
+つかう/すてる submenu is `AD AE AB` / `AF B0 B1`. The base is derived from the tab tiles and the known slot of the page
+name (どうぐ is slots 3,4,5 in that list, and the tab is `AA AB AC`, so base = `0xA7`).
+
+So **always pass the right base** when decoding: `tools/menu_sites.py --glyphs 0x119D3 --base 0xA7`. Assuming `0x40`
+silently decodes another page's runs as this page's text.
+
+### The start menu composes small kana as separate glyphs
+
+The title screen's start menu (`さいしょからはじめる`) is one run of **ten** tiles at buffer row 1, columns 2..11:
+`50 F9 51 52 53 54 F8 55 56 57`. The `F9` and `F8` are the small ょ and the dakuten, drawn as their own glyphs, so the
+run is longer than the character count. Any translation has to be written as the same kind of tile sequence for the
+slot layout of that page's list, not as characters.
+
 ### The end-to-end attempt that garbled, and what it taught
 
 The first attempt rewrote the runs **without re-pointing the display list**, and every row after the first came out as
