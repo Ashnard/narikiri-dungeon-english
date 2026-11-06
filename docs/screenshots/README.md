@@ -9,7 +9,8 @@ This repo appears on the Minh-Nhat Ton-That Localization site
   - `01_title.png`, `02_prologue_text.png` - the **unmodified Japanese ROM** (source state, kept for reference).
   - `03_build_prologue_1.png`, `04_build_prologue_2.png`, `05_build_found_him.png`, `06_build_mine_now.png` - the
     **translated build** running in the emulator. These are the ones worth showing.
-  - `32_title_subtitle_english.png` - the translated build's title screen (`NARIKIRI DUNGEON` in the red box). The site
-    shows the first four by filename, so to put this on the project page it has to be renamed ahead of `05`-`32`, or the
-    Japanese `01_title.png` dropped - that is a page decision, not a build one.
+  - `32_title_subtitle_english.png` - the translated build's title screen (`NARIKIRI DUNGEON` in the red box) and
+    `33_start_menu_with_save.png` - the start menu as a returning player sees it, from an existing save. The site shows
+    the first four by filename, so to put either on the project page one of `01`-`04` has to be replaced or renamed -
+    that is a page decision, not a build one.
 - `docs/cover.jpg` is added automatically from IGDB. Replace it to fix a wrong match.

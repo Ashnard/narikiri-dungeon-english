@@ -12,20 +12,21 @@ helps most.
 
 ## Translation status
 
-_Phase 4 - a working build exists and every dialogue string is translated. The menus and UI are the remaining gap._
+_**Complete** - every line and every screen is English. The only Japanese left on screen is the series logo and
+`©藤島康介`, kept on purpose as the game's own branding (ruling D16)._
 
 | Part | Status |
 |---|---|
 | Character table | **Solved** - `tbl/narikiri.tbl`, self-tested against the game's own strings |
 | Story and dialogue | **Translated** - 4001 strings, 0 left; `tools/check.py` green |
-| Menus and UI screens | **Seven screens done** - title, status, skills, equipment, items, formation, tactics. Remaining: yes/no prompt, save prompt, name entry, status-detail leftovers - see `docs/handoff.md` |
-| Title screen, logos, graphics with text | Analysed (flat tile image); not translated |
-| Name entry | Not translated yet (kana keyboard) |
+| Menus and UI screens | **All of them, English** - title start menu, status, skills, equipment, items, formation, tactics, save-file/load screen, in-game save, the in-game confirm box (`Y`/`N`) and the suspend message |
+| Title screen | **Subtitle box translated** (`NARIKIRI DUNGEON`), redrawn in the game's own tile format; the series logo and `©藤島康介` are kept as branding (D16) |
+| Name entry | **Latin keyboard** - `A-Z 0-9 space , . ! ? - : / ( )`, with `MODE` and `DONE` |
 | Songs, voiced lines, credits roll | Credits are already English ASCII in the JP ROM |
 
 **Note for translators:** the game's font is uppercase only - there are no lowercase glyphs.
 
-Play the current build as `build/topnd_en_beta2.gbc` (SHA-1 `962B68F5C6B6FDE8F98F9089E9DF95893F142D69`).
+Play the current build as `build/topnd_en_beta3.gbc` (SHA-1 `ADB256A6C0D5816777B501A4350D7BBE25E5061C`).
 Open work and how to continue: **`docs/handoff.md`**; detailed log: `docs/status.md`.
 
 ## What's here
@@ -52,8 +53,8 @@ cd <repo>
 # copy your dump to: rom/Tales of Phantasia - Narikiri Dungeon (Japan).gbc
 #   (2097152 bytes, SHA-1 ef322f4160ceebd8da67758ebd73225190af6d23; the build refuses any other dump, see rom.sha1)
 python -X utf8 tools/check_rom.py                     # verifies the dump
-python -X utf8 tools/build.py                         # -> build/<game>_en.gbc  (arrives in phase 3)
-python -X utf8 tools/check.py                         # tests + text lint        (arrives in phase 3)
+python -X utf8 tools/build.py                         # -> build/topnd_en.gbc
+python -X utf8 tools/check.py                         # 10 guards: text, slots, boot, menus, title art
 ```
 
 ## Reference material
