@@ -570,3 +570,16 @@ is `B`, `down` x5, `A`, `A`, and `right` x2 reaches KLUE's page where `ほしい
 
 When the watch fires, that routine is the thing to re-point at letter tiles - and re-pointing it also frees the shared
 list's `は い え` slots, which is what `YES` / `NO` has been waiting on.
+
+**Validated in round 3**, on the title menu's first cell (`0xD263`), so the next session does not have to re-derive it:
+
+```
+printf 'frames 400\nwatch D263 3000000\nquit\n' | /root/gbdbg .../build/topnd_en.gbc
+  WATCH start addr=D263 value=00
+  HIT pc=0653 bank=00 00>AA  [00]0x0653: 22   ld [hl+],a   (after 26654 steps)
+```
+
+Two things that recipe shows. First, a hit names the storing instruction and its PC, which is what PyBoy could never do.
+Second, the FIRST write to a screen-buffer cell is usually the engine **clearing the buffer with `0xAA`** (bank 0,
+`0x653`, `ld [hl+],a`), not the text - so arm the watch, take that hit, then arm it again (or arm it only after the
+buffer has been cleared) and the second hit is the real draw.
