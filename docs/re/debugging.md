@@ -23,7 +23,53 @@ blocks the emulator thread, which would stall the very stepping we want; connect
 Verified working commands: `ping`, `step N`, `frame N`, `read ADDR LEN`, `key NAME`, `shot PATH`.
 `emu:step()` really is one instruction - this is the primitive the project did not have before.
 
-## The blocker found immediately
+## The debugger console is the real GB debugger
+
+`Tools > Open debugger console…` opens `QGBA::DebuggerConsole`: a `QLineEdit` REPL plus a `QGBA::LogWidget`, and unlike
+the scripting API it is wired up for the Game Boy core. Typing nothing and pressing Enter (or `info`) prints real state:
+
+```
+A: DF  F: 10  (AF: 0010)      B: 00  C: 68  (BC: 0068)
+PC: 5FB8  SP: C0F7            ROM: 0A  RAM: 00  WRAM: 01  VRAM: 00
+LCDC: EF  STAT: 81  LY: 90    0A:5FB8:  00  nop
+```
+
+Commands that work on GB: `info`/`i`, `dis`/`disasm`, `x/1 x/2 x/4`, `r/1 r/2 r/4`, `w/1 w/2 w/4 w/r`, `break`/`b`,
+`watch`, `watch/r`, `watch/w`, `watch/c`, `listw`/`lw`, `listb`/`lb`, `delete`/`d`, `continue`/`c`, `next`/`n`,
+`trace`, `frame`, `save`, `load`, `status`, `source`/`.`, `set`, `symbol`, `load-symbols`.
+
+Not supported on GB: **`backtrace`/`bt`** ("Stack tracing is not supported by this platform"), and `frame` takes **no
+argument** (`frame 120` is "Wrong number of arguments"; it advances exactly one frame). `readRegister` in the *scripting*
+API is also broken for GB (see above) - use the console for registers, the scripting API for memory and stepping.
+
+### Syntax learned the hard way
+
+- Addresses must be **hex-prefixed**: `watch/w 0x99C2` works, `watch/w 99C2` is a parse error, and `watch/w 99C2 1`
+  (width) is too. `lw` then lists `1: 0x99C2`.
+- `watch 0xADDR` alone is also a parse error; the type suffix is required.
+
+### What a watchpoint actually gives you
+
+A write watchpoint on the first dialogue cell (`0x99C2`) does fire while text draws:
+
+```
+Hit watchpoint 1 at 0x000099C2: (new value = 0x00000061, old value = 0x0000000F)
+```
+
+but the register dump that follows is **not** the writing instruction - it read `PC: 4859`, which disassembles as a
+VBlank wait loop (`ld hl,$FFAB` / `bit $01,[hl]` / `jr z`). The hit also **pauses the emulator**, so subsequent Lua
+`runFrame` calls silently do nothing and PC stays frozen at that value. Two consequences:
+
+1. Do not drive frames from Lua after a watchpoint hit; the session is paused until `c`/`frame`/`n`.
+2. The watchpoint hit message itself carries no PC, so the writer has to be identified another way.
+
+### Next: batch debugger scripts via `source`
+
+The console supports `source FILE`, which runs a text file of debugger commands. That removes the per-command UI
+Automation round trip (about 1 s each) and makes the debugger scriptable in a repeatable way: write a `.dbg` file of
+`watch/w` / `break` / `c` / `dis` / `lw` commands, `source` it once, then read the log widget. This is the mechanism to
+build the search on next round - arm one watchpoint, `c`, and have the script stop on the first hit before anything
+pauses it behind our back.
 
 `emu:readRegister()` is **not wired up for the GB core**. Asking for `pc`, `a`, `sp`, `bc` and the rest returns values
 around 199,000,000 that differ per register - they are pointers to internal structs, not 8/16-bit values. Confirmed from
