@@ -89,6 +89,55 @@ computed **earlier**, by whatever builds the display list - that is where a colu
 hits are in unrelated banks. Next: trace the record builder by watching the 3-byte record as it is produced (the stream
 pointer at `0xC748` is known, so watch the bytes just past it), or break on `0x4D1F` and inspect `HL`/`DE` on entry.
 
+## The text renderer, mapped (round 29)
+
+The complete per-character path is now known. All addresses are CPU addresses; bank 5 is the display-list builder, bank 0
+the engine core.
+
+```
+bank5:4086   per-character loop (the one found from the wrap code in round 14)
+bank5:40A2   wrap check: CP 0xA1 / CP 0xA4, LD C,0x11 or 0x10, compare with (0xC705)
+bank5:40C1   build one command:
+               3E 03        ld a,3                  ; command id
+               FA 00 C7     ld a,[0xC700]           ; TILE SLOT
+               C6 80 / CB 37 / E6 F0 ...           ; source address from the slot
+bank5:4372   compute destination: reads (0xC705) column and (0xC704) row
+bank5:40EB   write dest lo/hi into the command
+bank5:40EF   FA 00 C7     ld a,[0xC700]           ; tile index
+bank5:40F2   22           ld [hl+],a              ; -> display list
+bank5:40FF   21 05 C7 / 34  inc [0xC705]           ; column++
+bank5:4103   C3 86 40     jp 0x4086               ; next character
+
+bank0:158F   advance the slot for one placed character:
+               21 05 C7     ld hl,0xC705
+               34           inc [hl]                ; column++
+               21 19 C7 / 34 inc [0xC719]
+               21 EA C6     ld hl,0xC6EA            ; DE = queue pointer
+               2A 56 5F     ...
+               FE EA        cp 0xEA                 ; overflow guard
+               30 0C        jr nc, skip
+               FA 00 C7     ld a,[0xC700]           ; tile slot
+               12           ld [de],a               ; queue the slot
+               3C           inc a                   ; <=== THE SLOT ADVANCE, one per character
+               EA 00 C7     ld [0xC700],a
+```
+
+`bank0:158F` is called from `0x1276 call 0x158F`; the page start `bank5:4065` sets
+`0xC700 = (0xC747)`, `0xC705 = 0`, `0xC704 = 0`.
+
+### What this means for the patch
+
+- **One instruction decides the glyph advance: `bank0:15A5  INC A`** (in ROM: `0x15A5`). It increments the tile slot once
+  per placed character, which is precisely why every glyph occupies its own tile and why the map holds sequential
+  indices. For a **4px advance (two glyphs per tile)** this is the instruction that must become conditional - increment
+  only on every second character, e.g. gated on the parity of the column counter at `0xC705`.
+- The column counter `0xC705` (incremented at `0x1592` and again at `bank5:4102`) is the wrap input, so the wrap limit
+  and the slot advance are separate knobs - good, they can be changed independently.
+- **But the slot advance alone is not enough.** Each character's glyph bitmap is written as a full 8x8 tile; for two
+  glyphs to share a tile, the glyph-drawing step must place the second glyph in the right half. That routine is the
+  remaining unknown, and it is where a 5px (sub-tile) advance would also have to live. So the order of work is: find the
+  glyph-bitmap writer, then decide 4px (half-tile, cheap) versus 5px (pixel shift).
+
 ## Harness state at round 27
 
 Working and verified: ROM loads and boots, `frames`/`step`/`press` (input proven by differing screenshots), `regs`,
