@@ -18,14 +18,15 @@ _Phase 4 - a working build exists and every dialogue string is translated. The m
 |---|---|
 | Character table | **Solved** - `tbl/narikiri.tbl`, self-tested against the game's own strings |
 | Story and dialogue | **Translated** - 4001 strings, 0 left; `tools/check.py` green |
-| Menus, items, skills, system messages | Vocabulary translated (`glossary.md`); the menu screens themselves are a separate text system, located but not finished - see `docs/re/menu.md` |
+| Menus and UI screens | **Seven screens done** - title, status, skills, equipment, items, formation, tactics. Remaining: yes/no prompt, save prompt, name entry, status-detail leftovers - see `docs/handoff.md` |
 | Title screen, logos, graphics with text | Analysed (flat tile image); not translated |
-| Name entry | Not analysed yet |
+| Name entry | Not translated yet (kana keyboard) |
 | Songs, voiced lines, credits roll | Credits are already English ASCII in the JP ROM |
 
 **Note for translators:** the game's font is uppercase only - there are no lowercase glyphs.
 
-Play the current build as `build/topnd_en_beta1.gbc`. Open work: `docs/status.md`.
+Play the current build as `build/topnd_en_beta2.gbc` (SHA-1 `962B68F5C6B6FDE8F98F9089E9DF95893F142D69`).
+Open work and how to continue: **`docs/handoff.md`**; detailed log: `docs/status.md`.
 
 ## What's here
 
