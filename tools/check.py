@@ -8,7 +8,9 @@ Tests, cheapest first:
   5. every string in script/translations.txt exists, still matches the ROM, and fits its slot
   6. a translation aimed at a 24-bit pointer record is refused (the D9 guard)
   7. a built ROM differs from the dump ONLY inside translated slots and the two checksum bytes
-  8. the built ROM boots in the emulator and puts text on screen
+  8. the menu screens, the battle vocabulary, the map screen's place names, the name-entry key codes and the title art
+     are all in the build (each one is invisible to the guards above)
+  9. the built ROM boots in the emulator and puts text on screen
 
     python -X utf8 tools/check.py
     python -X utf8 tools/check.py --fast     # skip the emulator boot
@@ -191,6 +193,8 @@ def t_menu_applied():
         expected[offset:offset + len(old)] = new
     import name_patch
     name_patch.apply(expected, data)
+    import map_names
+    map_names.apply(expected, data)
     import title_art
     title_art.apply(expected, data)
     ins.fix_checksum(expected)
@@ -241,6 +245,19 @@ def t_name_keys():
     return f"{len(rows) * 2} key rows store ASCII"
 
 
+def t_map_names():
+    """The map screen's place names must be English, followed the way the game addresses them.
+
+    The banner is not a glyph list and not a dialogue string: the map's own record holds a three-byte pointer to a code
+    string in bank 1 (tools/map_names.py carries the structure). Six of the names had to be relocated into bank 1's free
+    tail, so a build made without this step - or one with a half-rewritten pointer - silently shows Japanese on the world
+    map, and nothing else in the chain would notice.
+    """
+    import map_names
+    built = (ROOT / "build" / "topnd_en.gbc").read_bytes()
+    return map_names.verify(built)
+
+
 def main():
     fast = "--fast" in sys.argv
     print("== checks")
@@ -253,6 +270,7 @@ def main():
     check("build touches only translated bytes", t_only_translated_bytes)
     check("menu screens are in the build", t_menu_applied)
     check("battle vocabulary is English", t_battle_names)
+    check("map screen place names are English", t_map_names)
     check("name-entry keys store ASCII", t_name_keys)
     check("title subtitle box is English", t_title_art)
     if not fast:

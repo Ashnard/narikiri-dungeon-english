@@ -69,6 +69,8 @@ def main():
     run("menu_patch.py")
     print("== translating the battle vocabulary")
     run("name_patch.py")
+    print("== translating the map screen's place names")
+    run("map_names.py", "--apply")
     print("== redrawing the title's subtitle box")
     run("title_art.py", "--apply")
     out = ROOT / "build" / "topnd_en.gbc"

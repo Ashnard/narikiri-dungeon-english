@@ -576,7 +576,12 @@ STATS_DETAIL = {
         0xAF, 0xB9, 0xF1, 0xB0, 0x7B, 0xD3, 0xD4, 0xD8, 0xC9, 0x0E, 0xC1, 0xAC, 0xD2, 0xDB, 0x0D,
         0xDC, 0xD9, 0xC0, 0xAD, 0xC4, 0x11, 0xBE, 0x3F, 0xD0, 0xB8, 0xB1, 0xC6, 0xBC, 0xD7, 0xCF,
         0x9D, 0xFE, 0x9C, 0x4C, 0x56, 0x45, 0x58, 0x43, 0x92, 0x80, 0x83, 0xB6, 0x1B, 0xBA, 0x0A,
-        0x1F, 0x08, 0x7D, 0x84, 0x70, 0x94, 0xFB, 0x72, 0xED, 0x74, 0x81, 0x7E, 0x9B,
+        # slots 62..66 were ム バ ッ ジ ア - exactly the kana that spell コスチューム / バッジ / アクセサリ−, i.e. the three
+        # headings this page translates, so nothing else references them once those runs are re-pointed. They now carry
+        # K D G U B -> tiles 0xC7..0xCB, which the stat abbreviations need (ATK DEF LUCK AGI BDG) and which the appended
+        # slots 0xCF..0xDE do not hold. Measured on every page of this screen family: 0xC7..0xCB is used by nothing else,
+        # while 0xE0..0xEB is printed per character (name, outfit value) and 0x50..0x7F is the value printer's window.
+        0x1F, 0x08, 0x7D, 0x84, 0x70, 0x4B, 0x44, 0x47, 0x55, 0x42, 0x81, 0x7E, 0x9B,
         # The list is 73 BYTES = 3 prefix + 70 glyphs, so slot 0 is つ (tile 0x89) and the first appended letter is
         # slot 70 -> tile 0xCF. (Measured: S landed at 0xCF, T at 0xD0.) Adding 73 instead was the round-30 garble.
         # slots 70..84: S T A N E X O V I C L F P space R -> tiles 0xCF..0xDD
@@ -593,6 +598,23 @@ STATS_DETAIL = {
         # Row 14's other requirement label: `ke-i-ta-i-re-be-ru` = けいたいレベル, drawn at row 14 col 11 when the form
         # needs a LEVEL instead of experience (bank 12 CPU 0x5698 checks the form record's first byte against 3).
         (0x11C66, b"\x07\x96\xf9\xa6\xf9\xb3\xb4\xb5", "DA D5 DD DE DC D9 D6", "ke-i-ta-i level -> FORM LV"),
+        # The seven stat labels and the three costume/badge/accessory headings: ten contiguous count-prefixed runs ending
+        # exactly at this page's glyph list (0x11C92+..+0x11CC6). Every English form below has the SAME tile count as the
+        # Japanese it replaces, so the run table never shifts and no display-list or code immediate has to be re-pointed -
+        # the whole fix is data. Tiles are slots of this page's own relocated list (see raw_glyphs); 0xDC is its space.
+        #   chi-ka-ra        STR      ta-i-ka-ku    VIT      chi-ri-yo-ku  INT      su-ba-ya-sa   AGI
+        #   ko-u-u-n         LUCK     ko-u-ge-ki    ATK      bo-u-gi-yo    DEF
+        #   ko-su-chi-yu-mu  OUTFIT   ba-tsu-ji     BDG      a-ku-se-sa-ri-  ACCESS
+        (0x11C92, b"\x03\x9f\xbe\xb1", "CF D0 DD", "stat: chikara -> STR"),
+        (0x11C96, b"\x04\xa6\xf9\xbe\xad", "D6 D7 D0 DC", "stat: taikaku -> VIT"),
+        (0x11C9B, b"\x04\x9f\x9c\x90\xad", "D7 D2 D0 DC", "stat: chiryoku -> INT"),
+        (0x11CA0, b"\x04\x8c\xbf\x9b\x8b", "D1 C9 D7 DC", "stat: subayasa -> AGI"),
+        (0x11CA5, b"\x04\xc0\x91\x91\x93", "D9 CA D8 C7", "stat: kouun -> LUCK"),
+        (0x11CAA, b"\x04\xc0\x91\xc1\x92", "D1 D0 C7 DC", "stat: kougeki -> ATK"),
+        (0x11CAF, b"\x04\xc2\x91\xc3\x90", "C8 D3 DA DC", "stat: bougyo -> DEF"),
+        (0x11CB4, b"\x06\xc4\xbc\xc5\xc6\x98\xc7", "D5 CA D0 DA D7 D0", "heading: costume -> OUTFIT"),
+        (0x11CBB, b"\x03\xc8\xc9\xca", "CB C8 C9", "heading: badge -> BDG"),
+        (0x11CBF, b"\x06\xcb\x99\xcc\xcd\xce\x98", "D1 D8 D8 D3 CF CF", "heading: accessory -> ACCESS"),
     ],
     # The つよさ tab is NOT drawn from a row in this region: writing at 0x11AA7 and then 0x11AAD left the tab unchanged,
     # and those addresses are inside other structures, so both attempts are removed rather than left as blind writes.

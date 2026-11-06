@@ -363,6 +363,39 @@ Two quirks that are **original behaviour, not regressions**: short form names le
 rest of the 8-cell field (`UKYKLUE` on KLUE's page - the Japan dump shows `ウキュKLUE`), and the field's stale cells come
 from the character-name row because both print into tiles `0x50+`.
 
+### The map screen's place names (a pointer table, not a glyph list)
+
+The **world map** and the **location banner** that appears when entering an area both print a place name; the banner is
+the same widget, so the two cannot be measured separately. Its text is an ordinary 0x00-terminated **code string**, and it
+is printed the way dialogue is printed - one glyph per BG tile, uploaded from the font - so **any code works, ASCII
+included**. That is why the house's banner reads `NARI HSE` on this build: that name is an ordinary dialogue string
+(`なりきりハウス` at file `0x0E653`), already translated long before this screen was looked at.
+
+The names of the world's locations live in **bank 1**:
+
+| | |
+|---|---|
+| `0x4DE7`..`0x4EC8` | 33 consecutive 0x00-terminated name strings: まじょっこの塔, かぜのたに, ほのおのどうくつ, ... , オリーブ村, ... , はこのなか, then バッジ / アクセサリー / をみる |
+| map records | each map's record carries the name as **`17 x y 22 04 <lo hi 01>`** (or `24 08` instead of `22 04`); 61 sites in the table at `0x6D80`..`0x7420` |
+| `0x32613` | a **30-entry 3-byte pointer array**, one entry per name in table order |
+
+`tools/map_names.py` owns the translation. Two rules, chosen for what cannot corrupt data:
+
+* a name whose English fits the Japanese byte length is written **in place** and zero-padded, so **no pointer moves**;
+* a name that needs more room is moved into bank 1's **zero tail at `0x79A0`** (1632 bytes; the bank's last used byte is
+  `0x799F`), and each site that addressed it is rewritten only after the old three pointer bytes are checked byte for
+  byte. The record shape and the array bounds are what identify a real site, so a coincidental byte match is not patched.
+
+Three facts cost time and are worth keeping:
+
+* **The banner is 8 characters wide in practice.** The field is about fourteen cells, but the original names are 2..8
+  glyphs and the player's state shows an 8-cell field, so English is capped at 8. Because English needs the suffix
+  (`FIRE CAVE` is 9), the names are the distinctive word only: `FIRE`, `WATER`, `SPIRIT`, `WITCH`, `OLIVE`, `EUCLID`.
+* **`バッジ` / `アクセサリー` / `をみる` at `0x4EB8`-`0x4EC3` are not map names.** No map record and no array entry addresses
+  them, so they belong to a feature nobody has located; they are deliberately left Japanese rather than guessed at.
+* **The names are not in the dialogue corpus.** They are byte-identical between the Japan dump and the build, which is
+  how they were found: the player's Japanese `オリ-ブ村` had to come from a copy our translation had never touched.
+
 ## Still unknown
 
 - Which other screens use which tables. The pause menu has at least: the status tab (above), a skills tab, an
