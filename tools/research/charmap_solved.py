@@ -215,14 +215,19 @@ TEXT_REGIONS = {
     # Bank 3 opens with code (0xC089-0xC175 is Z80) and a symbol/noise block; the job and costume name tables start
     # at 0xC218. Before this bound the batch opened with "<03DC>↑ド↑ざ↓✕↓:↓S↓…", which is artwork, not text.
     3: ((0x00C218, 0x00FFFF),),
-    5: ((0x014580, 0x014A60),),
+    # Player screenshots showed the status-screen character/pet descriptions still in Japanese. They are real strings in
+    # bank 5 from 0x14B0D to 0x14DC5 (e.g. 0x14D53 "ぼくらの、たのもしいなかま。いらうことを すなおにきくぞ!"), just past the
+    # old 0x14A60 bound. Found with tools/research/bounds_gap2.py, which strips control tokens before judging a run.
+    5: ((0x014580, 0x014A60), (0x014B0D, 0x014DC5)),
     # Bank 9's item text ends at 0x26EF0; from 0x26EF9 the ROM is Z80 code (C9 21 56 63 CD F7 04), which the decoder
     # rendered as kana. A translator agent refused three rows there and spotted a fourth (0x26F9C) outside its batch.
     9: ((0x025400, 0x026EF0),),
     # Bank 29's text ends at 0x76AFC. 0x76AFD starts a 4-byte-record string pointer table (02 02 10 04, 02 01 2A 04,
     # with ascending addresses) and 0x76B49 is SM83 code, which the decoder renders as kana noise. A translator agent
     # refused 99 rows there and identified both structures.
-    29: ((0x074000, 0x076AFC),),
+    # Bank 29 also has a small block past its old bound: dungeon room names and prompts at 0x77437-0x77580
+    # (e.g. 0x077443 "<03D9>だいちのどうくつ、じゅんびしつ", 0x07747D the save prompt).
+    29: ((0x074000, 0x076AFC), (0x077420, 0x0775A0)),
     # Bank 33 has TWO text areas. Dialogue ends at 0x86B13; from 0x86B14 it is code and data (`21 02 02 D4 03…`), and a
     # second block of menu, trial and recipe text runs at 0x87D07-0x87FFF. One range per bank either exposed 89 rows of
     # code (a translator agent refused them) or hid the second block entirely.
