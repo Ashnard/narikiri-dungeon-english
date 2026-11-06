@@ -12,8 +12,9 @@ helps most.
 
 ## Translation status
 
-_**Complete** - every line and every screen is English. The only Japanese left on screen is the series logo and
-`©藤島康介`, kept on purpose as the game's own branding (ruling D16)._
+_**Almost complete** - every line, every menu screen and the title screen are English. **Still Japanese: the battle
+vocabulary** (enemy, attack, magic and move names), which lives in a set of pointer tables the text extractor never
+covered. See `docs/handoff-battle-names.md`._
 
 | Part | Status |
 |---|---|
@@ -22,12 +23,14 @@ _**Complete** - every line and every screen is English. The only Japanese left o
 | Menus and UI screens | **All of them, English** - title start menu, status, skills, equipment, items, formation, tactics, save-file/load screen, in-game save, the in-game confirm box (`Y`/`N`) and the suspend message |
 | Title screen | **Subtitle box translated** (`NARIKIRI DUNGEON`), redrawn in the game's own tile format; the series logo and `©藤島康介` are kept as branding (D16) |
 | Name entry | **Latin keyboard** - `A-Z 0-9 space , . ! ? - : / ( )`, with `MODE` and `DONE` |
+| Battle vocabulary | **Japanese** - 548 enemy / attack / magic / move names in bank 71's pointer tables (`docs/handoff-battle-names.md`) |
 | Songs, voiced lines, credits roll | Credits are already English ASCII in the JP ROM |
 
 **Note for translators:** the game's font is uppercase only - there are no lowercase glyphs.
 
-Play the current build as `build/topnd_en_beta3.gbc` (SHA-1 `ADB256A6C0D5816777B501A4350D7BBE25E5061C`).
-Open work and how to continue: **`docs/handoff.md`**; detailed log: `docs/status.md`.
+Play the current build as `build/topnd_en_beta3.gbc` (SHA-1 `ADB256A6C0D5816777B501A4350D7BBE25E5061C`), or apply
+`dist/topnd_en_beta3.ips` to your own dump. Open work and how to continue: **`docs/handoff.md`**; the battle-name job is
+**`docs/handoff-battle-names.md`**; detailed log: `docs/status.md`.
 
 ## What's here
 
@@ -55,6 +58,7 @@ cd <repo>
 python -X utf8 tools/check_rom.py                     # verifies the dump
 python -X utf8 tools/build.py                         # -> build/topnd_en.gbc
 python -X utf8 tools/check.py                         # 10 guards: text, slots, boot, menus, title art
+python -X utf8 tools/make_ips.py                      # -> dist/topnd_en_beta3.ips, verified by applying it back
 ```
 
 ## Reference material
