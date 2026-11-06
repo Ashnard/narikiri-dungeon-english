@@ -272,3 +272,32 @@ EQUIP_PAGE = {
     "frame": {0: "0E 8D 8E 8F 0E 00 00 00 00 00 0E 00 8D 8E 8F 00 B6 B7 B7 0E"},
 }
 SCREENS.append(EQUIP_PAGE)
+
+# Status detail screen (B, down x5, A, A). List at 0x11CC6 (prefix `20 01 69`, 73 glyphs, base tile 0x89 - the つ of
+# its つよさ tab is tile 0x89). Everything else on the screen is already English (DIO, LV, HP, TP, EXP); the Japanese is
+# three labels. Relocated so 14 letter slots can be appended past the 73 kana (slots 73..86 -> tiles 0xD2..0xDF, chosen to
+# stop short of the portrait tiles 0xE0..0xE3).
+STATS_DETAIL = {
+    "name": "status detail labels",
+    "relocate": (0x13D00, 0x314AE),
+    "base": 0x89,
+    "raw_glyphs": bytes([
+        0x20, 0x01, 0x69, 0xC2, 0xD6, 0xBB, 0xBD, 0xC5, 0xB5, 0xCB, 0xAE, 0xB3, 0xB7, 0xDD, 0xC8,
+        0xAF, 0xB9, 0xF1, 0xB0, 0x7B, 0xD3, 0xD4, 0xD8, 0xC9, 0x0E, 0xC1, 0xAC, 0xD2, 0xDB, 0x0D,
+        0xDC, 0xD9, 0xC0, 0xAD, 0xC4, 0x11, 0xBE, 0x3F, 0xD0, 0xB8, 0xB1, 0xC6, 0xBC, 0xD7, 0xCF,
+        0x9D, 0xFE, 0x9C, 0x4C, 0x56, 0x45, 0x58, 0x43, 0x92, 0x80, 0x83, 0xB6, 0x1B, 0xBA, 0x0A,
+        0x1F, 0x08, 0x7D, 0x84, 0x70, 0x94, 0xFB, 0x72, 0xED, 0x74, 0x81, 0x7E, 0x9B,
+        # slots 73..86: S T A N E X O V I C L F P space -> tiles 0xD2..0xDF
+        0x53, 0x54, 0x41, 0x4E, 0x45, 0x58, 0x4F, 0x56, 0x49, 0x43, 0x4C, 0x46, 0x50, 0x20,
+    ]),
+    "raw": [
+        (0x11C7B, b"\x05\xae\xa8\xf9\xad\x89", "D5 D6 D7 D3 DF", "a-to-ik-tsu -> NEXT"),
+        (0x11C34, b"\x06\xac\xa3\xa7\xad\x9a\x9d", "D5 D8 D9 DA DB D6", "mi-ju-ku-mo-no -> NOVICE"),
+        (0x11C84, b"\x08\xa3\x93\xaa\xf9\x96\xf9\x96\x93", "DC DA DD D6 DF D6 D7 DE", "ji-n-se-i-ke-i-ke-n -> LIFE EXP"),
+    ],
+}
+# DISABLED (round 30): the three labels were re-pointed at appended slots 73..86, but the screen rendered OIVE / OCLEPV /
+# FAVTVIR - the appended glyphs are NOT landing at tile base+73 on this page, so its uploader does something different
+# from the items/skills pages (which both worked this way). Reverted; the appended-order mapping needs measuring on THIS
+# screen before another attempt. Known-good tiles are in the comment above.
+# SCREENS.append(STATS_DETAIL)
