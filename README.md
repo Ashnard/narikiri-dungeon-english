@@ -12,20 +12,20 @@ helps most.
 
 ## Translation status
 
-_Phase 3 - the character table is solved and dialogue is readable; nothing is translated yet._
+_Phase 4 - a working build exists and every dialogue string is translated. The menus and UI are the remaining gap._
 
 | Part | Status |
 |---|---|
-| Character table | **Solved** - `tbl/narikiri.tbl`, 158 codes, self-tested against the game's own strings |
-| Story and dialogue | Decodable; extraction not wired up yet |
-| Menus, items, skills, system messages | Vocabulary mapped and now decodable (`glossary.md`) |
+| Character table | **Solved** - `tbl/narikiri.tbl`, self-tested against the game's own strings |
+| Story and dialogue | **Translated** - 4001 strings, 0 left; `tools/check.py` green |
+| Menus, items, skills, system messages | Vocabulary translated (`glossary.md`); the menu screens themselves are a separate text system, located but not finished - see `docs/re/menu.md` |
 | Title screen, logos, graphics with text | Analysed (flat tile image); not translated |
 | Name entry | Not analysed yet |
 | Songs, voiced lines, credits roll | Credits are already English ASCII in the JP ROM |
 
 **Note for translators:** the game's font is uppercase only - there are no lowercase glyphs.
 
-Known issues: none yet (no build). Open work: `docs/status.md`.
+Play the current build as `build/topnd_en_beta1.gbc`. Open work: `docs/status.md`.
 
 ## What's here
 
