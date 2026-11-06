@@ -117,7 +117,7 @@ characters spell out the screen's text - which identifies the screen without gue
 | `0x11A93` | formation - たれつ リーダ |
 | `0x12356` | battle panel - アイテム LV EX ガルド ぞくせい こうげき ... |
 | `0x12D87` | generic UI - `+-○✕↑↓→←` はい いいえ H P T |
-| `0x1155A` | title / start menu - はじめから つづきから ちゅうだん |
+| `0x1155A` | title / start menu - はじめから つづきから ちゅうだん (the title's *baked art* - the logo and the red subtitle box - is not a glyph list at all: see [graphics.md](graphics.md)) |
 | `0x11DC9` | save prompt - データをセーブしますか? |
 | `0x1210F` | shop - かう うる へらす ふやす |
 | `0x12B95`, `0x12440`, `0x12CB7`, `0x12D72`, `0x1215B`, `0x11E27`, `0x11F88` | other panels (sound test, Druaga floors, name entry kana table, ...) |

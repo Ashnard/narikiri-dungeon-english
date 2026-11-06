@@ -67,6 +67,8 @@ def main():
     run("insert.py")
     print("== applying menu screens")
     run("menu_patch.py")
+    print("== redrawing the title's subtitle box")
+    run("title_art.py", "--apply")
     out = ROOT / "build" / "topnd_en.gbc"
     if not out.is_file():
         raise SystemExit("build produced no output")

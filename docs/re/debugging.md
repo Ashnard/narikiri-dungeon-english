@@ -585,6 +585,19 @@ i.e. the game has jumped into data - a binjgb behaviour difference, not a harnes
 CGB mode: `IS_CGB = !force_dmg && (cgb_flag == CGB_FLAG_SUPPORTED || ...)`). So the watchpoint idea is sound but needs a
 debugger that can run this ROM; **BGB on Windows** is the practical option, or find the jump-into-data cause.
 
+> **This correction is itself wrong - the ROM does boot, and the cause was in the harness (fixed this session).**
+> `emulator_run_until` is capped by `max_audio_ticks`: once the audio buffer fills, it returns after ~60 frames whatever
+> the target and executes **nothing**. `settle()` and the `frames` command called it directly, so every run past the first
+> 60 frames was a silent no-op - which is exactly the observation above: PC frozen at `0x654` (the boot code's save-RAM
+> clear), tile maps still zero, a screen that never changes. The "jump into data" reading came from disassembling at a
+> PC that was simply not being advanced, and the code at `0x64F` is a perfectly good `memset(HL, A, BC)` that was
+> progressing. Dropping the buffer position before each `run_until` (a new `run_frames`, 3 lines) makes `frames 400`
+> really run 400 frames; the ROM then boots, reaches the title at ~frame 760 and the prologue normally. Verified by
+> `ticks` before and after (97396 for 60 frames, 54893164 for 800).
+>
+> Consequence: **`gbdbg` is the working watchpoint debugger this project needed**, including VRAM. See "Tile-data
+> watchpoint" below.
+
 Round 3 also added a PyBoy-side substitute (`work/store_watch.py`): register an execution hook on every store-instruction
 site (`0x22 0x32 0x77 0x12`) across all 128 banks and filter by the target address in `HL`/`DE`. It registers ~21k hooks
 and does fire, but it found no write to the confirm prompt's map cell (`0x9971`) nor to the WRAM template at `0xC6CA`
@@ -613,31 +626,44 @@ screen (input works there) or fixing `gbdbg`'s jump-into-data boot.
 
 ## Round 6: the three "watchpoint" routes in this repo are all dead ends - measured, with numbers
 
+**Superseded this session.** The first row of the table below was a harness bug, not a core behaviour difference: the
+`frames`/`settle` path never advanced past ~60 frames because `emulator_run_until` is capped by the audio buffer (see the
+correction above). With that fixed, `gbdbg` boots this ROM, reaches the title at ~frame 760, and its watchpoints work -
+the title's subtitle box was found and patchable with them, and so were the loader and the prepass behind it. The table
+is kept because the mgbarun and PyBoy-hook rows are still true.
+
 Everything below was measured on `build/topnd_en.gbc`, so the next session does not have to re-derive it. The short
 version: **there is currently no working way to find the instruction that writes a given cell on this ROM.** That is the
 single blocker behind the in-game `はい`/`いいえ` widget, the status-detail row-14 labels and the name entry.
 
 | route | verdict | evidence |
 |---|---|---|
-| `gbdbg` (binjgb) watchpoints | **ROM does not boot** | blank screen, tile maps zero, PC parked in a byte run that does not decode (`0b 0c 0d fc`) - the game jumped into data. binjgb does pick CGB (`IS_CGB = !force_dmg && cgb_flag == CGB_FLAG_SUPPORTED`), so it is a core behaviour difference |
+| `gbdbg` (binjgb) watchpoints | **works once `run_frames` is used** (was: "ROM does not boot") | the blank screen and the frozen PC were the audio-capped `settle`; fixed this session. `watchtd` found the box's tile writer in one run |
 | `mgbarun` (libmgba) | **renders, cannot drive** | loads a raw `0x11800` state and writes correct PNGs, but `first:last:KEY` presses change nothing over 460 frames; a cold boot renders with a broken palette (green/black logo) because the state carries the CGB palettes and a fresh boot does not |
 | PyBoy bulk execution hooks (`work/store_watch.py`) | **silently useless above ~100 hooks** | 1 hook on `0x40C1` fires 15 times on one press; 100 hooks on bank 5 store sites fire 4 times in 400 frames; **1370 hooks fire 0 times**, and 21344 fire 0 times. So "the watch found no write" from rounds 3-5 was a broken harness, not evidence about the game |
 
+### Tile-data watchpoint (added this session)
+
+`tools/gbdbg` gained four commands, and they are what made the title art findable:
+
+| command | what it does |
+|---|---|
+| `watchtd ADDR MAXFRAMES [VALUE]` | two-pass watch on a VRAM tile-data byte: find the frame it changes in, rewind, then step instructions and report the PC, bank, registers and callers of the write. `VALUE` (hex) waits for that specific value, which is how the *art* write was separated from the earlier 0xFF fill |
+| `atde PC MAXSTEPS REPS LO HI` | stop at `PC` only when `DE` is in range - needed because every graphics record runs the same stager |
+| `athl PC MAXSTEPS REPS LO HI` | same for `HL`, which identifies a record by its stream pointer |
+| `td ADDR` | print one VRAM byte |
+
+VRAM bytes are read straight out of `e->state.vram`, not through the bus: `emulator_get_tile_data` rebuilds a 256x192
+texture per call (49k pixels) and was far too slow to run once per stepped instruction.
+
 Two extra facts worth keeping. A savestate restores VRAM, so any verification that loads a state renders **the old
-build's tiles** - a ROM change cannot show up until the screen is redrawn by gameplay (this is why the save-screen patch
-in `script/menu.py` stays commented out). And the in-game confirm box's 15 glyph commands on an A press are the
-*description* text (`LIFE EXPERIENCE` is 15 characters); the `はい`/`いいえ` cells are written by something else entirely,
-so following the glyph-command hook does not lead to the pair.
+build's tiles** - a ROM change cannot show up until the screen is redrawn by gameplay. And the in-game confirm box's 15
+glyph commands on an A press are the *description* text (`LIFE EXPERIENCE` is 15 characters); the `はい`/`いいえ` cells are
+written by something else entirely, so following the glyph-command hook does not lead to the pair.
 
-What would actually unblock it, in order of cost:
-1. **BGB** (Windows GUI debugger) with a real write watchpoint - not installed; it has "access breakpoints" on a
-   memory range, which is exactly the missing capability.
-2. Any emulator whose debugger can boot this ROM with watchpoints (`sameboy`, `binjgb` with the jump-into-data fixed).
-3. A hand-rolled instrumented build: patch the game's own code to log to WRAM, e.g. a stub that writes a marker when a
-   specific routine runs, then read the marker from PyBoy. Costly but works with the tools present.
-
-Until one of those is available, the honest state is: the four remaining UI items are measured but not translatable, and
-`docs/status.md` carries every address found so far.
+What actually unblocked it (this session): **`gbdbg` itself**, once `run_frames` dropped the audio-buffer position before
+each `run_until`. No new emulator was needed; the "jump into data" was a harness artefact. BGB is no longer required, and
+the hand-rolled instrumented build is not needed either.
 
 ## Round 7: what the confirm box's はい/いいえ actually are (measured)
 

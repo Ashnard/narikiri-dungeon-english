@@ -16,6 +16,7 @@ Narikiri Dungeon (Japan).gbc", 2 MiB, MBC5+RAM+battery, CGB flag 0x80, title `TO
 | [rom.md](rom.md) | ROM layout, banks, what is code vs data | verified (bank map, by emulator runs) |
 | [text.md](text.md) | encoding, string layout, terminators, charmap | **partly verified** - block layout derived, kana/kanji codes open |
 | [font.md](font.md) | glyph sheet, dialogue tiles, screen layout | verified (tiles read off the frame) |
+| [graphics.md](graphics.md) | the title screen's layers, the tile-stream format, the record that draws the subtitle box | verified (decode == live ext-RAM dump, and the build renders it) |
 | [emulation.md](emulation.md) | headless emulator harness (PyBoy), how evidence is produced | verified (screenshots + RAM reads) |
 
 ## Open questions

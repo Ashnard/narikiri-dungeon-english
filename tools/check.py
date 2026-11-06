@@ -1,4 +1,4 @@
-﻿"""check.py: the guards that keep this translation honest. Run it before every commit.
+"""check.py: the guards that keep this translation honest. Run it before every commit.
 
 Tests, cheapest first:
   1. the dump matches rom.sha1
@@ -146,6 +146,29 @@ def t_build_boots():
     return "boots with text on screen"
 
 
+def t_title_art():
+    """The built ROM's title screen must draw the English subtitle box, not the Japanese one.
+
+    The box is a graphics stream, not text (tools/title_art.py carries the format), so neither the translation nor the
+    menu guards can see it: a build made without the title step silently reverts to `なりきりダンジョン`. This decodes the
+    build's own record - the same way the game's loader does, from the record header and its prepass ring - and compares
+    what it writes with the art the tool produces from the Japan dump. It also checks the record still decodes to exactly
+    its 1792 output bytes, because the loader stops on the stream's length: a stream one byte long would run past its end.
+    """
+    import title_art
+    dump = ins.ROM.read_bytes()
+    built = (ROOT / "build" / "topnd_en.gbc").read_bytes()
+    expected, _stream = title_art.build_stream(dump)
+    got = title_art.current_art(built)
+    if got != expected:
+        diff = sum(1 for a, b in zip(got, expected) if a != b)
+        raise RuntimeError(f"title box art differs in {diff} of {len(expected)} bytes "
+                           f"- the build is missing the title_art step")
+    # decode_record raises if the stream no longer stops at its own length, which is the other way this can break.
+    title_art.decode_record(built)
+    return f"{title_art.TEXT!r} box"
+
+
 def t_menu_applied():
     """The built ROM must contain the menu-screen patch, not just the dialogue text.
 
@@ -166,6 +189,8 @@ def t_menu_applied():
         expected[offset:offset + len(old)] = bytes(ins.ENGLISH[ch] for ch in text)
     for offset, old, new, _why in menu_patch.menu.BYTES:
         expected[offset:offset + len(old)] = new
+    import title_art
+    title_art.apply(expected, data)
     ins.fix_checksum(expected)
     built = (ROOT / "build" / "topnd_en.gbc").read_bytes()
     if bytes(expected) != built:
@@ -185,6 +210,7 @@ def main():
     check("pointer tables are refused", t_pointer_guard)
     check("build touches only translated bytes", t_only_translated_bytes)
     check("menu screens are in the build", t_menu_applied)
+    check("title subtitle box is English", t_title_art)
     if not fast:
         check("build boots in the emulator", t_build_boots)
 

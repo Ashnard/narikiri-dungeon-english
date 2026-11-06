@@ -11,6 +11,8 @@ tools/*/
 !tools/lua/
 !tools/hooks/
 !tools/research/
+# the binjgb watchpoint debugger: the only way to name the instruction that writes a given byte, so it is tracked
+!tools/gbdbg/
 *.sfc
 *.smc
 *.gba
