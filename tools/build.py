@@ -65,6 +65,8 @@ def main():
     run("check_rom.py")
     print("== applying translations")
     run("insert.py")
+    print("== applying menu screens")
+    run("menu_patch.py")
     out = ROOT / "build" / "topnd_en.gbc"
     if not out.is_file():
         raise SystemExit("build produced no output")

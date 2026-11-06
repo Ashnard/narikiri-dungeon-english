@@ -1,42 +1,69 @@
 """menu.py: the translated menu screens.
 
-Menu screens are not dialogue strings (see `docs/re/menu.md`): each screen is a glyph list plus a table of
-`[count][tile]...` runs, where a tile number `0x40 + i` means "the i-th glyph in the list". Positions come from the
-screen's own bytecode, so a translation must keep the same NUMBER of runs; a run may be lengthened or shortened.
+Menu screens are not dialogue strings (see `docs/re/menu.md`). Each screen has three text-bearing tables in bank 4:
 
-Each entry:
-    name        screen, for messages
-    glyphs_at   file offset of the 0x00-terminated character-code list
-    glyphs      the characters, in slot order - slot i renders as VRAM tile 0x40+i (32 slots maximum)
-    runs_at     file offset of the run table
-    runs        one entry per run, in draw order. A str is drawn as letters; a list of ints is written raw
-    frame_at    file offset of the 6 x 21-byte frame records (`0x14` + 20 tiles)
-    frame       optional {record index: 20 tile codes}, where a str letter is looked up in `glyphs` and an int is raw
+* a **glyph list** of character codes - slot *i* is uploaded to VRAM tile `0x40+i`;
+* a table of **runs**, `[count][tile]...`, which hold the text as tile numbers;
+* the **frame rows**, 21-byte records (`0x14` + 20 tiles) that draw the box and, for the status screen, the bottom bar.
 
-The run table is padded with single-space runs to at least its original length, because `0x00` anywhere in the run
-stream is fatal (it blanks the screen - see docs/re/menu.md).
+Runs are drawn by a **display list** (`01 <dst16> <src16>` records, terminated by `0x00`) whose `src` fields are absolute
+addresses of the runs. Growing a run therefore moves every later run, and the display list must be re-pointed at the new
+addresses - that is what `tools/menu_patch.py` does from the data below. Positions do not move: the `dst` fields are
+addresses in the 32-wide screen buffer at `WRAM 0xD243` and are left alone.
+
+A few runs are drawn by code rather than by the display list (`LD HL,<run>` / far call); those addresses are listed in
+`code_refs` and patched the same way.
+
+Each screen entry:
+    glyphs_at     file offset of the 0x00-terminated code list
+    glyph_slots   the original slot count; the list is space-padded to it so its length never changes
+    glyphs        the characters, slot order
+    runs_at       file offset of the run table
+    runs          one entry per run, in order: a str (letters) or a list of raw tile numbers
+    display_list  file offset of the first `01 <dst> <src>` record
+    list_runs     which run indices the display list points at, in record order
+    code_refs     file offsets of 16-bit LE immediates (`LD HL,<run>`) for the remaining runs, in order
+    code_runs     which run indices those immediates take
+    frame_at      file offset of the 6 x 21-byte frame records
+    frame         {record: 20 tiles}, a str with space-separated glyph letters / 2-digit hex tiles
 """
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 
-# Left box: text columns 2..6 (the cursor owns column 1, the divider is column 7), so five letters.
+# The left box: border column 0, cursor column 1, text columns 2..6, divider column 7. Five letters is the budget.
 STATUS = {
-    "name": "status menu (left tabs and bottom bar)",
-    "glyphs_at": 0x11665,
-    "glyphs": " ABCDEFGIKLMNOPQRSTUVXY",      # 22 slots: space + the letters the screen now uses
+    "name": "status menu",
+    "glyphs_at": 0x11664,
+    # The list the ROM ships is 36 codes long, but the uploader resets its VRAM window at 32 slots, so slots 32..35 of
+    # the original overwrite slots 0..3 and are only ever used by the debug screen. 32 is the real budget.
+    "glyph_slots": 32,
+    "glyphs": " ACDEFGIKLMNOPQRSTUVXY",
     "runs_at": 0x1160E,
     "runs": [
         "SKILL", "EQUIP", "ITEMS", "PARTY", "TACT", "STATS", "QUIT",
         "LV", "NEXT",
-        [0xFB, 0xFC],          # HP/TP bar fragments, unchanged
+        [0xFB, 0xFC],          # HP / TP bar fragments, unchanged
         [0xFD, 0xFC],
     ],
+    "display_list": 0x2809F,
+    "list_runs": [0, 1, 2, 3, 4, 5, 6],
+    "code_refs": [0x1052F, 0x10540, 0x10551, 0x10562],
+    "code_runs": [7, 8, 9, 10],
     "frame_at": 0x11584,
     "frame": {
-        # record 4 is the bottom bar: it spells フード / ガルド from glyph slots 0..4
-        4: "0E F O O D 00 00 00 0E G A L D 00 00 00 00 00 00 0E",
+        # Record 4 is the bottom bar. Layout: border, FOOD, food-count field, divider, GALD, gald-count field, border.
+        # The count fields are drawn right-aligned by code at (width, address) pairs; the two patches below narrow each
+        # by one column so FOOD/GALD (4 letters) fit where フード/ガルド (3 glyphs) did.
+        4: "0E F O O D 00 00 00 00 0E G A L D 00 00 00 00 00 0E",
     },
+    # (offset, expected, new, why) - narrow the two counter fields by one column each
+    "patches": [
+        (0x103EF, 0x05, 0x04, "food count field width 5 -> 4"),
+        (0x103F1, 0x47, 0x48, "food count field start 0xD447 -> 0xD448"),
+        (0x10407, 0x06, 0x05, "gald count field width 6 -> 5"),
+        (0x10409, 0x50, 0x51, "gald count field start 0xD450 -> 0xD451"),
+    ],
 }
 
 SCREENS = [STATUS]

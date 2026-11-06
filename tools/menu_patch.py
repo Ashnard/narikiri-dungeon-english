@@ -1,15 +1,16 @@
 """menu_patch.py: write the translated menu screens from script/menu.py into the built ROM.
 
 Menu screens are drawn from their own tables, not from 0x00-terminated dialogue strings (docs/re/menu.md), so
-`insert.py` cannot see them. This applies them after the text, with the same philosophy: every write is validated
-against the Japan dump before it happens, and a rule violation aborts instead of producing a half-patched ROM.
+`insert.py` cannot see them. This applies them after the text, with the same philosophy as the rest of the build: every
+target is validated against the Japan dump before it is written, and a rule violation aborts instead of producing a
+half-patched ROM.
 
-Rules enforced here:
-  1. The glyph list fits in 32 slots (the uploader's VRAM tile window is 0x40..0x5F) and every character is one this
-     project has verified as English (`insert.ENGLISH`).
-  2. The original bytes at each target must still be the Japan dump's bytes, so a stale offset cannot scribble.
-  3. The run table keeps its run count and never becomes shorter than the original table, and no run is empty.
-  4. Frame records are exactly 20 tiles.
+What it writes, per screen:
+  1. the glyph list (character codes, space-padded to its original slot count so its length never changes);
+  2. the run table, then **re-points** the display list at the runs' new absolute addresses (runs grow when English is
+     longer, so every later run moves);
+  3. the `LD HL,<run>` immediates for the runs that are drawn by code instead of by the display list;
+  4. the frame rows that carry text (the status screen's bottom bar).
 
     python -X utf8 tools/menu_patch.py            # patch build/topnd_en.gbc in place
     python -X utf8 tools/menu_patch.py --check    # validate only
@@ -31,14 +32,19 @@ BUILD = ROOT / "build" / "topnd_en.gbc"
 
 GLYPH_BASE = 0x40          # slot i is VRAM tile 0x40 + i
 MAX_SLOTS = 32
+BANK = 0x4000              # the switchable window; a file offset converts with bank + (addr - 0x4000)
 
 
 class MenuError(Exception):
     pass
 
 
-def _tiles_for(spec, glyphs):
-    """Turn a run / frame spec (str or list of ints) into a list of tile numbers."""
+def win(offset):
+    """File offset -> the 16-bit address the code sees when its bank is mapped at 0x4000."""
+    return BANK + (offset % 0x4000)
+
+
+def tiles_for(spec, glyphs):
     if isinstance(spec, str):
         out = []
         for ch in spec:
@@ -51,51 +57,81 @@ def _tiles_for(spec, glyphs):
     raise MenuError(f"unsupported spec {spec!r}")
 
 
+def frame_tiles(spec, glyphs):
+    tiles = []
+    for token in spec.split():
+        if len(token) == 1 and token in glyphs:
+            tiles.append(GLYPH_BASE + glyphs.index(token))
+        elif len(token) == 2:
+            tiles.append(int(token, 16))
+        else:
+            raise MenuError(f"frame token {token!r} is neither a glyph nor a two-digit hex tile")
+    return tiles
+
+
 def build_screen(screen):
     """Return [(offset, bytes, why)] for one screen, fully validated."""
     glyphs = screen["glyphs"]
-    if len(glyphs) > MAX_SLOTS:
-        raise MenuError(f"{screen['name']}: {len(glyphs)} glyph slots, maximum {MAX_SLOTS}")
+    slots = screen["glyph_slots"]
+    if len(glyphs) > slots:
+        raise MenuError(f"{screen['name']}: {len(glyphs)} glyphs in {slots} slots")
+    if slots > MAX_SLOTS:
+        raise MenuError(f"{screen['name']}: {slots} slots, the uploader's window is {MAX_SLOTS}")
     if len(set(glyphs)) != len(glyphs):
-        raise MenuError(f"{screen['name']}: duplicate character in the glyph list {glyphs!r}")
+        raise MenuError(f"{screen['name']}: duplicate character in the glyph list")
     for ch in glyphs:
         if ch not in insert.ENGLISH:
             raise MenuError(f"{screen['name']}: glyph {ch!r} is not a verified English character")
 
     writes = []
 
-    # 1. the glyph list itself, character codes, 0x00-terminated, padded to the original length
-    codes = bytes(insert.ENGLISH[ch] for ch in glyphs) + b"\x00"
+    # 1. glyph list, padded to the original slot count
+    padded = glyphs + " " * (slots - len(glyphs))
+    codes = bytes(insert.ENGLISH[ch] for ch in padded) + b"\x00"
     writes.append((screen["glyphs_at"], codes, "glyph list"))
 
-    # 2. the runs
+    # 2. runs, recording where each one lands
     stream = bytearray()
+    addresses = []
     for spec in screen["runs"]:
-        tiles = _tiles_for(spec, glyphs)
+        tiles = tiles_for(spec, glyphs)
         if not tiles:
             raise MenuError(f"{screen['name']}: empty run {spec!r}")
         if len(tiles) > 0xFF:
             raise MenuError(f"{screen['name']}: run {spec!r} is too long")
+        addresses.append(win(screen["runs_at"] + len(stream)))
         stream += bytes([len(tiles), *tiles])
-    writes.append((screen["runs_at"], bytes(stream), "runs"))
+    if screen["runs_at"] + len(stream) > screen["glyphs_at"]:
+        raise MenuError(f"{screen['name']}: runs ({len(stream)} bytes) would overrun the glyph list")
+    writes.append((screen["runs_at"], bytes(stream), f"runs ({len(stream)} bytes)"))
 
-    # 3. frame records that carry text. Syntax: space-separated tokens; a token that is one of the glyph
-    #    characters is that glyph, a two-digit token is a raw tile number ("00", "0E", "FB").
+    # 3. re-point the display list at the new run addresses (5-byte records: 01 <dst16> <src16>)
+    dl = screen["display_list"]
+    for i, run_index in enumerate(screen["list_runs"]):
+        rec = dl + i * 5
+        if rec + 5 > len(ROM.read_bytes()):
+            raise MenuError("display list out of range")
+        addr = addresses[run_index]
+        writes.append((rec + 3, bytes([addr & 0xFF, addr >> 8]), f"display-list src -> run {run_index}"))
+
+    # 4. immediates for the runs drawn by code
+    for offset, run_index in zip(screen["code_refs"], screen["code_runs"]):
+        addr = addresses[run_index]
+        writes.append((offset, bytes([addr & 0xFF, addr >> 8]), f"code ref -> run {run_index}"))
+
+    # 5. frame rows that carry text
     for index, spec in screen.get("frame", {}).items():
-        if isinstance(spec, str):
-            tiles = []
-            for token in spec.split():
-                if len(token) == 1 and token in glyphs:
-                    tiles.append(GLYPH_BASE + glyphs.index(token))
-                elif len(token) == 2:
-                    tiles.append(int(token, 16))
-                else:
-                    raise MenuError(f"{screen['name']}: frame token {token!r} is neither a glyph nor a hex tile")
-        else:
-            tiles = _tiles_for(spec, glyphs)
+        tiles = frame_tiles(spec, glyphs) if isinstance(spec, str) else tiles_for(spec, glyphs)
         if len(tiles) != 20:
             raise MenuError(f"{screen['name']}: frame record {index} has {len(tiles)} tiles, expected 20")
         writes.append((screen["frame_at"] + index * 21 + 1, bytes(tiles), f"frame row {index}"))
+
+    # 6. single-byte code patches that make room for the English (e.g. narrowing a numeric field)
+    for offset, expected, new, why in screen.get("patches", []):
+        if ROM.read_bytes()[offset] != expected:
+            raise MenuError(f"{screen['name']}: patch {offset:#08x} expected {expected:#04x} (ROM says "
+                            f"{ROM.read_bytes()[offset]:#04x}) - {why}")
+        writes.append((offset, bytes([new]), f"code patch: {why}"))
 
     return writes
 
@@ -103,36 +139,25 @@ def build_screen(screen):
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--check", action="store_true", help="validate, do not write")
-    ap.add_argument("--experimental", action="store_true",
-                    help="required: the run/row addressing is NOT solved yet, so this garbles the screen")
     args = ap.parse_args()
-    if not args.experimental and not args.check:
-        raise SystemExit(
-            "menu_patch is experimental and NOT ready for the build: see docs/re/menu.md.\n"
-            "Writing the glyph list and runs succeeds, but the screen then garbles because the run table and the\n"
-            "screen's row table are addressed together and that addressing is not yet understood.\n"
-            "Pass --experimental to write anyway (for research), or --check to validate only.")
 
     dump = ROM.read_bytes()
     if not BUILD.is_file():
-        raise SystemExit(f"{BUILD} does not exist - run tools/insert.py first")
+        raise SystemExit(f"{BUILD} does not exist - run tools/build.py first")
     image = bytearray(BUILD.read_bytes())
 
     total = 0
     for screen in menu.SCREENS:
-        writes = build_screen(screen)
-        for offset, data, why in writes:
-            # the original must still hold the Japan dump's bytes: writing over something else means a bad offset
+        for offset, data, why in build_screen(screen):
+            # The target must still hold the Japan dump's bytes. A stale offset would otherwise scribble on real data.
             original = dump[offset:offset + len(data)]
             if bytes(image[offset:offset + len(data)]) != original:
-                raise MenuError(
-                    f"{screen['name']} / {why}: ROM at {offset:#08x} is not the Japan dump (stale offset?)")
+                raise MenuError(f"{screen['name']} / {why}: {offset:#08x} is not the Japan dump (stale offset?)")
             image[offset:offset + len(data)] = data
             total += len(data)
             print(f"  {screen['name']}: {why} {len(data)} bytes at {offset:#08x}")
-        # the run table must not get shorter than the original: a later screen's data would shift into it
-    print(f"== menu: {len(menu.SCREENS)} screen(s), {total} bytes")
 
+    print(f"== menu: {len(menu.SCREENS)} screen(s), {total} bytes")
     if args.check:
         print("== check only, nothing written")
         return
