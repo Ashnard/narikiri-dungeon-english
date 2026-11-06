@@ -164,6 +164,8 @@ def t_menu_applied():
             expected[offset:offset + len(payload)] = payload
     for offset, old, text, _why in menu_patch.menu.LITERALS:
         expected[offset:offset + len(old)] = bytes(ins.ENGLISH[ch] for ch in text)
+    for offset, old, new, _why in menu_patch.menu.YESNO_BYTES:
+        expected[offset:offset + len(old)] = new
     ins.fix_checksum(expected)
     built = (ROOT / "build" / "topnd_en.gbc").read_bytes()
     if bytes(expected) != built:

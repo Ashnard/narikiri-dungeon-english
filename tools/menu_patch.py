@@ -221,6 +221,21 @@ def main():
 
     print(f"== menu: {len(menu.SCREENS)} screen(s), {total} bytes")
 
+    # In-place byte edits that are neither a glyph list nor a row: the はい/いいえ pair lives in the shared UI list's
+    # character codes plus four row cells (script/menu.py carries the measurements). Same rule as everything else - the
+    # old bytes must match the Japan dump and the build must still hold them untouched.
+    for offset, old, new, why in menu.YESNO_BYTES:
+        if dump[offset:offset + len(old)] != old:
+            raise MenuError(f"byte edit {why}: {offset:#08x} holds {dump[offset:offset + len(old)].hex(' ')}, "
+                            f"expected {old.hex(' ')}")
+        if len(new) != len(old):
+            raise MenuError(f"byte edit {why}: {len(new)} new bytes for {len(old)} old")
+        if bytes(image[offset:offset + len(old)]) != old:
+            raise MenuError(f"byte edit {why}: build at {offset:#08x} is not the Japan dump (stale offset?)")
+        image[offset:offset + len(old)] = new
+        total += len(new)
+        print(f"  byte edit {why}: {old.hex(' ')} -> {new.hex(' ')} at {offset:#08x}")
+
     for offset, old, text, why in menu.LITERALS:
         if dump[offset:offset + len(old)] != old:
             raise MenuError(f"literal {why}: {offset:#08x} does not match the Japan dump")

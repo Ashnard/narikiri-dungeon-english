@@ -165,6 +165,49 @@ SKILLS = {
 # so the wording has to drop the space (or one letter) - a wording decision, not a code one.
 # SCREENS.append(SKILLS)  # DISABLED: see the note above - three attempts garbled it
 
+# The はい / いいえ pair is NOT a run and NOT a dialogue string. It is baked into screen rows as tile numbers, and it
+# kept escaping byte searches because the tile numbers belong to the SHARED generic UI list, which different screens
+# upload at different bases: `A3 A3 A5` never occurs because the real tiles are `F9 F9 FA`.
+#
+# Measured on the save-file confirm screen (boot with the player's SRAM, START, A) by reading the BG map and matching
+# each cell's VRAM tile against the font sheet at 0xA990B + code*16:
+#
+#   list 0x12D87 = prefix `E0 01 10` then `+ - ○ ✕ ↑ ↓ → ← は い え H P T`
+#   BG row 6 read F8 F9 at cols 16,17 (はい) and row 8 read F9 F9 FA at cols 16..18 (いいえ)
+#   tile 0xF0 held `+`, 0xF8 held font code 0xCA = は, 0xF9 い, 0xFA え, so base tile = 0xF0, slot i -> 0xF0+i
+#
+# The prefix is not glyphs: **base tile = prefix[0] + prefix[2]** (mod 256), and every list in the ROM obeys it -
+# title `20 01 30` -> 0x50, items `20 01 8A` -> 0xAA, equipment `20 01 6D` -> 0x8D, skills `20 01 82` -> 0xA2,
+# status detail `20 01 69` -> 0x89, formation `20 01 24` -> 0x44, this one `E0 01 10` -> 0xF0. Writing letters OVER a
+# prefix byte (done once while probing) moves the whole list and garbles every tile it owns - so the prefix is data.
+#
+# Only THREE slots of that list are free to reuse. `H P T` (slots 11,12,13 -> tiles 0xFB..0xFD) are the HP / TP labels:
+# `02 FB FC` (HP) and `02 FD FC` (TP) appear as runs on six screens (0x113F3, 0x11635, 0x11A8E, 0x11C72, 0x12171,
+# 0x125B0). `+ - ○ ✕ ↑ ↓ → ←` are the menu/d-pad glyphs. So the only slots the pair itself owns are は い え, i.e. three
+# letters - enough for `OK` / `NO`, not for `YES` / `NO` (which needs Y E S N O = five).
+#
+# Both box shapes leave the cell pattern the pair needs:
+#   0x1138A  06 | 0e 00 F8 F9 00 0e |          narrow はい  (cells 2,3 of 6)
+#   0x11395  06 | 0e 00 F9 F9 FA 0e |          narrow いいえ
+#   0x1149F  14 | 0e ... 00 0e 00 F8 F9 00 0e  wide はい    (cells 16,17)
+#   0x114C8  14 | 0e ... 0e 00 F9 F9 FA 0e     wide いいえ
+# はい keeps its cells (F8 F9 = O K); いいえ is re-pointed to (FA F8 00) = N O + the font's blank, which the same rows
+# already use as filler. `BYTES` is the in-place byte form: (offset, old_bytes, new_bytes, why). `menu_patch` validates
+# `old` against the Japan dump and refuses a write whose target is not untouched, so a stale offset fails the build.
+YESNO_BYTES = [
+    # --- the pair's own three slots of the shared list ---
+    (0x12D92, b"\xca", b"\x4f", "generic UI slot 8 (tile 0xF8): は -> O"),
+    (0x12D93, b"\xb2", b"\x4b", "generic UI slot 9 (tile 0xF9): い -> K"),
+    (0x12D94, b"\xb4", b"\x4e", "generic UI slot 10 (tile 0xFA): え -> N"),
+    # --- the two いいえ rows: (F9 F9 FA) -> (FA F8 00) = N O blank; the はい rows already read O K ---
+    (0x11398, b"\xf9", b"\xfa", "narrow いいえ row: first い -> N (0xFA)"),
+    (0x11399, b"\xf9", b"\xf8", "narrow いいえ row: second い -> O (0xF8)"),
+    (0x1139A, b"\xfa", b"\x00", "narrow いいえ row: え -> blank"),
+    (0x114DA, b"\xf9", b"\xfa", "wide いいえ row: first い -> N (0xFA)"),
+    (0x114DB, b"\xf9", b"\xf8", "wide いいえ row: second い -> O (0xF8)"),
+    (0x114DC, b"\xfa", b"\x00", "wide いいえ row: え -> blank"),
+]
+
 # Small in-place text swaps: a page tab or similar label drawn from its own glyph list, where the box already has a
 # fixed number of cells. `old` must match the Japan dump exactly and the English must have the same glyph count, so
 # nothing moves - the same tiles simply render different characters.
