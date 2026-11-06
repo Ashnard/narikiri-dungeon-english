@@ -306,3 +306,9 @@
 # ドラゴンにさらわれた おうじょ、セリアを、すくいだすために、戦う剣士。<ドラゴンバスター>
 # "a fighting swordsman who saves Celia" - the swordsman was missing entirely, leaving only the errand.
 00D330	SAVE CELIA.     FIGHTING SWDMN  <DRAGONBUSTER>
+
+# The old rendering broke the word in the middle: "THE DIO ROOM FUL" / "L OF STUFF." The engine wraps after 16 columns,
+# and {04D9} costs 3 of them (0x04 is width 2, 0xD9 is width 1), so "THE {04D9} ROOM" is 12 and the old text put F-U-L in
+# columns 14-16. Rewording to "... ROOM IS FULL OF STUFF." puts column 16 on the space before FULL, so the break is clean.
+# 30 bytes in a 31-byte slot.
+09C57C	THE {04D9} ROOM IS FULL OF STUFF.|
