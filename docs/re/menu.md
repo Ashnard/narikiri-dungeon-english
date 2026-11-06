@@ -174,6 +174,18 @@ The title screen's start menu (`さいしょからはじめる`) is one run of *
 run is longer than the character count. Any translation has to be written as the same kind of tile sequence for the
 slot layout of that page's list, not as characters.
 
+### Glyph lists are NOT capped at 32 slots (corrected)
+
+An assumption carried since the status screen - that the uploader wraps after 32 glyphs, so a list cannot be extended -
+is **wrong**. Verified by experiment: the items list was relocated to free bank-4 space, eight letter codes appended,
+and the upload call re-pointed. The appended glyphs landed at tiles `D6..DD` (= base `0xAA` + 44..51) and tile `D6` came
+back byte-identical to the font's own `I` tile.
+
+Consequence, and it is the fix for the pages that would not translate: a page that packs its words tightly can be given
+**dedicated letter slots appended past its existing glyphs**, and only the tab/submenu row re-pointed at them. Every
+other word keeps the slots it had, so nothing else moves. The three failed attempts at the items page (shared `う`,
+shared `ア`) were working around a limit that does not exist.
+
 ### The end-to-end attempt that garbled, and what it taught
 
 The first attempt rewrote the runs **without re-pointing the display list**, and every row after the first came out as
