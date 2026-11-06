@@ -86,7 +86,7 @@ ITEMS = {
     "frame_at": 0x1190F,
     "frame": {0: "0E I T M 0E 00 00 00 00 00 0E 00 U S E 00 D E L 0E"},
 }
-SCREENS.append(ITEMS)
+# SCREENS.append(ITEMS)  # DISABLED: rewriting this list broke the item rows (they index the same list); see note below
 
 # Formation page. Its tab and its "formation leader" header are one frame row at 0x11A18, and both words come from a
 # six-glyph list at 0x11A93: prefix `20 01 24`, then た れ つ リ ー ダ, base tile 0x44. The い of たいれつ is drawn from
