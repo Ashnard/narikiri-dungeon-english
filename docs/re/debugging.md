@@ -698,3 +698,28 @@ of the codes, or pre-rendered tile block exists - the only occurrence of は's g
 One decisive detail about *this* engine: a single PyBoy hook is reliable, and `RegisterFile` has **no `BC`/`DE`/`HL`
 properties for pairs** - `r.B`, `r.C`, `r.D`, `r.E`, `r.HL` are separate (using `r.BC` raises inside the hook and the
 exception is swallowed, which silently produced "0 calls" twice).
+
+### Round 8, continued: the upload happens at game start, and not through the known routines
+
+Sampling tile `D8` through a boot (`work/pair_when.py`) says the pair appears exactly when the load screen's OK starts the
+game:
+
+```
+after boot (title)        tile D8 = .
+after START               tile D8 = .
+after CONTINUE            tile D8 = .
+after OK                  tile D8 = は      <- here
+```
+
+and the glyph queue flushed at that moment (`work/queue_dump.py`) holds **8-byte records of the form
+`[VRAM dst][ROM src][map dst][count]`**:
+
+```
+b0 8d  eb 5d  64 99  db 03      = VRAM 0x8DB0, ROM 0x5DEB, map 0x9964, 3 glyphs
+```
+
+Seven of those start at `0x8DB0` (page slot 11, the description) - none at `0x8D80` (slot 8). Hooking the other known
+upload/placement routines one at a time at the same moment finds nothing either: `0x158F` 27 calls with no VRAM
+destination and no kana in `A`; `0x0A64` 5 calls (the fill, `A=07`, `DE` = a map address); `0x15F8` the same 7 queue
+records. So the は/い/え copy into page slots 8/9/10 is a **direct font-to-VRAM copy through a routine not yet identified**,
+which is the single remaining piece: with it, patching three bytes turns the pair into `Y`/`N` everywhere.
