@@ -354,3 +354,8 @@
 066481	GOT ARCANA CARD.|13: DEATH|
 067013	GOT ARCANA CARD.|17: THE STAR|
 07B0B4	GOT ARCANA CARD.|1: THE MAGICIAN|
+
+# Bank 27/28 were never in TEXT_BANKS, so their text was never extracted and never translated. This is the tail used by
+# the chest/item messages: the item name (already translated) is printed first, then this string is appended, so it must
+# read as a continuation. Matches the copy at 0x0768AB that was already translated as " GOT IT.|".
+06F154	 GOT IT.|

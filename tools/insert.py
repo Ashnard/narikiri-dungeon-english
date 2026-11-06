@@ -293,7 +293,11 @@ def main():
     out = Path(args.out) if args.out else BUILD / "topnd_en.gbc"
     out.parent.mkdir(parents=True, exist_ok=True)
     out.write_bytes(bytes(buf))
-    print(f"wrote {out.relative_to(ROOT)} ({len(buf)} bytes)")
+    try:
+        shown = out.resolve().relative_to(ROOT)
+    except ValueError:
+        shown = out
+    print(f"wrote {shown} ({len(buf)} bytes)")
 
 
 if __name__ == "__main__":

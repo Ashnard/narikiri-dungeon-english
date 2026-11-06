@@ -1,0 +1,5 @@
+# bank 27 - extracted by hand: bank 27 was missing from TEXT_BANKS in charmap_solved.py, so no extract existed and its
+# text was never translated. Only strings verified against the ROM (and in this case against a screenshot from the user)
+# are listed; the rest of the bank still needs a proper extraction pass.
+# <XX> = unmapped code (report it, do not guess)
+06F154	を、てにいれました。。	
