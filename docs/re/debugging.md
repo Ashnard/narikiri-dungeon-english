@@ -49,6 +49,47 @@ Two dead ends worth recording, so they are not repeated:
 Next step: catch the glyph-composition routine by watching the **tile data** it writes, which needs a VRAM read that
 does not go through the PPU-blocked path (compare `emulator_get_tile_data()` snapshots, or watch the tile-map array).
 
+## The first VRAM watchpoint hit: `web 0x0653`
+
+With the harness bugs fixed, the two-pass tile-map watch caught a real write from a fresh boot:
+
+```
+WATCHM start addr=99C2 value=00
+WATCHM change frame=576 00>20
+HITM pc=0653 bank=00 00>20  [00]0x0653: 22  ld [hl+],a  (step 12698)
+```
+
+The code around it is a **rectangle fill**, not the glyph placement:
+
+```
+064F  af        XOR A          ; fill value
+0650  0b        DEC BC
+0651  04        INC B
+0652  0c        INC C
+0653  22        LD (HL+),A    ; the watched write
+0654  0d        DEC C
+0655  20 fc     JR NZ,-4
+0657  05        DEC B
+0658  20 f9     JR NZ,-7
+065A  c9        RET
+```
+
+So `0x99C2` first receives `0x20`-ish box fill and only later becomes a glyph tile (`0xE0`). The next target is the
+**glyph** write (value >= `0xE0`) and the caller chain that supplies `A` - that is where the per-character column
+advance lives, and therefore where a 4px or 5px advance has to be introduced.
+
+Two harness bugs fixed to get here, both worth remembering:
+
+- **`emulator_step` can execute nothing.** It is `emulator_run_until(ticks + 1)`, which computes
+  `check_ticks = MIN(until, max_audio_ticks)`. Once the audio buffer is full, `max_audio_ticks` is in the past,
+  `check_ticks <= now`, the loop body never runs and it returns `AUDIO_BUFFER_FULL` having executed no instruction. The
+  watch loops spun three million times with the emulator frozen. Fix: clear the audio buffer position before each step
+  (`step_instruction()`), which is free because we never play audio.
+- **VRAM cannot be read mid-frame.** `read_u8_raw` returns `INVALID_READ_BYTE` (0xFF) while the PPU owns VRAM, so a
+  raw watch reported a phantom `E0<->FF` oscillation and blamed a `nop`. `watch_map` now snapshots the state, finds the
+  frame in which the map byte changes, restores the snapshot, replays to that frame and then steps instruction by
+  instruction, reading the map through `emulator_get_tile_map()` (which bypasses the blocked path).
+
 ## Headless in WSL: binjgb harness (no windows, no sound)
 
 The mGBA debugger works but is a **GUI window**, which kept appearing over the user's desktop. So the debugger is now a
