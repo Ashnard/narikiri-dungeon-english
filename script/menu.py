@@ -146,6 +146,12 @@ SKILLS = {
 # (offset, old_bytes, new_text, why)
 LITERALS = [
     (0x11B4A, b"\xbb\xb8\xbe\xdd", "TACT", "tactics page tab (sa-ku-se-n, 4 cells)"),
+    # Equipment page (B, down, A, A). Its list at 0x118CD is so-u-bi-zu-su-ba-tsu-ji-a-ku-se-sa-ri-... with base tile
+    # 0x8D, so each word occupies its own run of slots and can be translated without touching the others. zu-su
+    # (ha-zu-su) and the costume/stat words are left alone here - they belong to states of this page not yet walked.
+    (0x118D0, b"\xbf\xb3\x1c", "EQP", "equipment tab and header (so-u-bi)"),
+    (0x118D5, b"\xfb\x72\xed", "BDG", "badge label (ba-tsu-ji)"),
+    (0x118D8, b"\x74\x7b\x81\x7e\x9b\xb0", "ACCESS", "accessory label (a-ku-se-sa-ri-)"),
 ]
 
 # Title screen start menu. Its list at 0x1155D (prefix `20 01 30`) starts sa-shi-yo-ka-ra-ji-me-ru..., base tile 0x50.
