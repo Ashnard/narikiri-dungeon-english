@@ -2,8 +2,6 @@
 #
 # Format: one hex address per line, '#' starts a comment.
 #
-# 0A0000 - first byte of bank 40. Its slot begins with 0x28, and the engine depends on that byte: translating this line
-#          (any wording, and at full slot length too - both tested) makes a room transition land in a random room or hang
-#          on a blank screen, then the game restarts into the prologue. Reverting just this address restores stable
-#          behaviour, verified with the PyBoy route test (3 steps down, then right until the transition, five attempts).
-0A0000
+# Currently empty. 0A0000 used to be listed here: its slot begins with 0x28, and translating it naively broke room
+# transitions. It is now translated while preserving that leading byte and the name control - see script/manual.txt.
+

@@ -320,3 +320,9 @@
 098FD7	{06E803}GALD. ITS     RARE.
 09911B	OH, ENCOUNTERS  ...|{06E803} TIMES.
 0992CA	ITEM TYPES: {06E803}|
+
+# 0A0000 must keep its leading byte 0x28 and the name control 04 d9, or room transitions go wrong: the game lands in a
+# random room, or blanks and restarts into the prologue. Verified by bisect (bank 40 -> this address) and by A/B test:
+# changing the first byte to 0x29 breaks it, changing a glyph in the middle does not. Prefix kept as {2804}{D920}, so the
+# line still renders as "(<name> CAME TO TALK)". 17 bytes in an 18-byte slot.
+0A0000	{2804}{D920}CAME TO TALK)
