@@ -213,14 +213,22 @@ SKILLS_PAGE = {
         0xC4, 0xB8, 0x08, 0xC0, 0xDD, 0x0F, 0x5B, 0x5C, 0xA6, 0xC2, 0xB6, 0xB3, 0xC5, 0xC6, 0xD3,
         0xB1, 0xD8, 0xCF, 0xBE, 0x3C, 0x0D, 0xAE, 0x3E, 0xA5, 0xDB, 0xBB, 0xDA, 0xE0, 0xE5, 0xC1,
         0xAD, 0x41, 0x14, 0xBD, 0xD7, 0x15, 0x07, 0x1B,
-        # slots 38..49: S K L E C T N O H I G space  ->  tiles 0xC8..0xD3
+        # slots 38..55: S K L E C T N O H I G space A B D P R U  ->  tiles 0xC8..0xD9
         0x53, 0x4B, 0x4C, 0x45, 0x43, 0x54, 0x4E, 0x4F, 0x48, 0x49, 0x47, 0x20,
+        0x41, 0x42, 0x44, 0x50, 0x52, 0x55,
     ]),
     "frame_at": 0x1169E,
     "frame": {0: "0E C8 C9 CA 0E 00 00 00 00 0E 00 00 00 00 00 00 00 00 00 0E"},
     "raw": [
         (0x1174E, b"\x06\xa8\xa9\xaa\xab\xac\xad", "C8 CB CA CB CC CD", "use-a-skill prompt"),
         (0x11755, b"\x08\xae\xaf\xb0\xb1\xb2\xb3\xb4\xa6", "CE CF CD D0 D1 CE D2 D3", "nothing-here line"),
+        # The help rows carry engine-filled placeholders: the 0x00 bytes are overwritten with icons after the run is
+        # copied, so they must be written back as 0x00. Row 14 keeps 0,1,3,5 and uses 13 cells; row 16 keeps 0 and 7
+        # and uses 14. Writing letters over a placeholder makes them disappear under the icon - the round 6/7/18 bug.
+        (0x11765, b"\x11\x00\x00\xb9\x00\xb9\x00\xaf\xa2\xad\xba\xa3\xbb\xbc\xa5\xa8\xa9\xf8",
+         "00 00 B9 00 B9 00 D8 CB D2 D1 C8 CD CB D8 CB D6 D3", "help 1 (REGISTERED)"),
+        (0x11777, b"\x10\x00\xbd\xbe\xbf\xc0\xad\xaf\x00\xf0\xc1\xc2\xab\xac\xfa\xb3\xc3",
+         "00 D7 D8 CB C8 C8 D3 00 D4 D3 CD CF D3 D9 C8 CB", "help 2 (PRESS @ A TO USE)"),
     ],
 }
 SCREENS.append(SKILLS_PAGE)
