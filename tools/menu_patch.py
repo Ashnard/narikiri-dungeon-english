@@ -125,7 +125,17 @@ def build_screen(screen):
             raise MenuError(f"{screen['name']}: frame record {index} has {len(tiles)} tiles, expected 20")
         writes.append((screen["frame_at"] + index * 21 + 1, bytes(tiles), f"frame row {index}"))
 
-    # 6. single-byte code patches that make room for the English (e.g. narrowing a numeric field)
+    # 6. raw run rewrites at a fixed address: a count-prefixed tile run that is not part of a stream, so its length
+    #    must stay the same and the old bytes are checked before writing.
+    for offset, old, spec, why in screen.get("raw", []):
+        tiles = frame_tiles(spec, glyphs, base)
+        payload = bytes([len(tiles), *tiles])
+        if payload != old:
+            if len(payload) != len(old):
+                raise MenuError(f"{screen['name']} / {why}: {len(tiles)} tiles but the run holds {old[0]}")
+        writes.append((offset, payload, f"raw {why}"))
+
+    # 7. single-byte code patches that make room for the English (e.g. narrowing a numeric field)
     for offset, expected, new, why in screen.get("patches", []):
         if ROM.read_bytes()[offset] != expected:
             raise MenuError(f"{screen['name']}: patch {offset:#08x} expected {expected:#04x} (ROM says "

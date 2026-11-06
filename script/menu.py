@@ -104,6 +104,25 @@ PARTY = {
 }
 SCREENS.append(PARTY)
 
+# Skills page: NOT enabled yet. Its tab, "use a skill" prompt and "nothing here" line all translate cleanly with base
+# 0xA2 (frame row 0x1169E, runs 0x1174E / 0x11755), but the two long help lines at the bottom are drawn from the SAME
+# glyph list, so rewriting the list turns them into garbage. The page can only ship once those two lines are translated
+# with it. Kept here as the analysed shape so the next round does not have to rediscover it.
+SKILLS = {
+    "name": "skills page (tab, prompt, empty line)",
+    "glyphs_at": 0x117AD,
+    "glyph_slots": 32,
+    "base": 0xA2,
+    "glyphs": " ABCDEFGHIJKLMNOPQRSTUVWXYZ",
+    "runs_at": None,
+    "frame_at": 0x1169E,
+    "frame": {0: "0E S K L 0E 00 00 00 00 0E 00 00 00 00 00 00 00 00 00 0E"},
+    "raw": [
+        (0x1174E, b"\x06\xa8\xa9\xaa\xab\xac\xad", "S E L E C T", "use-a-skill prompt"),
+        (0x11755, b"\x08\xae\xaf\xb0\xb1\xb2\xb3\xb4\xa6", "N O T H I N G A2", "nothing-here line"),
+    ],
+}
+
 # Small in-place text swaps: a page tab or similar label drawn from its own glyph list, where the box already has a
 # fixed number of cells. `old` must match the Japan dump exactly and the English must have the same glyph count, so
 # nothing moves - the same tiles simply render different characters.
