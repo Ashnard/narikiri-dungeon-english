@@ -204,6 +204,14 @@ English word does, and only は/い/え are free (H/P/T are the HP/TP labels: `0
 the rest are menu/d-pad glyphs). With the middle slot blanked, the two answers become `Y` and `N`: the row boxes read
 `Y` / `N` left-aligned, and the code-drawn box reads `▶Y ... N`. `YES`/`NO` would need five distinct slots.
 
+**Why `script/menu.py`'s `YESNO_BYTES` is present but commented out.** Replacing those three slots also changes `は`/`い`/
+`え` in Japanese text that is not translated yet, and there is at least one such consumer: the "you suspended the game"
+message, whose rows are baked menu tiles at `0x12770`-`0x127E0` (8 count-prefixed runs behind the pointer table at
+`0x127E4`, with a source string at `0x127F4`) that address `F8 F9 FA` for `は い え`. With the pair enabled that message
+rendered `Nらんでください` and `きNてしま`. Two ways forward, both recorded in the source comment: translate that message
+(and any other Japanese still using those slots), or find the code-drawn widget (below) and repoint its cells, which
+frees the three slots from being answer glyphs.
+
 ### The start menu composes small kana as separate glyphs
 
 The title screen's start menu (`さいしょからはじめる`) is one run of **ten** tiles at buffer row 1, columns 2..11:

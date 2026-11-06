@@ -199,18 +199,32 @@ SKILLS = {
 #
 # `BYTES` is the in-place byte form: (offset, old_bytes, new_bytes, why). `menu_patch` validates `old` against the Japan
 # dump and refuses a write whose target is not untouched, so a stale offset fails the build instead of shipping.
+#
+# DISABLED (measured, not cautious): translating the pair means overwriting slots 8,9,10 of the shared list, and that list
+# is ALSO what draws は/い/え in Japanese text that is not translated yet. The "you suspended the game" message proves it:
+# its rows are baked menu tiles at 0x12770-0x127E0 (8 count-prefixed runs behind the pointer table at 0x127E4) and they
+# address tiles F8/F9/FA for は/い/え. With the pair enabled that message rendered "Nらんでください" for
+# えらんでください and "きNてしま" for きえてしまいます - a glyph corruption this change would introduce, on a screen the
+# player passes through every time they quit.
+#
+# The patch itself is finished and correct (Y / N verified on the save-file screen and in the suspend confirm); it is
+# waiting on ONE of these:
+#   a) translate that message (and any other Japanese that still draws slots 8/9/10), or
+#   b) find the code that composes the third confirm widget - `work/sweep_box.py` narrows it to 0x10000-0x10400 - and
+#      repoint its cells at letter slots appended past the list, which frees は/い/え from being the answer glyphs.
+# Re-enabling is the list below, uncommented.
 YESNO_BYTES = [
     # --- the pair's own three slots of the shared list ---
-    (0x12D92, b"\xca", b"\x59", "generic UI slot 8 (tile 0xF8): は -> Y"),
-    (0x12D93, b"\xb2", b"\x20", "generic UI slot 9 (tile 0xF9): い -> blank"),
-    (0x12D94, b"\xb4", b"\x4e", "generic UI slot 10 (tile 0xFA): え -> N"),
+    # (0x12D92, b"\xca", b"\x59", "generic UI slot 8 (tile 0xF8): は -> Y"),
+    # (0x12D93, b"\xb2", b"\x20", "generic UI slot 9 (tile 0xF9): い -> blank"),
+    # (0x12D94, b"\xb4", b"\x4e", "generic UI slot 10 (tile 0xFA): え -> N"),
     # --- the two いいえ rows: (F9 F9 FA) -> (FA 00 00) = N + two blanks; the はい rows already read Y ---
-    (0x11398, b"\xf9", b"\xfa", "narrow いいえ row: first い -> N (0xFA)"),
-    (0x11399, b"\xf9", b"\x00", "narrow いいえ row: second い -> blank"),
-    (0x1139A, b"\xfa", b"\x00", "narrow いいえ row: え -> blank"),
-    (0x114DA, b"\xf9", b"\xfa", "wide いいえ row: first い -> N (0xFA)"),
-    (0x114DB, b"\xf9", b"\x00", "wide いいえ row: second い -> blank"),
-    (0x114DC, b"\xfa", b"\x00", "wide いいえ row: え -> blank"),
+    # (0x11398, b"\xf9", b"\xfa", "narrow いいえ row: first い -> N (0xFA)"),
+    # (0x11399, b"\xf9", b"\x00", "narrow いいえ row: second い -> blank"),
+    # (0x1139A, b"\xfa", b"\x00", "narrow いいえ row: え -> blank"),
+    # (0x114DA, b"\xf9", b"\xfa", "wide いいえ row: first い -> N (0xFA)"),
+    # (0x114DB, b"\xf9", b"\x00", "wide いいえ row: second い -> blank"),
+    # (0x114DC, b"\xfa", b"\x00", "wide いいえ row: え -> blank"),
 ]
 
 # Small in-place text swaps: a page tab or similar label drawn from its own glyph list, where the box already has a
