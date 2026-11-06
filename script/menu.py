@@ -88,6 +88,22 @@ ITEMS = {
 }
 SCREENS.append(ITEMS)
 
+# Formation page. Its tab and its "formation leader" header are one frame row at 0x11A18, and both words come from a
+# six-glyph list at 0x11A93: prefix `20 01 24`, then た れ つ リ ー ダ, base tile 0x44. The い of たいれつ is drawn from
+# another upload (tile 0xF9), so the row is た[い]れつ. Six slots only fit six distinct letters, so the wording is
+# TEAM (the page) and LEAD (the leader) - T,E,A,M,L,D is exactly six.
+PARTY = {
+    "name": "formation page (tab and leader header)",
+    "glyphs_at": 0x11A96,
+    "glyph_slots": 6,
+    "base": 0x44,
+    "glyphs": "TEAMLD",
+    "runs_at": None,
+    "frame_at": 0x11A18,
+    "frame": {0: "0E T E A M 0E 00 00 0E 00 T E A M 00 L E A D 0E"},
+}
+SCREENS.append(PARTY)
+
 # Small in-place text swaps: a page tab or similar label drawn from its own glyph list, where the box already has a
 # fixed number of cells. `old` must match the Japan dump exactly and the English must have the same glyph count, so
 # nothing moves - the same tiles simply render different characters.
