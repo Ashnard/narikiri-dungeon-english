@@ -104,12 +104,13 @@ PARTY = {
 }
 SCREENS.append(PARTY)
 
-# Skills page: NOT enabled yet. Its tab, "use a skill" prompt and "nothing here" line all translate cleanly with base
-# 0xA2 (frame row 0x1169E, runs 0x1174E / 0x11755), but the two long help lines at the bottom are drawn from the SAME
-# glyph list, so rewriting the list turns them into garbage. The page can only ship once those two lines are translated
-# with it. Kept here as the analysed shape so the next round does not have to rediscover it.
+# Skills page (B, A, A). Base tile 0xA2; list at 0x117AD begins と-く-ぎ-た-ん-ぜ-特-技-を-つ-か-う.
+# The page's text lives in FIVE count-prefixed runs: the tab (a frame row at 0x1169E), "use a skill" (0x1174E),
+# "nothing here" (0x11755) and the two help lines, which are runs of 17/16/15 tiles at 0x11765/0x11777/0x11788. All five
+# index the SAME glyph list, so they must be translated together - translating three of five left the help lines as
+# garbage (round 5) and the page was reverted.
 SKILLS = {
-    "name": "skills page (tab, prompt, empty line)",
+    "name": "skills page (tab, prompt, empty line, help)",
     "glyphs_at": 0x117AD,
     "glyph_slots": 32,
     "base": 0xA2,
@@ -120,8 +121,18 @@ SKILLS = {
     "raw": [
         (0x1174E, b"\x06\xa8\xa9\xaa\xab\xac\xad", "S E L E C T", "use-a-skill prompt"),
         (0x11755, b"\x08\xae\xaf\xb0\xb1\xb2\xb3\xb4\xa6", "N O T H I N G A2", "nothing-here line"),
+        (0x11765, b"\x11\x00\x00\xb9\x00\xb9\x00\xaf\xa2\xad\xba\xa3\xbb\xbc\xa5\xa8\xa9\xf8",
+         "T O A2 U S E A2 A A2 S K I L L A2 A2 A2", "help line 1"),
+        (0x11777, b"\x10\x00\xbd\xbe\xbf\xc0\xad\xaf\x00\xf0\xc1\xc2\xab\xac\xfa\xb3\xc3",
+         "P I C K A2 O N E A2 T H E N A2 A2 A2", "help line 2"),
+        (0x11788, b"\x0f\x00\x00\x00\xaf\xa2\xad\xba\xa3\xbb\xbc\xa5\xa8\xa9\xac\xc4",
+         "P R E S S A2 A A2 T O A2 U S E A2", "help line 3"),
     ],
 }
+# The help rows are NOT drawn from this list alone: a second upload writes into a subset of the same tiles, so letters
+# placed at those slots render as other glyphs. Enabling this without identifying that second list gives "T? ?S? A SKILL"
+# - the words render but individual letters garble - so the page stays disabled until the overlay is mapped.
+# SCREENS.append(SKILLS)
 
 # Small in-place text swaps: a page tab or similar label drawn from its own glyph list, where the box already has a
 # fixed number of cells. `old` must match the Japan dump exactly and the English must have the same glyph count, so
