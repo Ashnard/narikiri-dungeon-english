@@ -68,6 +68,26 @@ STATUS = {
 
 SCREENS = [STATUS]
 
+# Pages whose whole visible text is a single frame row with the glyph tiles baked in (a tab plus a submenu). There are
+# no runs to rewrite: `glyphs_at` holds the page's list, and the row's tiles are replaced with slots from that list.
+#
+# The items page row is `14 0E AA AB AC 0E 00*5 0E 00 AD AE AB 00 AF B0 B1 0E` at 0x1190F: tab (cols 1..3), then the
+# つかう / すてる submenu (cols 12..14 and 16..18). Its glyph list's base tile is 0xA7, and the three submenu cells each
+# hold three glyphs, so the English is `ITM` / `USE` / `DEL`.
+ITEMS = {
+    "name": "items page (tab and submenu)",
+    # codes start AFTER the `20 01 NN` prefix that sets the base tile (the prefix must be left alone)
+    "glyphs_at": 0x119D6,
+    # the shipped list is 47 codes, but the uploader wraps at 32 slots, so 32..46 overwrite 0..14 anyway
+    "glyph_slots": 32,
+    "base": 0xAA,
+    "glyphs": " ABCDEFGHIJKLMNOPQRSTUVWXYZ",
+    "runs_at": None,
+    "frame_at": 0x1190F,
+    "frame": {0: "0E I T M 0E 00 00 00 00 00 0E 00 U S E 00 D E L 0E"},
+}
+SCREENS.append(ITEMS)
+
 # Small in-place text swaps: a page tab or similar label drawn from its own glyph list, where the box already has a
 # fixed number of cells. `old` must match the Japan dump exactly and the English must have the same glyph count, so
 # nothing moves - the same tiles simply render different characters.

@@ -44,24 +44,24 @@ def win(offset):
     return BANK + (offset % 0x4000)
 
 
-def tiles_for(spec, glyphs):
+def tiles_for(spec, glyphs, base=GLYPH_BASE):
     if isinstance(spec, str):
         out = []
         for ch in spec:
             if ch not in glyphs:
                 raise MenuError(f"character {ch!r} is not in the glyph list {glyphs!r}")
-            out.append(GLYPH_BASE + glyphs.index(ch))
+            out.append(base + glyphs.index(ch))
         return out
     if isinstance(spec, (list, tuple)):
         return [int(v) for v in spec]
     raise MenuError(f"unsupported spec {spec!r}")
 
 
-def frame_tiles(spec, glyphs):
+def frame_tiles(spec, glyphs, base=GLYPH_BASE):
     tiles = []
     for token in spec.split():
         if len(token) == 1 and token in glyphs:
-            tiles.append(GLYPH_BASE + glyphs.index(token))
+            tiles.append(base + glyphs.index(token))
         elif len(token) == 2:
             tiles.append(int(token, 16))
         else:
@@ -72,6 +72,7 @@ def frame_tiles(spec, glyphs):
 def build_screen(screen):
     """Return [(offset, bytes, why)] for one screen, fully validated."""
     glyphs = screen["glyphs"]
+    base = screen.get("base", GLYPH_BASE)
     slots = screen["glyph_slots"]
     if len(glyphs) > slots:
         raise MenuError(f"{screen['name']}: {len(glyphs)} glyphs in {slots} slots")
@@ -90,38 +91,36 @@ def build_screen(screen):
     codes = bytes(insert.ENGLISH[ch] for ch in padded) + b"\x00"
     writes.append((screen["glyphs_at"], codes, "glyph list"))
 
-    # 2. runs, recording where each one lands
+    # 2. runs, recording where each one lands (a page may have no runs at all - its text can live entirely in a frame row)
     stream = bytearray()
     addresses = []
-    for spec in screen["runs"]:
-        tiles = tiles_for(spec, glyphs)
+    for spec in screen.get("runs") or []:
+        tiles = tiles_for(spec, glyphs, base)
         if not tiles:
             raise MenuError(f"{screen['name']}: empty run {spec!r}")
         if len(tiles) > 0xFF:
             raise MenuError(f"{screen['name']}: run {spec!r} is too long")
         addresses.append(win(screen["runs_at"] + len(stream)))
         stream += bytes([len(tiles), *tiles])
-    if screen["runs_at"] + len(stream) > screen["glyphs_at"]:
-        raise MenuError(f"{screen['name']}: runs ({len(stream)} bytes) would overrun the glyph list")
-    writes.append((screen["runs_at"], bytes(stream), f"runs ({len(stream)} bytes)"))
+    if stream:
+        if screen["runs_at"] + len(stream) > screen["glyphs_at"]:
+            raise MenuError(f"{screen['name']}: runs ({len(stream)} bytes) would overrun the glyph list")
+        writes.append((screen["runs_at"], bytes(stream), f"runs ({len(stream)} bytes)"))
 
     # 3. re-point the display list at the new run addresses (5-byte records: 01 <dst16> <src16>)
-    dl = screen["display_list"]
-    for i, run_index in enumerate(screen["list_runs"]):
-        rec = dl + i * 5
-        if rec + 5 > len(ROM.read_bytes()):
-            raise MenuError("display list out of range")
+    for i, run_index in enumerate(screen.get("list_runs") or []):
+        rec = screen["display_list"] + i * 5
         addr = addresses[run_index]
         writes.append((rec + 3, bytes([addr & 0xFF, addr >> 8]), f"display-list src -> run {run_index}"))
 
     # 4. immediates for the runs drawn by code
-    for offset, run_index in zip(screen["code_refs"], screen["code_runs"]):
+    for offset, run_index in zip(screen.get("code_refs") or [], screen.get("code_runs") or []):
         addr = addresses[run_index]
         writes.append((offset, bytes([addr & 0xFF, addr >> 8]), f"code ref -> run {run_index}"))
 
     # 5. frame rows that carry text
     for index, spec in screen.get("frame", {}).items():
-        tiles = frame_tiles(spec, glyphs) if isinstance(spec, str) else tiles_for(spec, glyphs)
+        tiles = frame_tiles(spec, glyphs, base) if isinstance(spec, str) else tiles_for(spec, glyphs, base)
         if len(tiles) != 20:
             raise MenuError(f"{screen['name']}: frame record {index} has {len(tiles)} tiles, expected 20")
         writes.append((screen["frame_at"] + index * 21 + 1, bytes(tiles), f"frame row {index}"))
