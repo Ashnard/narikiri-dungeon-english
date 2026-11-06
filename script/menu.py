@@ -152,6 +152,10 @@ LITERALS = [
     (0x118D0, b"\xbf\xb3\x1c", "EQP", "equipment tab and header (so-u-bi)"),
     (0x118D5, b"\xfb\x72\xed", "BDG", "badge label (ba-tsu-ji)"),
     (0x118D8, b"\x74\x7b\x81\x7e\x9b\xb0", "ACCESS", "accessory label (a-ku-se-sa-ri-)"),
+    # Items page CATEGORY labels: NOT translated. An attempt assumed a-ku-se-sa-ri's slots were exclusive and was
+    # wrong - the a (slot 28) is shared with shi-na-ri-o-a-i-te-mu, which then rendered with holes. The items list packs
+    # its words tightly, so the tab and submenu rows must be repointed at dedicated slots before anything on this page
+    # can be translated safely.
     # Items page (B, down, down, A). Its list at 0x119D6 is do-u-gu / tsu-ka-u / su-te-ru / ... with base tile 0xAA. The
     # three words SHARE one slot: do-u-gu is slots 0,1,2 and tsu-ka-u is slots 3,4,1, so the letter on slot 1 has to
     # suit both. With slot 1 = T the tab is ITM and the submenu is GET / DEL; the category words further down the list
