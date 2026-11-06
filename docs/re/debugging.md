@@ -610,3 +610,31 @@ over 460 frames (not even the cursor), so a state cannot be used to make the gam
 because a savestate restores VRAM: the tiles stay the old build's until something redraws them, so mgbarun verifies "the
 screen as the player saw it", not a change just made. The two ways forward for a redraw are a PyBoy route to the same
 screen (input works there) or fixing `gbdbg`'s jump-into-data boot.
+
+## Round 6: the three "watchpoint" routes in this repo are all dead ends - measured, with numbers
+
+Everything below was measured on `build/topnd_en.gbc`, so the next session does not have to re-derive it. The short
+version: **there is currently no working way to find the instruction that writes a given cell on this ROM.** That is the
+single blocker behind the in-game `はい`/`いいえ` widget, the status-detail row-14 labels and the name entry.
+
+| route | verdict | evidence |
+|---|---|---|
+| `gbdbg` (binjgb) watchpoints | **ROM does not boot** | blank screen, tile maps zero, PC parked in a byte run that does not decode (`0b 0c 0d fc`) - the game jumped into data. binjgb does pick CGB (`IS_CGB = !force_dmg && cgb_flag == CGB_FLAG_SUPPORTED`), so it is a core behaviour difference |
+| `mgbarun` (libmgba) | **renders, cannot drive** | loads a raw `0x11800` state and writes correct PNGs, but `first:last:KEY` presses change nothing over 460 frames; a cold boot renders with a broken palette (green/black logo) because the state carries the CGB palettes and a fresh boot does not |
+| PyBoy bulk execution hooks (`work/store_watch.py`) | **silently useless above ~100 hooks** | 1 hook on `0x40C1` fires 15 times on one press; 100 hooks on bank 5 store sites fire 4 times in 400 frames; **1370 hooks fire 0 times**, and 21344 fire 0 times. So "the watch found no write" from rounds 3-5 was a broken harness, not evidence about the game |
+
+Two extra facts worth keeping. A savestate restores VRAM, so any verification that loads a state renders **the old
+build's tiles** - a ROM change cannot show up until the screen is redrawn by gameplay (this is why the save-screen patch
+in `script/menu.py` stays commented out). And the in-game confirm box's 15 glyph commands on an A press are the
+*description* text (`LIFE EXPERIENCE` is 15 characters); the `はい`/`いいえ` cells are written by something else entirely,
+so following the glyph-command hook does not lead to the pair.
+
+What would actually unblock it, in order of cost:
+1. **BGB** (Windows GUI debugger) with a real write watchpoint - not installed; it has "access breakpoints" on a
+   memory range, which is exactly the missing capability.
+2. Any emulator whose debugger can boot this ROM with watchpoints (`sameboy`, `binjgb` with the jump-into-data fixed).
+3. A hand-rolled instrumented build: patch the game's own code to log to WRAM, e.g. a stub that writes a marker when a
+   specific routine runs, then read the marker from PyBoy. Costly but works with the tools present.
+
+Until one of those is available, the honest state is: the four remaining UI items are measured but not translatable, and
+`docs/status.md` carries every address found so far.
