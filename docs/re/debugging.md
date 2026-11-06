@@ -49,7 +49,26 @@ Two dead ends worth recording, so they are not repeated:
 Next step: catch the glyph-composition routine by watching the **tile data** it writes, which needs a VRAM read that
 does not go through the PPU-blocked path (compare `emulator_get_tile_data()` snapshots, or watch the tile-map array).
 
-## The first VRAM watchpoint hit: `web 0x0653`
+## Harness state at round 27
+
+Working and verified: ROM loads and boots, `frames`/`step`/`press` (input proven by differing screenshots), `regs`,
+`read`/`write`, `dis`, `tilemap 9800|9c00`, `tiledata FIRST COUNT` (ASCII art of tile bitmaps), `fbstat`, `shot` (PPM),
+`save`/`load`, `ticks`, and `watchm ADDR MAXFRAMES KEY MINVAL` - the two-pass tile-map watchpoint that reported the
+`0x0653` fill write. `bt` walks the stack for return addresses (mGBA's own backtrace says GB stack tracing is
+unsupported, so this is a scan of SP upwards, disassembling the CALL before each plausible return address).
+
+Frame budget is the current tuning problem: `watchm` only presses its KEY once, and reaching the prologue needs
+**alternating `press a` and `press start` with ~20 frames between, roughly 200-400 times** (the `deep.sh` recipe).
+`frames 600` plus 120 `press a` alone does NOT reach the dialogue - the map stays all zero. So the next watch should
+first replay the known-good input sequence, then arm.
+
+Tuning notes that cost time this round:
+- Pass 2 must replay the key press as well as the frame count, or it follows a different timeline and the frame number
+  means nothing.
+- Filtering (MINVAL) has to happen in **pass 1**, not pass 2: the box fill lands hundreds of frames before the glyph, and
+  stepping instructions across that gap costs orders of magnitude more than skipping frames does.
+
+## The first VRAM watchpoint hit: 0x0653
 
 With the harness bugs fixed, the two-pass tile-map watch caught a real write from a fresh boot:
 
