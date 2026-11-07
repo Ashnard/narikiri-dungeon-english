@@ -205,6 +205,10 @@ def t_menu_applied():
         raise RuntimeError("change menu list upload is not LD HL,0x6AD4 at 0x21042")
     if bytes(expected[0x12AD4:0x12AD8]) != b"\x20\x01\x83\x41":
         raise RuntimeError("change menu glyph list at 0x12AD4 is not the English alphabet")
+    if bytes(expected[0x4DD1:0x4DDB]) != b"\x49\x53\x20\xa2\x05\xe8\xfd\xa3\x20\x00":
+        raise RuntimeError("personality-change template at 0x4DD1 is not English")
+    if bytes(expected[0x2D603:0x2D607]) != b"\x49\x54\x45\x4d":
+        raise RuntimeError("battle-result title list at 0x2D603 is not ITEM")
     ins.fix_checksum(expected)
     built = (ROOT / "build" / "topnd_en.gbc").read_bytes()
     if bytes(expected) != built:
