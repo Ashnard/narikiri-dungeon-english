@@ -62,6 +62,23 @@ static uint32_t reg(const char* name) {
 }
 
 static void onEntered(struct mDebuggerPlatform* p, enum mDebuggerEntryReason reason, struct mDebuggerEntryInfo* info) {
+  if (reason == DEBUGGER_ENTER_BREAKPOINT) {
+    static unsigned char sb[0x11800];
+    unsigned bank = 0, wbank = 0;
+    if (core->saveState(core, sb)) { bank = sb[0x168] | (sb[0x169] << 8); wbank = sb[0x16A]; }
+    printf("BREAK pc=%04X bank=%02X wram=%02X sp=%04X hl=%04X de=%04X bc=%04X af=%04X\n",
+           (unsigned) reg("pc"), bank, wbank, (unsigned) reg("sp"), (unsigned) reg("hl"),
+           (unsigned) reg("de"), (unsigned) reg("bc"), (unsigned) reg("af"));
+    unsigned sp = (unsigned) reg("sp");
+    if (sp >= 0xC000 && sp < 0xE000) {
+      unsigned base = 0x4400 + (sp - 0xC000);
+      printf("  stack:");
+      for (int j = 0; j < 5; j++) printf(" %04X", sb[base + j * 2] | (sb[base + j * 2 + 1] << 8));
+      printf("\n");
+    }
+    fflush(stdout);
+    exit(0);
+  }
   if (reason != DEBUGGER_ENTER_WATCHPOINT) return;
   if (hits >= hitLimit) return;
   if (info->type.wp.newValue == info->type.wp.oldValue) return;
@@ -178,6 +195,17 @@ int main(int argc, char** argv) {
   if (wt && !strcmp(wt, "rw")) wp.type = WATCHPOINT_RW;
   ssize_t id = dbg.platform->setWatchpoint(dbg.platform, &wp);
   fprintf(stderr, "watchpoint %04X type=%d id=%ld\n", watchAddr, wp.type, (long) id);
+  const char* br = getenv("BREAK");
+  if (br && *br) {
+    struct mBreakpoint bp;
+    memset(&bp, 0, sizeof(bp));
+    bp.address = (uint32_t) strtoul(br, NULL, 16);
+    bp.segment = -1;
+    bp.type = BREAKPOINT_HARDWARE;
+    ssize_t bid = dbg.platform->setBreakpoint(dbg.platform, &bp);
+    fprintf(stderr, "breakpoint %04X id=%ld\n", bp.address, (long) bid);
+    dbg.state = DEBUGGER_RUNNING;
+  }
 #else
   fprintf(stderr, "built without USE_DEBUGGERS\n");
 #endif
