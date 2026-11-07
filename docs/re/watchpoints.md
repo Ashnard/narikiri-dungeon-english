@@ -49,8 +49,12 @@ The MARTEL page loader reads **bank 3 `0x6048` as a page-encoded text stream**, 
 - The page bank/pointer/font at bank `0x26` `0x58FC` are identical; `CCD7=8` in both.
 
 So the translation replaced page-encoded data with normal text; the page loader's `0x24CA` loop is the symptom.
-The fix is **encode English into the page format** (derive the code/font mapping from the JP stream and the font page)
-or **reroute** the event to the normal dialogue renderer; not a pointer/loop patch.
+The decoder at `0x24B3` treats each byte as a **bitfield** (four `RLCA` tests, then a low-3-bit `RST 00` jump table at
+`0x24D0`). `0x24CA: JR C,24CA` is the **invalid/hang** command: bit 3 set with bits 7..4 clear. The JP program bytes
+avoid that pattern; ASCII like `0x45`/`0x41` hit it. This is a compressed page program, not a plain glyph string.
+
+The fix is **encode English into the page program** (derive the opcodes from the JP program and the font page) or
+**reroute** the event to the normal dialogue renderer; not a pointer/loop patch.
 
 ## Next targets
 
