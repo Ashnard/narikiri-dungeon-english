@@ -13,7 +13,8 @@ helps most.
 ## Translation status
 
 _**Translated:** every dialogue line, the nine pause-menu screens, the title, the name screen, the battle
-vocabulary and the narikiri change menu are English. Beta11 fixes the **girl-face page copy**: the pause/status/event
+vocabulary and the narikiri change menu are English. Beta12 fixes the **personality prompt wrap** (`WHAT IS` /
+`PERSONALITY?`); the beta9 `ss3` lock did not reproduce from the battery save and was a stale savestate. Beta11 fixes the **girl-face page copy**: the pause/status/event
 font page pulled a two-byte-shifted face from `0x7E30`; a hook now copies the correct face at `0x7EF0` and the original
 font tail from `0x7E70`. Beta10 fixed the item menu's empty-list line (`なにもありません` -> `NOTHING`); beta9 fixed the
 beta8 playtest's personality message and `<ITEM>` title and applied the Aselia-wiki names. What is left is verification
@@ -36,8 +37,8 @@ non-magic battle names (see `docs/handoff-battle-names.md`)._
 
 **Note for translators:** the game's font is uppercase only - there are no lowercase glyphs.
 
-Play the current build as `build/topnd_en_beta11.gbc` (SHA-1 `EF6DCC1CB4B1D178EB5D7953771221E5F3543376`), or apply
-`dist/topnd_en_beta11.ips` to your own dump. Open work and how to continue: **`docs/handoff.md`**; the battle-name work
+Play the current build as `build/topnd_en_beta12.gbc` (SHA-1 `07B86A97CD3B5F8E3D64B7D94894213DD61050AA`), or apply
+`dist/topnd_en_beta12.ips` to your own dump. Open work and how to continue: **`docs/handoff.md`**; the battle-name work
 and what still needs a fresh battle: **`docs/handoff-battle-names.md`**; detailed log: `docs/status.md`.
 
 ## What's here
@@ -66,7 +67,7 @@ cd <repo>
 python -X utf8 tools/check_rom.py                     # verifies the dump
 python -X utf8 tools/build.py                         # -> build/topnd_en.gbc
 python -X utf8 tools/check.py                         # 14 guards: text, slots, boot, menus, title art, battle names, name keys
-python -X utf8 tools/make_ips.py --out dist/topnd_en_beta11.ips   # verified by applying it back
+python -X utf8 tools/make_ips.py --out dist/topnd_en_beta12.ips   # verified by applying it back
 ```
 
 ## Reference material
