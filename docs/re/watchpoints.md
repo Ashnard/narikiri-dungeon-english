@@ -92,6 +92,8 @@ The altar starter is bank 7 file `0x1C037`: it loads `CCD5/CCD6`, sets `A=3`, an
 
 The page decoder builds a **display list**, not text: `0x500F`/`0x5039` append 5-byte records (`C`, `B`, `E`, `0`, `0`) at `CCDD/CCDE`; `0x4F4D` adds a record offset. The tables `0x56D9`/`0x56DF` are 3-byte **code -> routine** entries (`0x5886`, `0x588F`, `0x65C4`, `0x58EB`, `0x5916`, ...). The page font at `0x58FC` is the glyph bank those routines read. So the page program is a custom display-list program plus a custom compressed font. English needs a new page font/program or a full page-image replacement - not a text edit, pointer, skip, or reroute.
 
+**The lock is not the page loader for ss3.** The beta9 lock state `ss3.state` dumps as PC `D682`, SP `C0FF`, bank 6, stack `0046 2401 009A`; D682 is WRAM data (`ED`, illegal opcode), not the page loop. A custom handler installed at the bank 5 page loader `0x507C` was not reached; the 0xC6AA/D682 jump happens before the page loader. The page/font corruption is producing a bad jump into WRAM data, so the next target is the jump source, not the page compiler entry.
+
 **OAM mapping (PyBoy, beta11):**
 
 | screen | OAM 36..39 tiles | flags |
