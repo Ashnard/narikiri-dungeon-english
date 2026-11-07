@@ -142,6 +142,23 @@ int main(int argc, char** argv) {
     if (!core->loadState(core, st)) { fprintf(stderr, "loadState failed (%ld)\n", sz); return 1; }
     free(st);
     fprintf(stderr, "state loaded: %s (%ld bytes)\n", statePath, sz);
+    if (getenv("DUMP")) {
+      static unsigned char db[0x11800];
+      if (core->saveState(core, db)) {
+        unsigned pc = db[0x2A] | (db[0x2B] << 8);
+        unsigned sp = db[0x28] | (db[0x29] << 8);
+        unsigned bank = db[0x168] | (db[0x169] << 8);
+        printf("STATE pc=%04X sp=%04X bank=%02X hl=%02X%02X de=%02X%02X bc=%02X%02X af=%02X%02X\n",
+               pc, sp, bank, db[0x26], db[0x27], db[0x24], db[0x25], db[0x22], db[0x23], db[0x20], db[0x21]);
+        printf("STACK:");
+        for (int j = 0; j < 8; j++) {
+          unsigned a = 0x4400 + (sp - 0xC000) + j * 2;
+          if (a + 1 < sizeof(db)) printf(" %04X", db[a] | (db[a + 1] << 8));
+        }
+        printf("\n");
+        fflush(stdout);
+      }
+    }
     for (int i = 0; i < 2; i++) core->runFrame(core);
   }
 
