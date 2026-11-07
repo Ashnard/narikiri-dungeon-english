@@ -677,6 +677,27 @@ STATS_DETAIL = {
         (0x11CB4, b"\x06\xc4\xbc\xc5\xc6\x98\xc7", "D5 CA D0 DA D7 D0", "heading: costume -> OUTFIT"),
         (0x11CBB, b"\x03\xc8\xc9\xca", "CB C8 C9", "heading: badge -> BDG"),
         (0x11CBF, b"\x06\xcb\x99\xcc\xcd\xce\x98", "D1 D8 D8 D3 CF CF", "heading: accessory -> ACCESS"),
+        # The personality page's trait labels: 15 five-cell runs whose tiles are this list's kana (0x8C..0xAA) plus the
+        # shared list's い at 0xF9. Each label is right-aligned in five cells, so a short word keeps its leading 0x00
+        # placeholders. Counts are unchanged (5), so nothing moves; only the tiles change.
+        #   sunao KIND   hyoukin COMIC   nekketsu EAGER   daaku DARK   omoiyari CARE   monozuki KEEN
+        #   sunao KIND   ochame TEASE    iroke PULL      ijwaru MEAN    itawari GRACE   monozuki KEEN
+        #   chuujitsu TRUE   tomodachi PALS   yasei FERAL
+        (0x11BA4, b"\x05\x00\x00\x8c\x8d\x8e", "00 C7 D7 D2 C8", "trait sunao -> KIND"),
+        (0x11BAA, b"\x05\x8f\x90\x91\x92\x93", "D8 D5 DE D7 D8", "trait hyoukin -> COMIC"),
+        (0x11BB0, b"\x05\x00\x94\x95\x96\x89", "D3 D1 C9 D3 DD", "trait nekketsu -> EAGER"),
+        (0x11BB6, b"\x05\x00\x00\x97\x98\x99", "00 C8 D1 DD C7", "trait daaku -> DARK"),
+        (0x11BBC, b"\x05\x8e\x9a\xf9\x9b\x9c", "DC D8 D1 DD D3", "trait omoiyari -> CARE"),
+        (0x11BC2, b"\x05\x00\x9a\x9d\x9e\x92", "00 C7 D3 D3 D2", "trait monozuki -> KEEN"),
+        (0x11BD4, b"\x05\x00\x00\x8c\x8d\x8e", "00 C7 D7 D2 C8", "trait sunao -> KIND (second page)"),
+        (0x11BDA, b"\x05\x00\x8e\x9f\xa0\xa1", "D0 D3 D1 CF D3", "trait ochame -> TEASE"),
+        (0x11BE0, b"\x05\x00\x8e\xf9\xa2\x96", "00 DB CA D9 D9", "trait iroke -> PULL"),
+        (0x11BE6, b"\x05\x00\xf9\xa3\xa4\xa5", "00 DE D3 D1 D2", "trait ijiwaru -> MEAN"),
+        (0x11BEC, b"\x05\x00\xf9\xa6\xa4\x9c", "C9 DD D1 D8 D3", "trait itawari -> GRACE"),
+        (0x11BF2, b"\x05\x00\x9a\x9d\x9e\x92", "00 C7 D3 D3 D2", "trait monozuki -> KEEN (second page)"),
+        (0x11C04, b"\x05\x9f\xa7\x91\xa3\x89", "00 D0 DD CA D3", "trait chuujitsu -> TRUE"),
+        (0x11C0A, b"\x05\x00\xa8\x9a\xa9\x9f", "00 DB D1 D9 CF", "trait tomodachi -> PALS"),
+        (0x11C10, b"\x05\x00\x00\x9b\xaa\xf9", "DA D3 DD D1 D9", "trait yasei -> FERAL"),
     ],
     # The つよさ tab is NOT drawn from a row in this region: writing at 0x11AA7 and then 0x11AAD left the tab unchanged,
     # and those addresses are inside other structures, so both attempts are removed rather than left as blind writes.
