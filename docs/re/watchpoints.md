@@ -131,3 +131,7 @@ menu code (or catch it with a state before the status setup).
   identify the code/glyph/length/end bytes and encode the English page.
 - The MARTEL page end: `0xCCE7` and `0xFFD4`, plus the page decoder `0x24B3`; watch `CCE7` for the value `2`
   and compare JP/EN.
+
+## Route/timing caveat (2026-...)
+
+A `settle`-based title-menu route started NEW GAME, not CONTINUE SAVE; the explicit DOWN + LOAD DATA prompt also failed to load in one run. A fixed save load (`start,a,a,a` with waits) does load the house (PC `0x1E61`), but following it with `settle` on the room crashes at `0xFED5`, because `nd.text_tiles` cannot distinguish a dialogue box from a map (see the warning in `nd.py`). The page has not yet been tested with a reliable, save-loaded route; the fixed-wait page lock may be partly route timing, and the English page command data still needs verification.
