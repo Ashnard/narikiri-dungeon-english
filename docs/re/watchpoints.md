@@ -80,6 +80,20 @@ fixing the small face by changing `0x8240` also changes the page font. The corre
 
 The name screen already uses the correct face at `0x30`, so the tile set exists.
 
+**OAM mapping (PyBoy, beta11):**
+
+| screen | OAM 36..39 tiles | flags |
+|---|---|---|
+| pause | `0x04,0x05,0x06,0x07` | `0x10` (palette 0) |
+| status | `0x24,0x25,0x26,0x27` | `0x11` (palette 1) |
+
+The pause face is already palette 0 and is not the page-font tile. The **status HUNT icon is tile 0x24 on the page
+font page**: that is why the face fix and the page font are coupled. The separate-tile fix is to write the face to
+`0x8300` (tile `0x30`) and point OAM 36..39 at `0x30..0x33` with palette 0; then leave `0x8240` alone.
+The generic writer is bank 6 `0x4D30` (`B`=attribute, `C`=tile). The status-page route in mGBA from the battery
+save does not redraw after load, so the tile writer was not caught; use a PyBoy-driven state or disassemble the
+status-page sprite setup next.
+
 ## Next targets
 
 - `0xC693` with `WATCH_NEW=11` on a route that reaches the status page, to get the `B=0x11` caller.
