@@ -197,6 +197,14 @@ def t_menu_applied():
     map_names.apply(expected, data)
     import title_art
     title_art.apply(expected, data)
+    # The change menu's glyph list is uploaded by `LD HL,0x6AD4` at 0x21042. menu_patch's relocate ref must be the
+    # operand (0x21043), not the opcode address: writing 0x21042 replaces the 0x21 and turns the upload into a CALL that
+    # never runs, and the screen silently draws another page's tiles. The build recipe alone cannot see that (it matches
+    # the recipe), so pin the instruction and the replaced list here.
+    if bytes(expected[0x21042:0x21045]) != b"\x21\xd4\x6a":
+        raise RuntimeError("change menu list upload is not LD HL,0x6AD4 at 0x21042")
+    if bytes(expected[0x12AD4:0x12AD8]) != b"\x20\x01\x83\x41":
+        raise RuntimeError("change menu glyph list at 0x12AD4 is not the English alphabet")
     ins.fix_checksum(expected)
     built = (ROOT / "build" / "topnd_en.gbc").read_bytes()
     if bytes(expected) != built:

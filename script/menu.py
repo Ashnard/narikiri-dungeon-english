@@ -707,3 +707,82 @@ STATS_DETAIL = {
 # because the appended glyphs do not land at base+73 on this page (they land at base+70: S at tile 0xCF). Round 31 measured
 # the real offset and the page has shipped since; the class-name/requirement fixes are in BYTES and the `raw` run below.
 SCREENS.append(STATS_DETAIL)
+
+# The narikiri change menu (the DRESSKIT item opens it): a costume list page and a detail page. Its glyph list at
+# 0x12AD4 (prefix `20 01 83` -> base tile 0xA3, 56 glyphs) is uploaded through the single `LD HL,0x6AD4` at 0x21042 and
+# is used ONLY by this screen family, so it is replaced outright with the English alphabet: slot i -> tile 0xA3+i,
+# A-Z then a space at slot 26, filler spaces, and the dot glyph `・` kept at slot 55 because the list-row separators are
+# the hardcoded tile 0xDA (code at 0x21D1B fills the row with 0xDA, not a run). Runs whose English fits the original
+# tile count stay in place; the four that grow (MASTER, header, 特技, 特技のかず) move into bank 4's zero tail at 0x13C30 and
+# the `LD HL,<run>` operands in bank 8 are re-pointed. The frame row at 0x12974 is the tab (きがえ) and the three
+# header options; its spaces at columns 12 and 15 are the cursor cells, so the option layout keeps a blank before each.
+CHANGE_MENU = {
+    "name": "narikiri change menu (costume list and detail)",
+    "relocate": (0x12AD4, 0x21043),   # operand of LD HL,0x6AD4 at 0x21042
+    "base": 0xA3,
+    "raw_glyphs": bytes([
+        0x20, 0x01, 0x83,                                  # prefix: base = 0x20 + 0x83 = 0xA3
+        0x41, 0x42, 0x43, 0x44, 0x45, 0x46, 0x47, 0x48,    # slots 0..7   A B C D E F G H
+        0x49, 0x4A, 0x4B, 0x4C, 0x4D, 0x4E, 0x4F, 0x50,    # slots 8..15  I J K L M N O P
+        0x51, 0x52, 0x53, 0x54, 0x55, 0x56, 0x57, 0x58,    # slots 16..23 Q R S T U V W X
+        0x59, 0x5A, 0x20,                                  # slots 24..26 Y Z space
+        0x20, 0x20, 0x20, 0x20, 0x20, 0x20, 0x20, 0x20,    # slots 27..54: 28 filler spaces
+        0x20, 0x20, 0x20, 0x20, 0x20, 0x20, 0x20, 0x20,
+        0x20, 0x20, 0x20, 0x20, 0x20, 0x20, 0x20, 0x20,
+        0x20, 0x20, 0x20, 0x20,
+        0xA5,                                              # slot 55 -> tile 0xDA: keep the dot the list rows draw
+    ]),
+    "frame_at": 0x1295F,
+    # row 1: tab CHG (cols 1..3), divider, cursor cell, ON RM SEE (cols 10..18; the blanks at 12 and 15 are the cursors)
+    "frame": {1: "0E A5 AA A9 0E 00 00 00 0E 00 B1 B0 00 B4 AF 00 B5 A7 A7 0E"},
+    "raw": [
+        # stat labels: the same four-tile slots the STA page uses, rewritten in place (counts unchanged)
+        (0x12A45, b"\x04\xab\xac\xad\xa3", "A3 B6 AD BD", "ATK"),
+        (0x12A4A, b"\x04\xae\xac\xaf\xb0", "A6 A7 A8 BD", "DEF"),
+        (0x12A4F, b"\x04\xb1\xb2\xb0\xb3", "AB B0 B6 BD", "INT"),
+        (0x12A54, b"\x04\xb4\xb5\xb6\xb7", "A3 A9 AB BD", "AGI"),
+        # "remaining CP" on the list rows and the CP label on the detail page
+        (0x12A6B, b"\x02\xb8\xfc", "A5 B2", "CP label"),
+        (0x12A6E, b"\x02\xb9\xba", "A5 B2", "remaining CP"),
+        # きられません -> CANNOT
+        (0x12A76, b"\x06\xa3\xbf\xc0\xc1\xc2\xaa", "A5 A3 B0 B0 B1 B6", "cannot wear"),
+        # パラメーター -> PARAMS
+        (0x12A88, b"\x06\xc6\xc7\xc8\xbe\xbd\xbe", "B2 A3 B4 A3 AF B5", "parameters"),
+        # いちらんにもどる -> BACK
+        (0x12A8F, b"\x08\xf9\xb1\xbf\xaa\xc9\xca\xcb\xa5", "A4 A3 A5 AD BD BD BD BD", "back to list"),
+        # ひつようなもの -> NEEDED
+        (0x12A98, b"\x07\xcc\xcd\xce\xac\xcf\xca\xd0", "B0 A7 A7 A6 A7 A6 BD", "needed"),
+        # <ひつようなマスターコスチューム> -> NEED MSTR SUIT
+        (0x12AB3, b"\x11\xd3\xcc\xcd\xce\xac\xcf\xbb\xbc\xbd\xbe\xd4\xbc\xd5\xd6\xbe\xd7\xd8",
+         "B0 A7 A7 A6 BD AF B5 B6 B4 BD B5 B7 AB B6 BD BD BD", "required master costume"),
+        # なにもありません -> NOTHING
+        (0x12AC5, b"\x08\xcf\xc9\xca\xb9\xb2\xc1\xc2\xaa", "B0 B1 B6 AA AB B0 A9 BD", "nothing here"),
+    ],
+}
+SCREENS.append(CHANGE_MENU)
+
+# The four change-menu runs that need more tiles than their originals: (new file offset, old zero bytes, new run).
+# Addresses are bank 4 CPU 0x7C30..0x7C4C, i.e. file 0x13C30..0x13C4C, in the equip-page list's zero tail.
+BYTES += [
+    # The item menu's bottom-bar count label しょじ (possession) - a 3-glyph run plus a small icon, drawn from the item
+    # list's own slots 8..10 (tiles 0xB2..0xB4) and its appended letter slots. It also appears on the costume
+    # encyclopedia's page (a second copy of the same run). Three letters fit the label's 3 glyph cells: GOT.
+    (0x11984, bytes.fromhex("04 B2 B3 B4 1F"), bytes.fromhex("04 E7 E8 D7 1F"), "items: possession label -> GOT"),
+    (0x126AC, bytes.fromhex("04 B2 B3 B4 1F"), bytes.fromhex("04 E7 E8 D7 1F"), "costume encyclopedia: possession label -> GOT"),
+    (0x13C30, bytes(5), bytes.fromhex("04 AF B5 B6 B4"), "change menu: MASTER run (4 -> MSTR)"),
+    (0x13C35, bytes(9), bytes.fromhex("08 B9 A7 A3 B4 BD A7 B5 A5"), "change menu: header きる やめる -> WEAR ESC"),
+    (0x13C3E, bytes(7), bytes.fromhex("06 B5 AD AB AE AE B5"), "change menu: 特技 -> SKILLS"),
+    (0x13C45, bytes(8), bytes.fromhex("07 B5 AD AB AE AE B5 BD"), "change menu: 特技のかず -> SKILLS"),
+    # The old runs are dead once their code sites are re-pointed, but their slots now decode as letters when the list is
+    # replaced, so blank them: a missed site then renders nothing instead of a garbage word.
+    (0x12A71, b"\x04\xbb\xbc\xbd\xbe", b"\x04\xbd\xbd\xbd\xbd", "old MASTER run blanked"),
+    (0x12A7D, b"\x07\xa3\xa5\x00\x00\xb6\xc3\xa5", b"\x07\xbd\xbd\xbd\xbd\xbd\xbd\xbd", "old header run blanked"),
+    (0x12A85, b"\x02\xc4\xc5", b"\x02\xbd\xbd", "old 特技 run blanked"),
+    (0x12ACE, b"\x05\xc4\xc5\xd0\xa9\xa8", b"\x05\xbd\xbd\xbd\xbd\xbd", "old 特技のかず run blanked"),
+    # re-point the six LD HL,<run> operands in bank 8 at the relocated runs (0x7C30/37/40/47)
+    (0x21A50, b"\x71\x6a", b"\x30\x7c", "change menu: MASTER draw site -> 0x7C30"),
+    (0x21CD8, b"\x71\x6a", b"\x30\x7c", "change menu: MASTER draw site 2 -> 0x7C30"),
+    (0x21B90, b"\x7d\x6a", b"\x35\x7c", "change menu: header draw site -> 0x7C35"),
+    (0x21BAC, b"\x85\x6a", b"\x3e\x7c", "change menu: 特技 draw site -> 0x7C3E"),
+    (0x2182B, b"\xce\x6a", b"\x45\x7c", "change menu: 特技のかず draw site -> 0x7C45"),
+]

@@ -19,9 +19,14 @@ This repo appears on the Minh-Nhat Ton-That Localization site
     (an editing aid for redrawing it, not a screen shot).
   - `37_name_entry_ascii.png` - the name-entry keyboard typing ASCII, `38_stats_labels_english.png` - the STA page with
     its seven stat labels and three headings in English (verified on all three characters),
-    `39_personality_labels_japanese.png` - the personality page, whose trait labels (`すなお` `ひょうきん` `おもやり`) are
-    still Japanese and are the next job, and `40_location_banner_english.png` - the location banner that appears on
+    `39_personality_labels_japanese.png` - the personality page before the trait labels were translated
+    (`すなお` `ひょうきん` `おもやり`), and `40_location_banner_english.png` - the location banner that appears on
     entering an area (`NARI HSE`), the same widget the world map uses for its place name.
   - `41_name_entry_mode_page.png` - the name screen after MODE: the same Latin keyboard as page 1 (it used to draw stale
     tiles), with `MLCU` typed there; `42_name_entry_page1.png` is page 1 for comparison.
+  - `43_personality_labels_english.png` - the personality page's trait labels in English (`PALS` / `TRUE` / `FERAL`),
+    the beta7 fix; `39_personality_labels_japanese.png` is the before shot.
+  - `44_change_menu_list.png` / `45_change_menu_detail.png` - the narikiri change menu from the player's save: the
+    list (`CHG`, `ON RM SEE`, `FIGHTR .....CP60`) and the detail page (`WEAR ESC`, `SKILLS`, `CP 0/60`, `ATK DEF INT AGI`),
+    the beta8 fix; `46_item_possession_got.png` - the item menu's possession count now reads `GOT: 1`.
 - `docs/cover.jpg` is added automatically from IGDB. Replace it to fix a wrong match.

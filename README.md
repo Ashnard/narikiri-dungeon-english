@@ -12,24 +12,27 @@ helps most.
 
 ## Translation status
 
-_**Complete.** Every line, every menu screen, the title screen and the battle vocabulary are English. What is left is
-verification, not translation: the enemy / attack / move names could only be checked live for the magic table, so a
-fresh battle is still wanted (see `docs/handoff-battle-names.md`)._
+_**Translated:** every dialogue line, the nine pause-menu screens, the title, the name screen, the battle
+vocabulary and the narikiri change menu are English. What is left is verification plus three known corners: the skill
+popup's party-name tiles (needs a save with a registered skill), the costume encyclopedia's description line, and one
+unreproduced map freeze. A fresh battle is still wanted for the non-magic battle names (see
+`docs/handoff-battle-names.md`)._
 
 | Part | Status |
 |---|---|
 | Character table | **Solved** - `tbl/narikiri.tbl`, self-tested against the game's own strings |
 | Story and dialogue | **Translated** - 4001 strings, 0 left; `tools/check.py` green |
-| Menus and UI screens | **All of them, English** - title start menu, status, skills, equipment, items, formation, tactics, save-file/load screen, in-game save, the in-game confirm box (`Y`/`N`) and the suspend message |
+| Menus and UI screens | **English** - title start menu, status, skills, equipment, items, formation, tactics, save-file/load screen, in-game save, the in-game confirm box (`Y`/`N`) and the suspend message |
+| Narikiri change menu | **List and detail pages English** (`CHG`, `ON RM SEE`, `WEAR ESC`, `SKILLS`, `CP`, `ATK DEF INT AGI`); the SEE encyclopedia's description line still needs a pass. The item menu's possession count now reads `GOT` |
 | Title screen | **Subtitle box translated** (`NARIKIRI DUNGEON`), redrawn in the game's own tile format; the series logo and `©藤島康介` are kept as branding (D16) |
-| Name entry | **Latin keyboard that stores ASCII** - `A-Z 0-9 space , . ! ? - : / ( )`, with `MODE` and `DONE` (the MODE page, the kana half of the keyboard, still renders stale tiles - see `docs/handoff.md`) |
+| Name entry | **Latin keyboard that stores ASCII** - `A-Z 0-9 space , . ! ? - : / ( )`, with `MODE` and `DONE`; both keyboard pages draw the same keys |
 | Battle vocabulary | **Translated** - 544 enemy / attack / magic / move names (858 pointer records) relocated to free bank space and repointed; magic names seen on screen, the other tables decode-checked (`docs/handoff-battle-names.md`) |
 | Songs, voiced lines, credits roll | Credits are already English ASCII in the JP ROM |
 
 **Note for translators:** the game's font is uppercase only - there are no lowercase glyphs.
 
-Play the current build as `build/topnd_en_beta5.gbc` (SHA-1 `9A1A534B895BF1B98838C79A0B025190194F0094`), or apply
-`dist/topnd_en_beta5.ips` to your own dump. Open work and how to continue: **`docs/handoff.md`**; the battle-name work
+Play the current build as `build/topnd_en_beta8.gbc` (SHA-1 `6D001AC60E0E9E150D49AE0D581F5AB0F1ACA242`), or apply
+`dist/topnd_en_beta8.ips` to your own dump. Open work and how to continue: **`docs/handoff.md`**; the battle-name work
 and what still needs a fresh battle: **`docs/handoff-battle-names.md`**; detailed log: `docs/status.md`.
 
 ## What's here
@@ -57,8 +60,8 @@ cd <repo>
 #   (2097152 bytes, SHA-1 ef322f4160ceebd8da67758ebd73225190af6d23; the build refuses any other dump, see rom.sha1)
 python -X utf8 tools/check_rom.py                     # verifies the dump
 python -X utf8 tools/build.py                         # -> build/topnd_en.gbc
-python -X utf8 tools/check.py                         # 12 guards: text, slots, boot, menus, title art, battle names, name keys
-python -X utf8 tools/make_ips.py --out dist/topnd_en_beta5.ips   # verified by applying it back
+python -X utf8 tools/check.py                         # 14 guards: text, slots, boot, menus, title art, battle names, name keys
+python -X utf8 tools/make_ips.py --out dist/topnd_en_beta8.ips   # verified by applying it back
 ```
 
 ## Reference material
