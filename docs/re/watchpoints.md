@@ -40,8 +40,22 @@ $HOME/mgba/mgbawatch build/topnd_en_beta11.gbc 1200 /tmp/out \
 - The clear loop at bank 6 `0x4E16` fills `0xC600..0xC69F` with zero; ignore its watch hits with
   `WATCH_NEW` or the zero-write filter built into the callback.
 
+## Page/font finding (2026-...)
+
+The MARTEL page loader reads **bank 3 `0x6048` as a page-encoded text stream**, not a normal dialogue string:
+
+- JP: `50 07 20 bd ba bc 11 b9 ...` (page codes, `00` terminators).
+- EN: `45 41 4c 20 ...` ("EAL SOME HP!"), ordinary ASCII.
+- The page bank/pointer/font at bank `0x26` `0x58FC` are identical; `CCD7=8` in both.
+
+So the translation replaced page-encoded data with normal text; the page loader's `0x24CA` loop is the symptom.
+The fix is **encode English into the page format** (derive the code/font mapping from the JP stream and the font page)
+or **reroute** the event to the normal dialogue renderer; not a pointer/loop patch.
+
 ## Next targets
 
 - `0xC693` with `WATCH_NEW=11` on a route that reaches the status page, to get the `B=0x11` caller.
-- The MARTEL page end: `0xCCE7` and `0xFFD4`, plus the page decoder `0x24B3` and page pointer
-  `CCD5/CCD6`; watch `CCE7` for the value `2` and compare JP/EN.
+- The page encoder: compare the JP page stream at bank 3 `0x6048` with the page font at bank `0x26` `0x58FC`;
+  identify the code/glyph/length/end bytes and encode the English page.
+- The MARTEL page end: `0xCCE7` and `0xFFD4`, plus the page decoder `0x24B3`; watch `CCE7` for the value `2`
+  and compare JP/EN.
