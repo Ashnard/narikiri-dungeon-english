@@ -80,6 +80,10 @@ fixing the small face by changing `0x8240` also changes the page font. The corre
 
 The name screen already uses the correct face at `0x30`, so the tile set exists.
 
+### The page font is compressed, not 2bpp tiles
+
+Rendering bank `0x26` `0x58FC` as ordinary 2bpp 8x8 tiles produces noise, not glyphs (saved as `work/shots/pagefont.png`). The page font and the page program at bank 3 `0x6048` are a compressed pair produced by the page renderer, not a normal font sheet. So a normal-font swap alone cannot fix the page; it needs either a page-program encoder for the English text or a reroute of the event to the normal dialogue renderer.
+
 **OAM mapping (PyBoy, beta11):**
 
 | screen | OAM 36..39 tiles | flags |
