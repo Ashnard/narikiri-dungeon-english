@@ -785,4 +785,21 @@ BYTES += [
     (0x21B90, b"\x7d\x6a", b"\x35\x7c", "change menu: header draw site -> 0x7C35"),
     (0x21BAC, b"\x85\x6a", b"\x3e\x7c", "change menu: 特技 draw site -> 0x7C3E"),
     (0x2182B, b"\xce\x6a", b"\x45\x7c", "change menu: 特技のかず draw site -> 0x7C45"),
+    # --- the personality-change messages (bank 11 code loads these bank-1 templates) ---
+    # The text engine prints 「<05E8FD>」 + a fixed suffix; the control inserts the new trait name. They are in bank 1
+    # at 0x4DB4.., not in the dialogue extract, and are why beta8 still showed \u300cGENTLE\u300d\u306b\u306a\u3063\u305f.
+    # The quote glyphs are \u300c\u300d (0xA2/0xA3) because the font has no ASCII double quote. The suffixes are kept
+    # inside the original byte lengths so the neighbouring templates do not move.
+    (0x4DB4, bytes.fromhex("a2 05 e8 fd a3 c6 d2 0c d2 c0 00"),
+     bytes.fromhex("57 4f 4b 45 20 a2 05 e8 fd a3 00"), "personality awake: にめざめた -> WOKE"),
+    (0x4DBF, bytes.fromhex("a2 05 e8 fd a3 c6 c5 af c0 00"),
+     bytes.fromhex("49 53 20 a2 05 e8 fd a3 20 00"), "personality change: になった -> IS"),
+    (0x4DC9, bytes.fromhex("a2 05 e8 fd a3 b6 d7 00"),
+     bytes.fromhex("a2 05 e8 fd a3 20 20 00"), "personality change: から -> quoted name"),
+    (0x4DD1, bytes.fromhex("a2 05 e8 fd a3 c6 c5 af c0 00"),
+     bytes.fromhex("49 53 20 a2 05 e8 fd a3 20 00"), "personality change: になった -> IS (second copy)"),
+    # --- the battle-result window title <アイテム> ---
+    # The run 06 71..76 at bank 11 0x5DF7 draws six tiles from the glyph list at 0x5DFE (prefix 20 01 50, base 0x70):
+    # slot 1 is <, 2..5 are アイテム, 6 is >. Only slots 2..5 change, so the run and the brackets stay put.
+    (0x2D603, bytes.fromhex("74 75 86 94"), bytes.fromhex("49 54 45 4d"), "battle result title: アイテム -> ITEM"),
 ]

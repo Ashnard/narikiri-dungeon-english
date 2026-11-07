@@ -13,8 +13,10 @@ helps most.
 ## Translation status
 
 _**Translated:** every dialogue line, the nine pause-menu screens, the title, the name screen, the battle
-vocabulary and the narikiri change menu are English. What is left is verification plus three known corners: the skill
-popup's party-name tiles (needs a save with a registered skill), the costume encyclopedia's description line, and one
+vocabulary and the narikiri change menu are English. Beta9 fixes the last Japanese the beta8 playtest found (the
+personality-change message and the battle-result `<ITEM>` title) and applies the Aselia-wiki names. What is left is
+verification plus the skill popup's party-name tiles (needs a save with a registered skill), the costume encyclopedia's
+description line, MEL's blank HUNT-form face icon (also blank in the Japan dump; change form to work around it), and one
 unreproduced map freeze. A fresh battle is still wanted for the non-magic battle names (see
 `docs/handoff-battle-names.md`)._
 
@@ -24,6 +26,7 @@ unreproduced map freeze. A fresh battle is still wanted for the non-magic battle
 | Story and dialogue | **Translated** - 4001 strings, 0 left; `tools/check.py` green |
 | Menus and UI screens | **English** - title start menu, status, skills, equipment, items, formation, tactics, save-file/load screen, in-game save, the in-game confirm box (`Y`/`N`) and the suspend message |
 | Narikiri change menu | **List and detail pages English** (`CHG`, `ON RM SEE`, `WEAR ESC`, `SKILLS`, `CP`, `ATK DEF INT AGI`); the SEE encyclopedia's description line still needs a pass. The item menu's possession count now reads `GOT` |
+| Names and lore terms | **Cross-checked with the Aselia wiki** (D20): Bandi, Palace Sedam/Gudora, Yggdrasill, Magitech; `KLUE` stays the 4-character display for Couleur and `CLESS` the official Tales spelling |
 | Title screen | **Subtitle box translated** (`NARIKIRI DUNGEON`), redrawn in the game's own tile format; the series logo and `©藤島康介` are kept as branding (D16) |
 | Name entry | **Latin keyboard that stores ASCII** - `A-Z 0-9 space , . ! ? - : / ( )`, with `MODE` and `DONE`; both keyboard pages draw the same keys |
 | Battle vocabulary | **Translated** - 544 enemy / attack / magic / move names (858 pointer records) relocated to free bank space and repointed; magic names seen on screen, the other tables decode-checked (`docs/handoff-battle-names.md`) |
@@ -31,8 +34,8 @@ unreproduced map freeze. A fresh battle is still wanted for the non-magic battle
 
 **Note for translators:** the game's font is uppercase only - there are no lowercase glyphs.
 
-Play the current build as `build/topnd_en_beta8.gbc` (SHA-1 `6D001AC60E0E9E150D49AE0D581F5AB0F1ACA242`), or apply
-`dist/topnd_en_beta8.ips` to your own dump. Open work and how to continue: **`docs/handoff.md`**; the battle-name work
+Play the current build as `build/topnd_en_beta9.gbc` (SHA-1 `EA9729B1B510A42257077880C2BD2A23DB0A70EA`), or apply
+`dist/topnd_en_beta9.ips` to your own dump. Open work and how to continue: **`docs/handoff.md`**; the battle-name work
 and what still needs a fresh battle: **`docs/handoff-battle-names.md`**; detailed log: `docs/status.md`.
 
 ## What's here
@@ -61,7 +64,7 @@ cd <repo>
 python -X utf8 tools/check_rom.py                     # verifies the dump
 python -X utf8 tools/build.py                         # -> build/topnd_en.gbc
 python -X utf8 tools/check.py                         # 14 guards: text, slots, boot, menus, title art, battle names, name keys
-python -X utf8 tools/make_ips.py --out dist/topnd_en_beta8.ips   # verified by applying it back
+python -X utf8 tools/make_ips.py --out dist/topnd_en_beta9.ips   # verified by applying it back
 ```
 
 ## Reference material

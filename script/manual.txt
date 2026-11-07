@@ -572,7 +572,7 @@
 # Bank 38's SECOND text block (0x9AC00-0x9E7FF). The recorded region stopped at 0x998D0, so everything here was never
 # extracted - which is why a player saw Martel's room and statue still in Japanese. Part 1 of 2.
 09AC0D	THE ROOM OF     MARTEL.
-09AC30	MARTEL, SPIRIT  OF YGGDRASIL.   SHE SAVED DHAOS SOUL AND HIS    MOTHER STAR IN  THE DHAOS WAR.
+09AC30	MARTEL, SPIRIT OF YGGDRASILL.   SHE SAVED DHAOS SOUL AND HIS    MOTHER STAR IN  THE DHAOS WAR.
 09AC9A	SEE SOMETHING?
 09ACB3	{04D9} WOKE UP.
 09ACC4	FIRE CAVE AND   WATER CAVE ARE  OPEN.

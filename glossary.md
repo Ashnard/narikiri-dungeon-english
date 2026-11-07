@@ -155,3 +155,38 @@ requirement, not a preference.
 
 The twelve address titles are DAD / PAPA / BIG BRO / OLD MAN / MOM / MAMA / BIG SIS / BOSS / LORD / MY DEAR /
 GRAND ONE / GREAT LEADER.
+
+## Places (Aselia wiki cross-check)
+
+The wiki article `Tales of Phantasia: Narikiri Dungeon` (fetched 2026-11-15) gives the established English proper
+nouns. The ones our text uses:
+
+| JP | EN (ours) | Wiki | Note |
+|---|---|---|---|
+| アセリア | ASELIA | Aselia | world name |
+| ユークリッド | EUCLID | Euclid | village |
+| オリーブ | OLIVE | Olive | village |
+| ヴァルハラ | VALHALLA | Valhalla | town/village |
+| デリス・カーラーン | DERRIS KHARLAN | Derris-Kharlan | the font has no hyphen; the space is the documented compromise |
+| パレス・グドラ | PALACE GUDORA | Palace Gudora | was PALESGUDRA |
+| パレス・セダム | PALACE SEDAM | (not named in the article) | was PALESSEDAM; パレス = Palace |
+| ユグドラシル | YGGDRASILL | Yggdrasill | was YGGDRASIL (one L) |
+| カーラーンの大樹 | KHARLAN TREE | Kharlan Tree | |
+| ミッドガルズ | MIDGALDS | (not named in the article) | our translation's spelling |
+
+## Wiki cross-check: characters, terms and what changed (2026-11-15)
+
+Source: <https://aselia.fandom.com/wiki/Tales_of_Phantasia:_Narikiri_Dungeon>.
+
+| JP | Ours | Wiki | Ruling |
+|---|---|---|---|
+| クルール | KLUE | Couleur | **Keep KLUE.** The name-entry screen's field is 4 characters; Couleur is 7 and cannot be typed. KLUE is the 4-character display name; the full name is recorded here. Changing the ROM would also desync the player's saved name. |
+| クレス | CLESS | Cress Albane | **Keep CLESS.** The official Tales of Phantasia English release spells it Cless (series names win, D5); the wiki's Cress is a variant. |
+| バンディ | BANDI | Bandi | **Changed** BANDY -> BANDI in the Meltia/Dios/GENERAL lines. |
+| パレス・セダム / パレス・グドラ | PALACE SEDAM / PALACE GUDORA | Palace Gudora | **Changed** PALESSEDAM/PALESGUDRA; パレス is "Palace", not "Paless". |
+| ユグドラシル | YGGDRASILL | Yggdrasill | **Changed** the one-L spelling in the two dialogue lines and the manual note. |
+| 魔科学 | MAGITECH | magitechnology | **Changed** MAGIC SCIENCE -> MAGITECH; the wiki's full word does not fit the fixed columns, and MAGITECH is the recognised short form. |
+| ノルン / ディオス / メルティア / アーチェ / ミント / チェスター / クラース / すず / ダオス | NORN / DIOS / MELTIA / ARCHE / MINT / CHESTER / CLAUS / SUZU / DHAOS | same | Keep. |
+
+The four gameplay terms in the article (Petit LMBS, magitechnology, mana, Parent) are lore/prose, not menu labels; the
+in-game text already uses MANA and MAGITECH.
