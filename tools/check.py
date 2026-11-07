@@ -171,9 +171,9 @@ def t_form_descriptions():
     import form_descriptions
     dump = ins.ROM.read_bytes()
     built = (ROOT / "build" / "topnd_en.gbc").read_bytes()
-    rows = form_descriptions.entries(dump)
-    if len(rows) < 10:
-        raise RuntimeError(f"only {len(rows)} descriptions found - the table moved?")
+    # the table itself may have been repointed, so read the entries from the BUILD; the count comes from the dump
+    count = len(form_descriptions.entries(dump))
+    rows = form_descriptions.entries(built, count)
     short = []
     for i, (_, off) in enumerate(rows):
         text = built[off:built.find(b"\x00", off)]

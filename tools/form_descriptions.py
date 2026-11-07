@@ -46,13 +46,22 @@ def file_to_cpu(off):
     return BANK + (off - 0xC000)
 
 
-def entries(dump):
-    """(table offset, file offset) for every description, in table order."""
+def entries(rom, count=None):
+    """(table offset, file offset) for every description, in table order.
+
+    `count` is how many entries to read. Pass it when reading the BUILD: the table ends where the first description
+    string begins, and our English bytes there can look like CPU addresses (`WE` = 0x5745), which made a self-stopping
+    walk invent six extra entries. The count itself always comes from the Japan dump.
+    """
     out = []
     at = TABLE
     while True:
-        ptr = dump[at] | (dump[at + 1] << 8)
+        if count is not None and len(out) >= count:
+            break
+        ptr = rom[at] | (rom[at + 1] << 8)
         if not (BANK <= ptr < 0x8000):
+            if count is not None:
+                raise DescError(f"table entry {len(out)} at {at:#06x} is not a bank-3 address: {ptr:#06x}")
             break
         out.append((at, cpu_to_file(ptr)))
         at += 2
@@ -65,9 +74,13 @@ def slots(rows, dump):
     """Byte slot of each description: up to the next entry's string (the table order matches the string order)."""
     out = []
     for i, (_, off) in enumerate(rows):
-        end = cpu_to_file(rows[i + 1][1]) if i + 1 < len(rows) else dump.find(b"\x00", off) + 1
+        # rows already hold FILE offsets (entries() converts once); converting again here was the bug that let a
+        # 33-byte padded string overwrite its neighbour: every slot came out as a huge number, so nothing was moved.
+        end = rows[i + 1][1] if i + 1 < len(rows) else dump.find(b"\x00", off) + 1
         if end <= off:
             raise DescError(f"slot for {off:#06x} is empty - the table order is not the string order")
+        if end - off > 0x100:
+            raise DescError(f"slot for {off:#06x} is {end - off} bytes - the table looks wrong")
         out.append(end - off)
     return out
 
@@ -75,9 +88,11 @@ def slots(rows, dump):
 def pad(image, dump):
     """Pad every description in `image` to CELLS, in place. Returns (rows, padded, moved, tail)."""
     rows = entries(dump)
+    count = len(rows)
+    rows = entries(image, count)          # the build's table - entries may have been repointed already
     if len(rows) < 10:
         raise DescError(f"only {len(rows)} descriptions found - the table moved?")
-    slot = slots(rows, dump)
+    slot = slots(rows, image)
     padded = moved = 0
     tail = TAIL
     for i, (table_at, off) in enumerate(rows):
@@ -113,7 +128,8 @@ def main():
     image = bytearray(BUILD.read_bytes())
 
     if args.list:
-        rows = entries(dump)
+        count = len(entries(dump))
+        rows = entries(image, count)              # the build's own table - entries may have been repointed
         short = long_ = 0
         for i, (_, off) in enumerate(rows):
             text = bytes(image[off:image.find(b"\x00", off)])
