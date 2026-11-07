@@ -782,6 +782,15 @@ BYTES += [
     # letters fit the label's 3 glyph cells: GOT, at the list's G/O/T slots (tiles 0xD6/0xDB/0xDD).
     (0x11984, bytes.fromhex("04 B2 B3 B4 1F"), bytes.fromhex("04 D6 DB DD 1F"), "items: possession label -> GOT"),
     (0x126AC, bytes.fromhex("04 B2 B3 B4 1F"), bytes.fromhex("04 D6 DB DD 1F"), "costume encyclopedia: possession label -> GOT"),
+    # The girl's DEFAULT NAME. The name-entry screen opens with the name already filled from the string its pointer
+    # names, and the JP string there is メル - two glyphs and a terminator, at bank 3 file 0xE60C. The English had to
+    # be "ML" because the prompt "GIRL NAME? (MAX 4)" starts at the very next byte (0xE60F) and has its own pointer.
+    # So "MEL" is written into bank 3's zero tail (file 0xFA71, CPU 0x7A71) and the name's pointer in the text table is
+    # repointed to it; the prompt and its pointer are untouched. The table starts at file 0xC001 (the bank id is at
+    # 0xC000) and lists CPU addresses: 0xC003 DIO, 0xC005 メル -> here, 0xC007 KLUE, with the prompts at 0xC02D/0xC02F/
+    # 0xC031. Verified on screen: the field opens as `MEL` and the prompt still reads "GIRL NAME? (MAX 4)".
+    (0xFA71, bytes(4), b"MEL\x00", "girl default name -> MEL (relocated into bank 3's zero tail)"),
+    (0xC005, bytes.fromhex("0C 66"), bytes.fromhex("71 7A"), "girl default name pointer -> 0x7A71"),
     (0x13C30, bytes(5), bytes.fromhex("04 AF B5 B6 B4"), "change menu: MASTER run (4 -> MSTR)"),
     (0x13C35, bytes(9), bytes.fromhex("08 B9 A7 A3 B4 BD A7 B5 A5"), "change menu: header きる やめる -> WEAR ESC"),
     (0x13C3E, bytes(7), bytes.fromhex("06 B5 AD AB AE AE B5"), "change menu: 特技 -> SKILLS"),

@@ -39,6 +39,10 @@
 
 # Two-glyph character and costume names. The slot is 2 bytes, so two letters each - the same abbreviation style the
 # job table already uses (CLS, MNT, DAO).
+# 00E60C is the GIRL's default name (メル). Its row is now dead: the name-entry screen's text table at bank 3 0xC005
+# points at "MEL" in the bank's zero tail instead (script/menu.py carries the two byte patches), because the prompt
+# "GIRL NAME? (MAX 4)" begins at the very next byte. The row is kept so the corpus still has a translation for the JP
+# string; nothing reads 0xE60C any more.
 00C36D	PN
 00C38A	GI
 00C515	CN
