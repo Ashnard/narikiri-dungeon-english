@@ -160,6 +160,31 @@ def t_name_field():
     return f"{len(menu.SCREENS)} screen(s) stay clear of tiles 0x{FIRST:02X}..0x{LAST:02X}"
 
 
+def t_form_descriptions():
+    """Every costume-form description must fill the encyclopedia page's 2x16 text field.
+
+    That page prints the description into 32 glyph cells and clears nothing: the cells after the string keep whatever
+    the previously viewed costume left there, so a shorter description shows the previous costume's tail as garbage
+    (`START HERE。NE。` in the beta16 playfield). `tools/form_descriptions.py` pads every description to 32 cells; this
+    reads them back out of the build through the same table and fails if any is short again (or if the table moved).
+    """
+    import form_descriptions
+    dump = ins.ROM.read_bytes()
+    built = (ROOT / "build" / "topnd_en.gbc").read_bytes()
+    rows = form_descriptions.entries(dump)
+    if len(rows) < 10:
+        raise RuntimeError(f"only {len(rows)} descriptions found - the table moved?")
+    short = []
+    for i, (_, off) in enumerate(rows):
+        text = built[off:built.find(b"\x00", off)]
+        if len(text) < form_descriptions.CELLS:
+            short.append((off, len(text)))
+    if short:
+        raise RuntimeError(f"{len(short)} of {len(rows)} description(s) are under "
+                           f"{form_descriptions.CELLS} cells, first {short[0][0]:#07x} ({short[0][1]} cells)")
+    return f"{len(rows)} descriptions fill the field"
+
+
 def t_bank_headers():
     """The first byte of every bank must survive translation: it is the bank id, and the engine reads it.
 
@@ -257,6 +282,8 @@ def t_menu_applied():
     map_names.apply(expected, data)
     import title_art
     title_art.apply(expected, data)
+    import form_descriptions
+    form_descriptions.pad(expected, data)
     # The change menu's glyph list is uploaded by `LD HL,0x6AD4` at 0x21042. menu_patch's relocate ref must be the
     # operand (0x21043), not the opcode address: writing 0x21042 replaces the 0x21 and turns the upload into a CALL that
     # never runs, and the screen silently draws another page's tiles. The build recipe alone cannot see that (it matches
@@ -392,6 +419,7 @@ def main():
     check("bank id bytes are untouched", t_bank_headers)
     check("menu screens are in the build", t_menu_applied)
     check("menu lists stay off the name field", t_name_field)
+    check("form descriptions fill the text field", t_form_descriptions)
     check("battle vocabulary is English", t_battle_names)
     check("map screen place names are English", t_map_names)
     check("name-entry keys store ASCII", t_name_keys)

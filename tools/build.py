@@ -73,6 +73,8 @@ def main():
     run("map_names.py", "--apply")
     print("== redrawing the title's subtitle box")
     run("title_art.py", "--apply")
+    print("== padding the costume-form descriptions")
+    run("form_descriptions.py")
     out = ROOT / "build" / "topnd_en.gbc"
     if not out.is_file():
         raise SystemExit("build produced no output")
