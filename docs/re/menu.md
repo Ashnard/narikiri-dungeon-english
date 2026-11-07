@@ -396,6 +396,30 @@ Three facts cost time and are worth keeping:
 * **The names are not in the dialogue corpus.** They are byte-identical between the Japan dump and the build, which is
   how they were found: the player's Japanese `オリ-ブ村` had to come from a copy our translation had never touched.
 
+### The narikiri change menu (the DRESSKIT item) - solved for the list and detail pages
+
+Reached in-game by using the `DRESSKIT` item (ITEMS -> ITM -> DRESSKIT -> USE -> Y). Its data is a self-contained block in
+bank 4:
+
+| | |
+|---|---|
+| frame rows | `0x1295F`, ten 21-byte records (0x14 + 20 tiles) |
+| row pointer table | `0x12A31`, ten little-endian pointers to those records |
+| runs | `0x12A45`-`0x12AD3`: stat labels, CP, `CANNOT`, `PARAMS`, `BACK`, `NEEDED`, the requirement header, `NOTHING` |
+| glyph list | `0x12AD4`, prefix `20 01 83` -> base tile `0xA3`, 56 glyphs, `0x00`-terminated; uploaded by `LD HL,0x6AD4` at `0x21042` |
+| code | bank 8: `0x5B88` (header/label), `0x5C90` (party row copy), `0x5D4A` (copy four name tiles from `E0`/`E4`/`E8`) |
+| name printer | bank 10 `0x5429` (pause panel, called from `0x537B`); the popup does **not** call it |
+
+The list rows' five-dot separator is not a run: code at `0x21D1B` writes the hardcoded tile `0xDA`, which is the glyph
+list's slot 55 - keep that slot as `・` when replacing the list. The frame row at `0x12974` carries the tab and the three
+header options; the blanks at columns 12 and 15 are the cursor cells (the cursor positions follow the spaces).
+
+The `LD HL,0x6AD4` operand is at `0x21043`, not `0x21042`: writing the operand at the opcode address replaces `0x21`
+and silently skips the upload. This cost the first translation attempt (the screen drew the item menu's stale tiles).
+
+The SEE option opens a separate costume-encyclopedia draw path that is not part of this table block; it still has a
+partly Japanese/icon description line.
+
 ## Still unknown
 
 - Which other screens use which tables. The pause menu has at least: the status tab (above), a skills tab, an
