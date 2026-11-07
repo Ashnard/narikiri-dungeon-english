@@ -86,6 +86,8 @@ Rendering bank `0x26` `0x58FC` as ordinary 2bpp 8x8 tiles produces noise, not gl
 
 A quick reroute test failed: patching the generic page loader at bank 5 `0x507C` to set bank 3 and `CALL 0x123F` with the text pointer `DE` returned to the house, not the altar. The loader is shared by other pages; the reroute must be at the altar's call site, not the loader.
 
+The altar starter is bank 7 file `0x1C037`: it loads `CCD5/CCD6`, sets `A=3`, and uses the far-call helper `0x04F7` with inline address `0x507C`. A targeted reroute there (set bank 3, `DE=0x6048`, `CALL 0x123F`, `RET`) white-screens at WRAM `0xE548`. The normal text engine needs the text-box/display-list setup the page screen does not have, so a reroute is not a short patch either.
+
 **OAM mapping (PyBoy, beta11):**
 
 | screen | OAM 36..39 tiles | flags |
