@@ -84,6 +84,8 @@ The name screen already uses the correct face at `0x30`, so the tile set exists.
 
 Rendering bank `0x26` `0x58FC` as ordinary 2bpp 8x8 tiles produces noise, not glyphs (saved as `work/shots/pagefont.png`). The page font and the page program at bank 3 `0x6048` are a compressed pair produced by the page renderer, not a normal font sheet. So a normal-font swap alone cannot fix the page; it needs either a page-program encoder for the English text or a reroute of the event to the normal dialogue renderer.
 
+A quick reroute test failed: patching the generic page loader at bank 5 `0x507C` to set bank 3 and `CALL 0x123F` with the text pointer `DE` returned to the house, not the altar. The loader is shared by other pages; the reroute must be at the altar's call site, not the loader.
+
 **OAM mapping (PyBoy, beta11):**
 
 | screen | OAM 36..39 tiles | flags |
