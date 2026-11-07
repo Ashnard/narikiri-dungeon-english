@@ -96,6 +96,8 @@ The page decoder builds a **display list**, not text: `0x500F`/`0x5039` append 5
 
 **Confirmed shared root:** reverting the beta11 face hook (restore `0x06E4`, zero `0x3F40`) returns Martel to the beta10 failure exactly: PC `0x24CA`, `HL=0x6048`, `CCE7=0`. With the face hook the same route reaches `0xC6AA`. So the face page and the page decoder are the same font page; the proper face fix must use a separate tile set (`0x8300`/`0x30`), not the page font at `0x8240`.
 
+**Page data overlap:** the page pointer is bank `0x26` `0x58FC`; the page text is bank 3 `0x6048`. The normal spell string starts at file `0xE045` (bank 3 `0x6045`), so the page compiler reads **3 bytes into** the spell string (`31 20 48` = `1 H`, then `50 07 20 ...` JP / `45 41 4c ...` EN). The JP bytes at `0x6048` are page-encoded; the English build has normal ASCII. Replacing the two `0x0A` bytes with `0x00` did **not** fix the page loop, even without the face hook. At the `0x24CA` loop the invalid byte is `A=0xBF` from the page table/font (`0x56DF`/`0x58FC`), not from the text. Next: map the `0x56DF` entries for the ASCII letters and the page font glyphs.
+
 **The lock is not the page loader for ss3.** The beta9 lock state `ss3.state` dumps as PC `D682`, SP `C0FF`, bank 6, stack `0046 2401 009A`; D682 is WRAM data (`ED`, illegal opcode), not the page loop. A custom handler installed at the bank 5 page loader `0x507C` was not reached; the 0xC6AA/D682 jump happens before the page loader. The page/font corruption is producing a bad jump into WRAM data, so the next target is the jump source, not the page compiler entry.
 
 **OAM mapping (PyBoy, beta11):**
