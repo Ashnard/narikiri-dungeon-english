@@ -56,6 +56,30 @@ avoid that pattern; ASCII like `0x45`/`0x41` hit it. This is a compressed page p
 The fix is **encode English into the page program** (derive the opcodes from the JP program and the font page) or
 **reroute** the event to the normal dialogue renderer; not a pointer/loop patch.
 
+### Decoder handlers (bank 0)
+
+| command | condition | behavior |
+|---|---|---|
+| `0x2658` | bit 7 = 0 | if `C<8`: 2-byte operand, table `0x56D9`; else 3-byte table `0x56DF`, `CALL 0x4F4D`, `CALL 0x500F` |
+| `0x261D` | bit 6 = 0 | `C&0x3F`: if zero copy `CCE1` 3 bytes, else `CALL 0x5189` |
+| `0x25BD` | bit 5 = 0 | `C&0x18` selects 0/1/2/3 operand bytes; `CALL 0x500F` |
+| `0x2607` | bit 4 = 0 | 1 operand byte; `CALL 0x5039` |
+| `0x24CA` | bit 3 = 1 and bits 7..4 = 0 | invalid-command self-loop |
+
+The page font/pointer is `CCD5/CCD6 = 0x58FC`, bank **0x26**; the text/program pointer is `CCDB/CCDC`.
+
+### The page font and the girl-face font are the same page
+
+The `0x8240` font page is the page the face sprite uses **and** the page renderer's font page. Beta11's face hook
+rewrites `0x8240`; the MARTEL hang moved from `0x24CA` (beta10) to `0xC6AA` (beta11). That is the shared root:
+fixing the small face by changing `0x8240` also changes the page font. The correct order is:
+
+1. put the correct face in a **separate** tile set (`0x8300`, tile `0x30`) and point the small face OAM at it;
+2. leave `0x8240` as the original page font;
+3. then encode/reroute the page text.
+
+The name screen already uses the correct face at `0x30`, so the tile set exists.
+
 ## Next targets
 
 - `0xC693` with `WATCH_NEW=11` on a route that reaches the status page, to get the `B=0x11` caller.
