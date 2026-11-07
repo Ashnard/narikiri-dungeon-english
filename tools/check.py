@@ -209,6 +209,10 @@ def t_menu_applied():
         raise RuntimeError("personality-change template at 0x4DD1 is not English")
     if bytes(expected[0x2D603:0x2D607]) != b"\x49\x54\x45\x4d":
         raise RuntimeError("battle-result title list at 0x2D603 is not ITEM")
+    if bytes(expected[0x06E4:0x06E7]) != b"\xc3\x40\x3f":
+        raise RuntimeError("girl-face copy at 0x06E4 is not hooked")
+    if bytes(expected[0x3F40:0x3F40 + 63]) != bytes.fromhex("7cfe7ec2763f7dfe30c2763f7afe82c2763f7bfe40c2763fcd0c0721f07e114082014000cd730621707e118082014001cd7306c31907cd0c07cd7306c31907"):
+        raise RuntimeError("girl-face hook at 0x3F40 is missing or changed")
     if bytes(expected[0x11989:0x11992]) != b"\x08\xee\xe8\xd7\xef\xd6\xee\xe7\xde":
         raise RuntimeError("empty item list run at 0x11989 is not NOTHING")
     ins.fix_checksum(expected)

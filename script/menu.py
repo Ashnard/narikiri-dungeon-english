@@ -807,4 +807,12 @@ BYTES += [
     # The run 06 71..76 at bank 11 0x5DF7 draws six tiles from the glyph list at 0x5DFE (prefix 20 01 50, base 0x70):
     # slot 1 is <, 2..5 are アイテム, 6 is >. Only slots 2..5 change, so the run and the brackets stay put.
     (0x2D603, bytes.fromhex("74 75 86 94"), bytes.fromhex("49 54 45 4d"), "battle result title: アイテム -> ITEM"),
+    # --- the small girl-face page: the copy at 0x06E4 writes 0x180 bytes from 0x7E30, whose first 0x40 bytes are
+    # a two-byte-shifted copy of the face. The correct 16x16 face is at 0x7EF0 (same bank, 0x22). Intercept only the
+    # exact (HL=0x7E30, DE=0x8240) copy: copy 0x7EF0 -> 0x8240 (0x40 bytes) for the face, then 0x7E70 -> 0x8280
+    # (0x140) for the rest of the font page. All other copies go through the original routine unchanged.
+    (0x06E4, bytes.fromhex("cd 0c 07"), bytes.fromhex("c3 40 3f"), "girl face: hook the 0x7E30 page copy"),
+    (0x3F40, bytes(63),
+     bytes.fromhex("7cfe7ec2763f7dfe30c2763f7afe82c2763f7bfe40c2763fcd0c0721f07e114082014000cd730621707e118082014001cd7306c31907cd0c07cd7306c31907"),
+     "girl face: 0x7EF0 face + 0x7E70 font page split copy"),
 ]
