@@ -104,6 +104,8 @@ The page decoder builds a **display list**, not text: `0x500F`/`0x5039` append 5
 
 **Line-wrap patch is a second fault:** the `0x140AF`/`0x140AB` code patches (16 -> 17 columns) make a step build lock at `0xC6AA`; without them a step build reaches `CCE7=2`. But the current full build with `WRAP18=False` (no code patches) **still** locks at `0xC6AA`, so the wrap patch is a contributing fault, not the sole root. The page trigger in the step build may also differ; and the page command/data fault remains. The font project needs English glyph scripts/glyphs for the stub letters, copied from the normal font or drawn into the page font. The glyph scripts are data/code using `0x04F7` inline far-calls and the page buffer at `CCDF`.
 
+**The page text is the spell list:** bank 3 `0x6048` is exactly 3 bytes into the string at file `0xE045` (`1 HEAL SOME HP.`). The `00E045` translation record and the page text are the same ROM bytes. The JP bytes at `0x6048` are page-encoded spell-list data; the English translation wrote normal ASCII over the same bytes, and the page compiler reads the translated spell list. The correct framing is therefore a **spell-list page encoder**, or keeping the page data separate from the normal string translation.
+
 **The lock is not the page loader for ss3.** The beta9 lock state `ss3.state` dumps as PC `D682`, SP `C0FF`, bank 6, stack `0046 2401 009A`; D682 is WRAM data (`ED`, illegal opcode), not the page loop. A custom handler installed at the bank 5 page loader `0x507C` was not reached; the 0xC6AA/D682 jump happens before the page loader. The page/font corruption is producing a bad jump into WRAM data, so the next target is the jump source, not the page compiler entry.
 
 **OAM mapping (PyBoy, beta11):**
