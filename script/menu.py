@@ -71,50 +71,58 @@ SCREENS = [STATUS]
 # Pages whose whole visible text is a single frame row with the glyph tiles baked in (a tab plus a submenu). There are
 # no runs to rewrite: `glyphs_at` holds the page's list, and the row's tiles are replaced with slots from that list.
 #
-# The items page row is `14 0E AA AB AC 0E 00*5 0E 00 AD AE AB 00 AF B0 B1 0E` at 0x1190F: tab (cols 1..3), then the
-# つかう / すてる submenu (cols 12..14 and 16..18). Its glyph list's base tile is 0xA7, and the three submenu cells each
-# hold three glyphs, so the English is `ITM` / `USE` / `DEL`.
+# Items page (B, down x2, A). Tab `どうぐ`, the `つかう` / `すてる` submenu, the category labels and the possession
+# labels all draw from ONE list at 0x119D6 (`20 01 8A` -> base tile 0xAA, 44 glyphs). The row is `14 0E AA AB AC 0E
+# 00*5 0E 00 AD AE AB 00 AF B0 B1 0E` at 0x1190F: tab (cols 1..3) then the submenu (cols 12..14 and 16..18).
+#
+# **THE LIST MUST NOT REACH TILE 0xE0.** Tiles 0xE0..0xEB are the party-name field: the pause panel prints the names
+# there when the menu opens, and every later page (the party rows, the skill popup) COPIES those tiles instead of
+# re-printing them. The first English list appended 26 letter slots, so it ran 0xAA..0xEF and one visit to ITEMS
+# overwrote the names with its own letters - the beta13 playtest saw `BG` / `OFAC` on every page afterwards
+# (work/beta13/ss1..ss4). Measured on the player's save: a freshly opened menu holds DIO / ML / KLUE at 0xE0..0xEB,
+# and one visit to ITEMS replaces them with `BGOFACRYNH` (work/items3).
+#
+# So the letters live in slots nothing else reads: 0xAA..0xAD and 0xAF, measured free by parsing the costume
+# encyclopedia's runs at 0x126AC..0x126FC (they use 0xAE and 0xB0..0xD5), plus the ten free tiles 0xD6..0xDF the game
+# itself leaves between the list and the name field. Fifteen slots, so the wording needs 14 letters plus a space:
+# tab ITM, submenu USE / DEL, categories SUIT / BDG / ACCESS / MED / GOODS / MEAL / ITM, empty line NONE, labels GOT.
+# The kana at slots 6..43 stay verbatim because the encyclopedia page still draws them. The list is 54 slots, 0xAA..0xDF.
 ITEMS = {
     "name": "items page (tab and submenu, relocated list)",
-    # The shipped list packs its words tightly (do-u-gu and tsu-ka-u share a slot; a-ku-se-sa-ri shares one with
-    # shi-na-ri-o-a-i-te-mu), so slot edits break other words. Instead the list is RELOCATED to free bank-4 space with
-    # the original 44 glyphs preserved and 8 letter slots appended past them, and only the tab/submenu row is pointed at
-    # the new tiles. No other word's slots change, so the categories cannot break. (Glyph lists are not capped at 32
-    # slots - verified by reading VRAM back; see docs/re/menu.md.)
     "relocate": (0x13A4B, 0x2002B),      # (new file offset, offset of the LD HL immediate that points at the list)
     "raw_glyphs": bytes([
         0x20, 0x01, 0x8A,   # the 20 01 NN prefix sets the base tile; it must stay at the head of the list
-        0x15, 0xB3, 0x09, 0xC2, 0xB6, 0xBD, 0xC3, 0xD9, 0xBC, 0xAE, 0x0D, 0xC5, 0xC6, 0xD3, 0xB1, 0xD8,
-        0xCF, 0xBE, 0xDD, 0x7D, 0x80, 0x84, 0x70, 0xB0, 0x94, 0xFB, 0x72, 0xED, 0x74, 0x7B, 0x81, 0x7E,
-        0x9B, 0xB8, 0x7F, 0x88, 0x78, 0x75, 0x86, 0xC0, 0x1E, 0xC9, 0xAD, 0xCB,
-        # slots 44..51: I T M U S E D L  ->  tiles 0xD6..0xDD
-        0x49, 0x54, 0x4D, 0x55, 0x53, 0x45, 0x44, 0x4C,
-        # slots 52..59: filler, so the next letters land past the portrait tiles 0xE0..0xE3
-        0x20, 0x20, 0x20, 0x20, 0x20, 0x20, 0x20, 0x20,
-        # slots 60..67: B G O F A C R Y  ->  tiles 0xE6..0xED
-        0x42, 0x47, 0x4F, 0x46, 0x41, 0x43, 0x52, 0x59,
-        # slots 68..69: N H -> tiles 0xEE..0xEF; only the empty-list run uses them
-        0x4E, 0x48,
+        # slots 0..3: A B C D -> tiles 0xAA..0xAD (their kana are read by nothing else)
+        0x41, 0x42, 0x43, 0x44,
+        # slot 4: the original kana at tile 0xAE, which the costume encyclopedia page reads
+        0xB6,
+        # slot 5: E -> tile 0xAF, the one kana tile that nothing reads
+        0x45,
+        # slots 6..43: the original kana verbatim - the encyclopedia's runs still draw them
+        0xC3, 0xD9, 0xBC, 0xAE, 0x0D, 0xC5, 0xC6, 0xD3, 0xB1, 0xD8, 0xCF, 0xBE, 0xDD, 0x7D, 0x80, 0x84,
+        0x70, 0xB0, 0x94, 0xFB, 0x72, 0xED, 0x74, 0x7B, 0x81, 0x7E, 0x9B, 0xB8, 0x7F, 0x88, 0x78, 0x75,
+        0x86, 0xC0, 0x1E, 0xC9, 0xAD, 0xCB,
+        # slots 44..53: G I L M N O S T U space -> tiles 0xD6..0xDF, the free ten
+        0x47, 0x49, 0x4C, 0x4D, 0x4E, 0x4F, 0x53, 0x54, 0x55, 0x20,
     ]),
     "base": 0xAA,
     "frame_at": 0x1190F,
-    # tab (cols 1..3) and the use/discard submenu (12..14, 16..18), now addressing the appended slots
-    "frame": {0: "0E D6 D7 D8 0E 00 00 00 00 00 0E 00 D9 DA DB 00 DC DB DD 0E"},
+    # tab (cols 1..3) and the use/del submenu (12..14, 16..18), addressing the slots above
+    "frame": {0: "0E D7 DD D9 0E 00 00 00 00 00 0E 00 DE DC AF 00 AD AF D8 0E"},
     # The category list is a chain of count-prefixed runs; each count byte sits one before its first tile:
     #   0x11989 si-... 0x11992 ko-su-chi-yu-mu 0x11999 ba-tsu-ji 0x1199D a-ku-se-sa-ri-
     #   0x119A4 ku-su-ri 0x119A8 shi-na-ri-o-a-i-te-mu 0x119B1 ta-be-mo-no 0x119B6 do-u-gu
     "raw": [
-        # the empty-line run draws its eight tiles from this list; the shipped list spells
-        # \u306a\u306b\u3082\u3042\u308a\u307e\u305b\u3093 in slots 11..18. Point the run at the appended N/O/T/H/I/G/space slots instead.
-        (0x11989, b"\x08\xb5\xb6\xb7\xb8\xb9\xba\xbb\xbc", "EE E8 D7 EF D6 EE E7 DE", "empty item list -> NOTHING "),
-        (0x119BA, b"\x08\xb2\xd4\xab\xb2\xd4\xab\xd5\xbc", "EB E8 DD DD DB EB D7 DE", "collected -> COLLECT"),
-        (0x11992, b"\x06\xbd\xbe\xbf\xc0\xc1\xc2", "E8 D9 D7 E9 D6 D7", "costume -> OUTFIT"),
-        (0x11999, b"\x03\xc3\xc4\xc5", "E6 DC E7", "badge -> BDG"),
-        (0x1199D, b"\x06\xc6\xc7\xc8\xc9\xca\xc1", "EA EB EB DB DA DA", "accessory -> ACCESS"),
-        (0x119A4, b"\x03\xcb\xaf\xb9", "D8 DB DC", "medicine -> MED"),
-        (0x119A8, b"\x08\xcc\xcd\xca\xce\xc6\xcf\xd0\xc2", "DA D7 E8 EC ED DE DE DE", "story items -> STORY"),
-        (0x119B1, b"\x04\xd1\xd2\xb7\xd3", "E9 E8 E8 DC", "food -> FOOD"),
-        (0x119B6, b"\x03\xaa\xab\xac", "D6 D7 D8", "items -> ITM"),
+        # the empty-line run draws its eight tiles from this list; it now spells NONE and pads with the space slot
+        (0x11989, b"\x08\xb5\xb6\xb7\xb8\xb9\xba\xbb\xbc", "DA DB DA AF DF DF DF DF", "empty item list -> NONE "),
+        (0x119BA, b"\x08\xb2\xd4\xab\xb2\xd4\xab\xd5\xbc", "AC DB D8 D8 AF AC DD DF", "collected -> COLLECT"),
+        (0x11992, b"\x06\xbd\xbe\xbf\xc0\xc1\xc2", "DC DE D7 DD DF DF", "costume -> SUIT"),
+        (0x11999, b"\x03\xc3\xc4\xc5", "AB AD D6", "badge -> BDG"),
+        (0x1199D, b"\x06\xc6\xc7\xc8\xc9\xca\xc1", "AA AC AC AF DC DC", "accessory -> ACCESS"),
+        (0x119A4, b"\x03\xcb\xaf\xb9", "D9 AF AD", "medicine -> MED"),
+        (0x119A8, b"\x08\xcc\xcd\xca\xce\xc6\xcf\xd0\xc2", "D6 DB DB AD DC DF DF DF", "story items -> GOODS"),
+        (0x119B1, b"\x04\xd1\xd2\xb7\xd3", "D9 AF AA D8", "food -> MEAL"),
+        (0x119B6, b"\x03\xaa\xab\xac", "D7 DD D9", "items -> ITM"),
     ],
 }
 SCREENS.append(ITEMS)
@@ -770,10 +778,10 @@ SCREENS.append(CHANGE_MENU)
 # Addresses are bank 4 CPU 0x7C30..0x7C4C, i.e. file 0x13C30..0x13C4C, in the equip-page list's zero tail.
 BYTES += [
     # The item menu's bottom-bar count label しょじ (possession) - a 3-glyph run plus a small icon, drawn from the item
-    # list's own slots 8..10 (tiles 0xB2..0xB4) and its appended letter slots. It also appears on the costume
-    # encyclopedia's page (a second copy of the same run). Three letters fit the label's 3 glyph cells: GOT.
-    (0x11984, bytes.fromhex("04 B2 B3 B4 1F"), bytes.fromhex("04 E7 E8 D7 1F"), "items: possession label -> GOT"),
-    (0x126AC, bytes.fromhex("04 B2 B3 B4 1F"), bytes.fromhex("04 E7 E8 D7 1F"), "costume encyclopedia: possession label -> GOT"),
+    # list's own tiles. It also appears on the costume encyclopedia's page (a second copy of the same run). Three
+    # letters fit the label's 3 glyph cells: GOT, at the list's G/O/T slots (tiles 0xD6/0xDB/0xDD).
+    (0x11984, bytes.fromhex("04 B2 B3 B4 1F"), bytes.fromhex("04 D6 DB DD 1F"), "items: possession label -> GOT"),
+    (0x126AC, bytes.fromhex("04 B2 B3 B4 1F"), bytes.fromhex("04 D6 DB DD 1F"), "costume encyclopedia: possession label -> GOT"),
     (0x13C30, bytes(5), bytes.fromhex("04 AF B5 B6 B4"), "change menu: MASTER run (4 -> MSTR)"),
     (0x13C35, bytes(9), bytes.fromhex("08 B9 A7 A3 B4 BD A7 B5 A5"), "change menu: header きる やめる -> WEAR ESC"),
     (0x13C3E, bytes(7), bytes.fromhex("06 B5 AD AB AE AE B5"), "change menu: 特技 -> SKILLS"),

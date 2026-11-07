@@ -133,6 +133,33 @@ def t_pointer_guard():
     raise RuntimeError("a translation targeting a pointer record was accepted")
 
 
+def t_name_field():
+    """No menu glyph list may write into the party-name field at tiles 0xE0..0xEB.
+
+    That field is not a scratch area: the pause panel prints the three party names there when the menu opens, and every
+    later page (the party rows, the skill popup) COPIES those tiles instead of re-printing them. A glyph-list upload
+    writes `base + slot` for every slot, so a list whose last slot lands at or past 0xE0 silently destroys the names for
+    the rest of the menu session - that is exactly what the beta13 playtest saw: the items page's list ran to 0xEF and
+    every page afterwards showed `BG` / `OFAC` instead of DIO / ML / KLUE (work/beta13/ss1..ss4, work/items3). The
+    text still rendered, so no other guard could see it. This reads the slot count each screen really writes.
+    """
+    import menu
+    FIRST, LAST = 0xE0, 0xEB
+    bad = []
+    for screen in menu.SCREENS:
+        base = screen.get("base", 0x40)
+        if "relocate" in screen:
+            slots = len(screen["raw_glyphs"]) - 3          # the 3-byte `20 01 NN` prefix is not a slot
+        else:
+            slots = screen["glyph_slots"]
+        lo, hi = base, base + slots - 1
+        if lo <= LAST and hi >= FIRST:
+            bad.append(f"{screen['name']}: tiles {lo:#04x}..{hi:#04x} covers the name field")
+    if bad:
+        raise RuntimeError(f"{len(bad)} glyph list(s) write the party-name field, first: {bad[0]}")
+    return f"{len(menu.SCREENS)} screen(s) stay clear of tiles 0x{FIRST:02X}..0x{LAST:02X}"
+
+
 def t_bank_headers():
     """The first byte of every bank must survive translation: it is the bank id, and the engine reads it.
 
@@ -246,8 +273,8 @@ def t_menu_applied():
         raise RuntimeError("girl-face copy at 0x06E4 is not hooked")
     if bytes(expected[0x3F40:0x3F40 + 63]) != bytes.fromhex("7cfe7ec2763f7dfe30c2763f7afe82c2763f7bfe40c2763fcd0c0721f07e114082014000cd730621707e118082014001cd7306c31907cd0c07cd7306c31907"):
         raise RuntimeError("girl-face hook at 0x3F40 is missing or changed")
-    if bytes(expected[0x11989:0x11992]) != b"\x08\xee\xe8\xd7\xef\xd6\xee\xe7\xde":
-        raise RuntimeError("empty item list run at 0x11989 is not NOTHING")
+    if bytes(expected[0x11989:0x11992]) != b"\x08\xda\xdb\xda\xaf\xdf\xdf\xdf\xdf":
+        raise RuntimeError("empty item list run at 0x11989 is not NONE")
     ins.fix_checksum(expected)
     built = (ROOT / "build" / "topnd_en.gbc").read_bytes()
     if bytes(expected) != built:
@@ -364,6 +391,7 @@ def main():
     check("build touches only translated bytes", t_only_translated_bytes)
     check("bank id bytes are untouched", t_bank_headers)
     check("menu screens are in the build", t_menu_applied)
+    check("menu lists stay off the name field", t_name_field)
     check("battle vocabulary is English", t_battle_names)
     check("map screen place names are English", t_map_names)
     check("name-entry keys store ASCII", t_name_keys)
