@@ -17,8 +17,13 @@
 # file, which keeps the tower AND renders どんな as "what was ... like" rather than "which".
 
 # --- Valhalla (bank 29) ---
-# ヴァルハラ村 - an earlier batch produced the nonsense "ALHARA". 2 bytes of control + 8 characters fills the slot.
-074000	{03D9}VALHALLA
+# ヴァルハラ村 - an earlier batch produced the nonsense "ALHARA".
+# 0x74000 is the FIRST BYTE OF BANK 29 and that byte must stay 0x1D: it is the bank id, and overwriting it made every
+# witch-tower transition white-screen (work/hdrtest: restoring it alone fixes the tower, restoring the trailing page
+# break alone does not). So the row keeps the id and the name takes the 9 bytes that are left. The <03D9> label-mode
+# control cannot fit in a 9-byte slot together with an 8-letter name, and it draws no glyph (docs/re/text.md), so the
+# name wins - see docs/decisions.md D21.
+074000	{1D}VALHALLA
 
 # --- the Druaga series tags (bank 3) ---
 # <ドルアーガの塔 シリーズ> is the "Druaga Tower" series; dropping 塔 lost the noun.
@@ -264,7 +269,7 @@
 # すばらしい さくひん - a wonderful WORK (a picture), not "wonderful dreams".
 078B5D	WONDERFUL WORK, DREAM GIVING... SHOW IT TO ME.
 # すんでいます - she lives here; the verb was missing.
-078000	NINJA VILLAGE.|SUZU LIVES HERE.
+078000	{1E}NINJA VILLAGE.|SUZU LIVES HERE.
 # まよいこんできている - has strayed in, which is the joke of the scene.
 0783DD	HIDDEN          NINJA VILLAGE.  AN ODD MERCHANT STRAYED IN THE  KURIKINTON SHOP.
 # だが・・・、つぎは、どうかな? - the master doubting, not announcing.

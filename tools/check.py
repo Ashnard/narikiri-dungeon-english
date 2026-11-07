@@ -7,7 +7,8 @@ Tests, cheapest first:
   4. every text string decodes and re-encodes to the same characters at the same length
   5. every string in script/translations.txt exists, still matches the ROM, and fits its slot
   6. a translation aimed at a 24-bit pointer record is refused (the D9 guard)
-  7. a built ROM differs from the dump ONLY inside translated slots and the two checksum bytes
+  7. a built ROM differs from the dump ONLY inside translated slots and the two checksum bytes - and no bank's first
+     byte changed, because that byte is the bank id the engine reads when it opens the bank's text (see t_bank_headers)
   8. the menu screens, the battle vocabulary, the map screen's place names, the name-entry key codes and the title art
      are all in the build (each one is invisible to the guards above)
   9. the built ROM boots in the emulator and puts text on screen
@@ -105,6 +106,7 @@ def t_only_translated_bytes():
 
 
 def t_pointer_guard():
+
     """A pointer table must never be writable, even though the extract can contain it.
 
     This is the bug a translator agent caught: bank 71's records `LO HI BANK 00` decode to plausible kana, and the
@@ -131,7 +133,38 @@ def t_pointer_guard():
     raise RuntimeError("a translation targeting a pointer record was accepted")
 
 
+def t_bank_headers():
+    """The first byte of every bank must survive translation: it is the bank id, and the engine reads it.
+
+    Eight extracted strings start at a bank base (`0xNN0000`), and in the dump every bank's first byte equals its own
+    bank number - bank 29 starts `1d 03 d9 ...`. Those slots were translated from byte 0, so the build replaced the id
+    (`0x1D` -> `0x03` for bank 29) and the game white-screened on **every** entry to the witch tower; restoring that one
+    byte fixed it, while restoring the slot's trailing page break instead did not (work/hdrtest, three variants of the
+    same 10-byte slot). The bank-40 bug in docs/status.md is the same defect, and the seven other clobbered bases
+    (banks 25, 30, 32, 34, 36, 38, 39) are the same shape. Nothing else in the chain can see this: the bytes are inside
+    translated slots, so guard 7 passes, and the text itself renders fine.
+    """
+    dump = ins.ROM.read_bytes()
+    built = (ROOT / "build" / "topnd_en.gbc").read_bytes()
+    if not built:
+        raise RuntimeError("no build yet (run tools/build.py)")
+    bad = []
+    for bank in range(1, 128):
+        base = bank * 0x4000
+        if dump[base] != bank:
+            bad.append(f"the dump's bank {bank} starts with {dump[base]:#04x}, not its bank number - the guard's "
+                       f"premise is gone")
+        if built[base] != dump[base]:
+            bad.append(f"bank {bank} base {base:#07X} reads {built[base]:#04x}, the dump has {dump[base]:#04x}")
+    if built[0] != dump[0]:
+        bad.append(f"byte 0 reads {built[0]:#04x}, the dump has {dump[0]:#04x}")
+    if bad:
+        raise RuntimeError(f"{len(bad)} bank id byte(s) changed, first: {bad[0]}")
+    return "128 bank ids intact"
+
+
 def t_build_boots():
+
     rom = ROOT / "build" / "topnd_en.gbc"
     if not rom.is_file():
         raise RuntimeError("no build yet (run tools/build.py)")
@@ -329,6 +362,7 @@ def main():
     check("translations exist, match the ROM and fit", t_translations)
     check("pointer tables are refused", t_pointer_guard)
     check("build touches only translated bytes", t_only_translated_bytes)
+    check("bank id bytes are untouched", t_bank_headers)
     check("menu screens are in the build", t_menu_applied)
     check("battle vocabulary is English", t_battle_names)
     check("map screen place names are English", t_map_names)
