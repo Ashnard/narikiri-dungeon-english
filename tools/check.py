@@ -245,6 +245,49 @@ def t_name_keys():
     return f"{len(rows) * 2} key rows store ASCII"
 
 
+def t_name_mode_page():
+    """Both keyboard pages must draw the same letters.
+
+    The name screen has two 50-key pages that share one glyph list by halves, and beta5 moved that list to base 0xB0 and
+    repointed only page 1's runs - so pressing MODE drew stale tiles (the black blocks the player reported). This reads
+    the list back out of the build and compares the glyph each page's cell addresses, key by key, so a half-filled list
+    or a list whose base has drifted fails here instead of shipping.
+    """
+    built = (ROOT / "build" / "topnd_en.gbc").read_bytes()
+    at = 0x13B40
+    prefix = built[at:at + 3]
+    base = (prefix[0] + prefix[2]) & 0xFF
+    if base != 0x67:
+        raise RuntimeError(f"the name-entry list's base tile is {base:#04x}, expected 0x67 (both halves)")
+    end = built.find(b"\x00", at + 3)
+    codes = built[at + 3:end]
+
+    pages = []
+    for runs_at in (0x11F15, 0x11EA7):        # page 1 (default) and page 2 (MODE), same row order
+        rows = []
+        for k in range(10):
+            off = runs_at + k * 6
+            rows.append(list(built[off + 1:off + 1 + built[off]]))
+        pages.append(rows)
+
+    bad = []
+    for r in range(10):
+        for c in range(5):
+            t1, t2 = pages[0][r][c], pages[1][r][c]
+            if t1 == 0 or t2 == 0:
+                continue                          # both render blank; the engine leaves one cell unfilled
+            i1, i2 = t1 - base, t2 - base
+            if not (0 <= i1 < len(codes) and 0 <= i2 < len(codes)):
+                bad.append(f"row {r} cell {c}: tile {t1:02X}/{t2:02X} is outside the list")
+                continue
+            if codes[i1] != codes[i2]:
+                bad.append(f"row {r} cell {c}: page 1 draws {cs.CMAP.get(codes[i1], '?')!r}, "
+                           f"the MODE page draws {cs.CMAP.get(codes[i2], '?')!r}")
+    if bad:
+        raise RuntimeError(f"{len(bad)} keyboard cell(s) disagree, first: {bad[0]}")
+    return f"both pages draw the same 50 keys ({len(codes)} slots, base {base:#04x})"
+
+
 def t_map_names():
     """The map screen's place names must be English, followed the way the game addresses them.
 
@@ -272,6 +315,7 @@ def main():
     check("battle vocabulary is English", t_battle_names)
     check("map screen place names are English", t_map_names)
     check("name-entry keys store ASCII", t_name_keys)
+    check("name-entry MODE page draws the same keys", t_name_mode_page)
     check("title subtitle box is English", t_title_art)
     if not fast:
         check("build boots in the emulator", t_build_boots)

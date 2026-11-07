@@ -109,7 +109,29 @@ Evidence:
   renders whatever page 1 uploaded, confirming there is only one upload;
 - the same state renders identically on **beta3** and on the Japan ROM, so this is not a regression from the input fix.
 
-**Next step (unstarted):** page 2 needs its own glyphs. Either find what triggers its draw (hooking the far-call
+**RESOLVED (D18): both pages now draw the same Latin keyboard.** The list went back to base tile 0x67 with **119
+slots** - page 2's letters at tiles 0x67..0x92, blanks for its small-kana column at 0x93..0xAF, page 1's letters
+unchanged at 0xB0..0xDD - so the one upload fills both halves again. Three page-2 cells had borrowed their glyphs from the
+shared UI list (tiles F9/F8/FA = い/は/え, which the yes/no patch turned into blank/Y/N) and were re-pointed at this
+list's own B/D/Z tiles; the '.' cell was a 0x00 placeholder and now has the space and period tiles; and the MODE page's
+own label (カタカナ, four tiles 9F A0 9F A1 - a word that repeats a tile and so cannot spell MODE) now points at page 1's
+label tiles, so the button that returns to page 1 stays visible (`docs/screenshots/41_name_entry_mode_page.png`).
+
+**The key codes needed the same treatment, and were wrong before this.** The handler indexes its code rows by
+(column, row) with the block list chosen by a group byte at `0xD721` (**1** on page 1, **0** on the MODE page), and
+each page has its own ten rows, stored twice 0x91 apart:
+
+| page | rows |
+|---|---|
+| 1 (default, katakana) | `0x239B4`-`0x239C8` (left column), `0x239CD`-`0x239E1` (right) |
+| 2 (MODE, hiragana) | `0x2396D`-`0x23981` (left), `0x23986`-`0x2399A` (right) |
+
+The beta5 table patched page 1's rows **one row out of step** (the `U V W X Y` row typed タチツテト, the `)` key typed
+ラリルレロ) and spent two patches on page 2's rows instead, so the MODE page typed kana. All twenty rows are now patched
+from the display order, confirmed by matching every display glyph against the code rows in the Japan dump. Verified by
+pressing keys on both pages: the name buffer receives the same ASCII on each (`MLCU`).
+
+**Next step (unstarted, was):** page 2 needs its own glyphs. Either find what triggers its draw (hooking the far-call
 trampoline `0x04F7` and logging `HL` while pressing MODE is the cheap probe) or give it a Latin list too. Its key
 **codes** are already ASCII - they are the second copy 0x91 later that `_NAME_KEY_ROWS` patches.
 

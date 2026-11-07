@@ -318,16 +318,52 @@ BYTES = [
     # label) and `04 6d 93 77 f9` draws けってい (confirm) - whose last tile 0xF9 is the SHARED list's い slot, which the
     # はい/いいえ patch blanks, so the label read `けって `.
     #
-    # The list is replaced outright by a LATIN one: 46 glyphs (A-Z, 0-9, space, , . ! ? - : / ( )) at base 0xB0 (prefix
-    # `20 01 90`) -> tiles 0xB0..0xDD. Base 0x42 was tried first and collided: something on this screen draws glyph data
-    # into tiles 0x42..0x46, so A..E rendered as garbage while F.. read correctly. 0xB0 is where the old kana keys lived
-    # (free now), below the shared list (0xF0+, which this screen also uploads) and clear of the header (0x30..0x41).
-    (0x13B40, bytes(49),
-     bytes.fromhex("2001904142434445464748494a4b4c4d4e4f505152535455565758595a"
-                   "30313233343536373839"
-                   "202ea1213f2d3a2f2829"),
-     "name-entry glyph list -> latin keyboard (A-Z 0-9 space , . ! ? - : / ( ) at base 0xB0)"),
+    # The list is replaced outright by a LATIN one, and it must serve BOTH keyboard pages - this is the MODE fix.
+    #
+    # The screen has two 50-key pages and they read the SAME glyph list from its two halves (base 0x67, 112 slots):
+    #   page 1 (default)  draws the runs at 0x11F15, whose tiles are 0x9C..0xD5 -> slots 53..110 (the second half);
+    #   page 2 (MODE)     draws the runs at 0x11EA7, whose tiles are 0x67..0x92 -> slots 0..43 (the first half), plus a
+    #                     25-cell third column of small kana at tiles 0x93..0xA1 (slots 44..58).
+    # The beta5 keyboard moved the list to base 0xB0 and repointed page 1's runs at it, which is why page 1 read letters
+    # and page 2 drew stale tiles: one upload, and it no longer filled 0x67+. The fix keeps ONE upload and makes it fill
+    # both halves again - the prefix goes back to base 0x67, page 1's runs stay where they are (so its layout, which is
+    # verified, does not move), and the list is extended to 119 slots:
+    #
+    #   slots   0..43  (tiles 0x67..0x92)  page 2's letters, same position-by-position layout as page 1
+    #   slots  44..72  (tiles 0x93..0xAF)  blanks - the MODE page's small-kana column has no meaning in English
+    #   slots  73..118 (tiles 0xB0..0xDD)  page 1's letters, unchanged
+    #
+    # Base 0x42 was tried first and collided: something on this screen draws glyph data into tiles 0x42..0x46. 0x67 is
+    # where the original list lived and 0xB0 is where the beta5 Latin list lived, so every tile written here was
+    # written by one build or the other already; the shared UI list (0xF0+) and the header (0x30..0x41) stay clear.
+    (0x13B40, bytes(123),
+     bytes.fromhex("200147414345464748494a4b4c4d4e4f5051525354555657"
+                   "5859303132333435363738392e213f2d3a2f282920202020"
+                   "202020202020202020202020202020202020202020202020"
+                   "202020204142434445464748494a4b4c4d4e4f5051525354"
+                   "55565758595a30313233343536373839202ea1213f2d3a2f"
+                   "282900"),
+     "name-entry glyph list -> BOTH keyboard pages, base 0x67, 119 slots"),
     (0x230DC, b"\x88\x5f", b"\x40\x7b", "name-entry list upload re-pointed (0x5F88 -> 0x7B40)"),
+    # Three page-2 keys drew their glyphs from the SHARED generic UI list instead of this one - the kana list omitted
+    # い は え because those three already live there (tiles 0xF8..0xFA). That is fine in Japanese and fatal in English:
+    # the はい/いいえ patch turned those tiles into Y / blank / N, so page 2 would have shown B as a blank and D and Z as
+    # letters of the wrong word. Re-point the three cells at this list's own slots for the letters they need (page 1's
+    # B, D and Z tiles, which render those glyphs anyway).
+    (0x11EA7, b"\x05\x67\xf9\x68\xfa\x69", b"\x05\x67\xb1\x68\xb3\x69",
+     "name-entry MODE page row 1: the い and え cells (shared list) -> B and D"),
+    (0x11EC5, b"\x05\xf8\x7e\x7f\x80\x81", b"\x05\xc9\x7e\x7f\x80\x81",
+     "name-entry MODE page row 1 right: the は cell (shared list) -> Z"),
+    # One more MODE-page cell is a 0x00 placeholder that the engine never fills: the '.' key (page 1's tile 0xD6). Left
+    # alone it is the only blank key on the page while its neighbour reads ',', so give it the space and period tiles.
+    (0x11ED1, b"\x05\x87\x00\x88\x00\x89", b"\x05\x87\xd4\x88\xd6\x89",
+     "name-entry MODE page row 3 right: the blank '.' cell -> space tile + period tile"),
+    # The MODE page's own label is the word カタカナ, drawn from four tiles 9F A0 9F A1 - i.e. KA-TA-KA-NA, which
+    # repeats a tile twice and so cannot spell MODE. It is the same widget as page 1's label (the cursor cell 0x00
+    # followed by four glyphs), so point it at the same four tiles; page 1's tiles hold M O D E, and the A press on
+    # this cell is what returns to page 1, so it must stay visible.
+    (0x11EF3, b"\x05\x00\x9f\xa0\x9f\xa1", b"\x05\x00\xbc\xbe\xb3\xb4",
+     "name-entry MODE page label: katakana -> MODE (page 1's label tiles)"),
     # the 13 keyboard runs, in the pointer table's order (0x11F67 -> 0x5F15, 6 bytes apart): three columns of five rows
     (0x11F15, b"\x05\xa2\xa3\xa4\xa5\xa6", b"\x05\xb0\xb1\xb2\xb3\xb4", "keyboard row 1: A B C D E"),
     (0x11F1B, b"\x05\x9f\xa7\xa8\xa9\xaa", b"\x05\xb5\xb6\xb7\xb8\xb9", "keyboard row 2: F G H I J"),
@@ -354,17 +390,43 @@ BYTES = [
 # out as ASCII whichever list the screen is reading.
 #
 # (offset, kana bytes the dump holds, ASCII bytes we want, label) - generated for the two copies below.
+# The ten code rows are not one list: there are TWO groups of ten, one per keyboard page, and each group is ten
+# 5-key rows in two blocks (block 0 = the left keyboard column, block 1 = the right one), stored twice 0x91 apart:
+#
+#     page 1 (default, katakana rows)  0x239B4..0x239C8  and  0x239CD..0x239E1
+#     page 2 (MODE,    hiragana rows)  0x2396D..0x23981  and  0x23986..0x2399A
+#
+# The handler indexes a row by (column, row) - A = 5*E + D, with the block chosen by a pointer list at CPU 0x794C and
+# selected by the group byte at 0xD721 (measured: 1 on page 1, 0 on page 2). So a key's stored code and the glyph it
+# shows are two different tables, and only matching them row for row makes the keyboard honest. The beta5 table patched
+# page 1's rows one row out of step and patched two of page 2's rows instead of page 1's, so several keys typed kana
+# (the U V W X Y row typed タチツテト, the ) key typed ラリルレロ) while showing letters - found by pressing keys and
+# watching the name buffer. The rows below are in the *display* order the runs use (runs 0..4 = the left column top to
+# bottom, 5..9 = the right column), which is what matching every display glyph against the code rows confirms for BOTH
+# pages in the Japan dump.
 _NAME_KEY_ROWS = [
-    (0x2397C, "c0c1c2c3c4", "5556575859", "U V W X Y"),
-    (0x23995, "d7d8d9dadb", "2920202020", ") and blanks"),
-    (0x239B4, "7475767778", "464748494a", "F G H I J"),
-    (0x239B9, "797a7b7c7d", "4b4c4d4e4f", "K L M N O"),
-    (0x239BE, "7e7f808182", "5051525354", "P Q R S T"),
-    (0x239C8, "88898a8b8c", "4142434445", "A B C D E"),
-    (0x239CD, "8d8e8f9091", "3435363738", "4 5 6 7 8"),
-    (0x239D2, "9293949596", "39202ea121", "9 space , . !"),
-    (0x239D7, "9720982099", "3f2d3a2f28", "? - : / ("),
-    (0x239E1, "9f69a020b0", "5a30313233", "Z 0 1 2 3"),
+    # page 2 (MODE) - hiragana rows
+    (0x2396D, "b1b2b3b4b5", "4142434445", "あいうえお -> A B C D E"),
+    (0x23972, "b6b7b8b9ba", "464748494a", "かきくけこ -> F G H I J"),
+    (0x23977, "bbbcbdbebf", "4b4c4d4e4f", "さしすせそ -> K L M N O"),
+    (0x2397C, "c0c1c2c3c4", "5051525354", "たちつてと -> P Q R S T"),
+    (0x23981, "c5c6c7c8c9", "5556575859", "なにぬねの -> U V W X Y"),
+    (0x23986, "cacbcccdce", "5a30313233", "はひふへほ -> Z 0 1 2 3"),
+    (0x2398B, "cfd0d1d2d3", "3435363738", "まみむめも -> 4 5 6 7 8"),
+    (0x23990, "d420d520d6", "39202ea121", "や ゆ よ  -> 9 space , . !"),
+    (0x23995, "d7d8d9dadb", "3f2d3a2f28", "らりるれろ -> ? - : / ("),
+    (0x2399A, "dca6dd20b0", "2920202020", "わをん ー -> ) and blanks"),
+    # page 1 (default) - katakana rows
+    (0x239B4, "7475767778", "4142434445", "アイウエオ -> A B C D E"),
+    (0x239B9, "797a7b7c7d", "464748494a", "カキクケコ -> F G H I J"),
+    (0x239BE, "7e7f808182", "4b4c4d4e4f", "サシスセソ -> K L M N O"),
+    (0x239C3, "8384858687", "5051525354", "タチツテト -> P Q R S T"),
+    (0x239C8, "88898a8b8c", "5556575859", "ナニヌネノ -> U V W X Y"),
+    (0x239CD, "8d8e8f9091", "5a30313233", "ハヒフヘホ -> Z 0 1 2 3"),
+    (0x239D2, "9293949596", "3435363738", "マミムメモ -> 4 5 6 7 8"),
+    (0x239D7, "9720982099", "39202ea121", "ヤ ユ ヨ  -> 9 space , . !"),
+    (0x239DC, "9a9b9c9d9e", "3f2d3a2f28", "ラリルレロ -> ? - : / ("),
+    (0x239E1, "9f69a020b0", "2920202020", "ワ ≡ ン ー -> ) and blanks"),
 ]
 for _at, _kana, _ascii, _label in _NAME_KEY_ROWS:
     BYTES.append((_at, bytes.fromhex(_kana), bytes.fromhex(_ascii), "name-entry key codes: " + _label + " (copy 1)"))

@@ -22,4 +22,6 @@ This repo appears on the Minh-Nhat Ton-That Localization site
     `39_personality_labels_japanese.png` - the personality page, whose trait labels (`すなお` `ひょうきん` `おもやり`) are
     still Japanese and are the next job, and `40_location_banner_english.png` - the location banner that appears on
     entering an area (`NARI HSE`), the same widget the world map uses for its place name.
+  - `41_name_entry_mode_page.png` - the name screen after MODE: the same Latin keyboard as page 1 (it used to draw stale
+    tiles), with `MLCU` typed there; `42_name_entry_page1.png` is page 1 for comparison.
 - `docs/cover.jpg` is added automatically from IGDB. Replace it to fix a wrong match.
