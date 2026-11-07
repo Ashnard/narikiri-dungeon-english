@@ -135,3 +135,5 @@ menu code (or catch it with a state before the status setup).
 ## Route/timing caveat (2026-...)
 
 A `settle`-based title-menu route started NEW GAME, not CONTINUE SAVE; the explicit DOWN + LOAD DATA prompt also failed to load in one run. A fixed save load (`start,a,a,a` with waits) does load the house (PC `0x1E61`), but following it with `settle` on the room crashes at `0xFED5`, because `nd.text_tiles` cannot distinguish a dialogue box from a map (see the warning in `nd.py`). The page has not yet been tested with a reliable, save-loaded route; the fixed-wait page lock may be partly route timing, and the English page command data still needs verification.
+
+**Page trigger is the altar `up/up`, not the `A`:** saving a fresh PyBoy state immediately after the two `up` presses gives PC `0xC6AA`, `CCE7=0` in the English build - the state is already locked before any `A`. The JP build at the same point is `0x1EA6`, `CCE7=0`, with no page. The page/command data fault is at the altar transition, and the `A` tests were after the lock.
