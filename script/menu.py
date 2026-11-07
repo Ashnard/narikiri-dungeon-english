@@ -791,6 +791,41 @@ BYTES += [
     # 0xC031. Verified on screen: the field opens as `MEL` and the prompt still reads "GIRL NAME? (MAX 4)".
     (0xFA71, bytes(4), b"MEL\x00", "girl default name -> MEL (relocated into bank 3's zero tail)"),
     (0xC005, bytes.fromhex("0C 66"), bytes.fromhex("71 7A"), "girl default name pointer -> 0x7A71"),
+    # --- the costume encyclopedia page (the change menu's SEE) ------------------------------------------------
+    # The page has its OWN glyph list at file 0x11E27 (`20 01 8D` -> base tile 0xAD, 32 slots, tiles 0xAD..0xCC),
+    # uploaded at 0x10A00 (`LD HL,0x5E27`), and draws its labels from count-prefixed runs whose addresses are code
+    # immediates in bank 4:
+    #   0x5DDF 0x11DDF  NO,            (tile 0xAD..  kept)
+    #   0x5DE3 0x11DE3  CP             (tile 0xB0 + 0xFC, where 0xFC is 'P' from another list - kept)
+    #   0x5DE6 0x11DE6  しょじ          -> GOT
+    #   0x5DEA 0x11DEA  マスター        -> MSTR          (the master-costume name prefix)
+    #   0x5DF0 0x11DF0  <ひつようなマスターコスチューム> -> <MASTER COSTUME>
+    #   0x5E1B 0x11E1B  なし           -> NONE  (moved: 2 slots -> 4; see the repoint below)
+    #   0x5E1E 0x11E1E  特技?ありません  -> NO SKILL
+    #   0x5E02 0x11E02  ��んせ.け.けんが ひつよう  (untouched - still Japanese, see docs)
+    #   0x5E12 0x11E12  ????????       (the '?' placeholder, kept)
+    # Slots 0..3 must stay N O , C because the NO, and CP runs address those exact tiles; the kana at slots
+    # 6/12..15/22..25 must stay because the untranslated 0x11E02 run still draws them. Everything else becomes letters.
+    (0x11E27,
+     bytes.fromhex("20 01 8D 4E 4F 2E 43 BC AE 0D 92 80 83 B0 3C CB C2 D6 B3 C5 7D 84 70 94 3E DD BE B9 07 3F 5B 5C B1 D8 CF 00"),
+     bytes.fromhex(
+        "20 01 8D"
+        # 0:N 1:O 2:, 3:C 4:G 5:T 6:じ 7:M 8:S 9:R 10:E 11:A 12:ひ 13:つ 14:よ 15:う
+        "4E 4F 2E 43 47 54 0D 4D 53 52 45 41 CB C2 D6 B3"
+        # 16:U 17:K 18:I 19:L 20:< 21:> 22:ん 23:せ 24:け 25:が 26:? 27..31: space
+        "55 4B 49 4C 3C 3E DD BE B9 07 3F 20 20 20 20 20"
+        "00"),
+     "costume encyclopedia list -> alphabet (30 of 32 slots)"),
+    (0x11DE6, bytes.fromhex("03 B1 B2 B3"), bytes.fromhex("03 B1 AE B2"), "encyclopedia: しょじ -> GOT"),
+    (0x11DEA, bytes.fromhex("05 B4 B5 B6 B7 00"), bytes.fromhex("05 B4 B5 B2 B6 00"), "encyclopedia: マスター -> MSTR"),
+    (0x11DF0, bytes.fromhex("11 B8 B9 BA BB BC BD B4 B5 B6 B7 BE B5 BF C0 B7 C1 C2"),
+     bytes.fromhex("11 C1 B4 B8 B5 B2 B7 B6 C8 B0 AE B5 B2 BD B4 B7 C2 00"),
+     "encyclopedia: <ひつようなマスターコスチューム> -> <MASTER COSTUME>"),
+    (0x11E1E, bytes.fromhex("08 C8 C9 F8 CA CB CC C4 C3"), bytes.fromhex("08 AD AE C8 B5 BE BF C0 C0"),
+     "encyclopedia: 特技?ありません -> NO SKILL"),
+    # "なし" is only two cells and NONE needs four, so it moves to bank 4's tail and the draw site is repointed.
+    (0x13FC0, bytes(5), bytes.fromhex("04 AD AE AD B7"), "encyclopedia: なし -> NONE (relocated)"),
+    (0x10E9F, bytes.fromhex("21 1B 5E"), bytes.fromhex("21 C0 7F"), "encyclopedia: なし run pointer -> 0x7FC0"),
     (0x13C30, bytes(5), bytes.fromhex("04 AF B5 B6 B4"), "change menu: MASTER run (4 -> MSTR)"),
     (0x13C35, bytes(9), bytes.fromhex("08 B9 A7 A3 B4 BD A7 B5 A5"), "change menu: header きる やめる -> WEAR ESC"),
     (0x13C3E, bytes(7), bytes.fromhex("06 B5 AD AB AE AE B5"), "change menu: 特技 -> SKILLS"),
