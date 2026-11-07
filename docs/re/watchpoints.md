@@ -91,8 +91,10 @@ The pause face is already palette 0 and is not the page-font tile. The **status 
 font page**: that is why the face fix and the page font are coupled. The separate-tile fix is to write the face to
 `0x8300` (tile `0x30`) and point OAM 36..39 at `0x30..0x33` with palette 0; then leave `0x8240` alone.
 The generic writer is bank 6 `0x4D30` (`B`=attribute, `C`=tile). The status-page route in mGBA from the battery
-save does not redraw after load, so the tile writer was not caught; use a PyBoy-driven state or disassemble the
-status-page sprite setup next.
+save does not redraw after load, so the tile writer was not caught. A PyBoy ROM logger/halt at the generic writer's
+tile store (`0x4D2C`, filtered to `A=0x24, B=0x11`) also did not trigger on the status route, so the status OAM is
+not built through that generic writer; it has its own builder. Next: find the status-page OAM builder in the bank 11
+menu code (or catch it with a state before the status setup).
 
 ## Next targets
 
