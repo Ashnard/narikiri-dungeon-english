@@ -93,6 +93,8 @@ ITEMS = {
         0x20, 0x20, 0x20, 0x20, 0x20, 0x20, 0x20, 0x20,
         # slots 60..67: B G O F A C R Y  ->  tiles 0xE6..0xED
         0x42, 0x47, 0x4F, 0x46, 0x41, 0x43, 0x52, 0x59,
+        # slots 68..69: N H -> tiles 0xEE..0xEF; only the empty-list run uses them
+        0x4E, 0x48,
     ]),
     "base": 0xAA,
     "frame_at": 0x1190F,
@@ -102,6 +104,9 @@ ITEMS = {
     #   0x11989 si-... 0x11992 ko-su-chi-yu-mu 0x11999 ba-tsu-ji 0x1199D a-ku-se-sa-ri-
     #   0x119A4 ku-su-ri 0x119A8 shi-na-ri-o-a-i-te-mu 0x119B1 ta-be-mo-no 0x119B6 do-u-gu
     "raw": [
+        # the empty-line run draws its eight tiles from this list; the shipped list spells
+        # \u306a\u306b\u3082\u3042\u308a\u307e\u305b\u3093 in slots 11..18. Point the run at the appended N/O/T/H/I/G/space slots instead.
+        (0x11989, b"\x08\xb5\xb6\xb7\xb8\xb9\xba\xbb\xbc", "EE E8 D7 EF D6 EE E7 DE", "empty item list -> NOTHING "),
         (0x119BA, b"\x08\xb2\xd4\xab\xb2\xd4\xab\xd5\xbc", "EB E8 DD DD DB EB D7 DE", "collected -> COLLECT"),
         (0x11992, b"\x06\xbd\xbe\xbf\xc0\xc1\xc2", "E8 D9 D7 E9 D6 D7", "costume -> OUTFIT"),
         (0x11999, b"\x03\xc3\xc4\xc5", "E6 DC E7", "badge -> BDG"),

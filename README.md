@@ -13,12 +13,12 @@ helps most.
 ## Translation status
 
 _**Translated:** every dialogue line, the nine pause-menu screens, the title, the name screen, the battle
-vocabulary and the narikiri change menu are English. Beta9 fixes the last Japanese the beta8 playtest found (the
-personality-change message and the battle-result `<ITEM>` title) and applies the Aselia-wiki names. What is left is
-verification plus the skill popup's party-name tiles (needs a save with a registered skill), the costume encyclopedia's
-description line, MEL's blank HUNT-form face icon (also blank in the Japan dump; change form to work around it), and one
-unreproduced map freeze. A fresh battle is still wanted for the non-magic battle names (see
-`docs/handoff-battle-names.md`)._
+vocabulary and the narikiri change menu are English. Beta10 fixes the item menu's empty-list line (`なにもありません`
+-> `NOTHING`); beta9 fixed the beta8 playtest's personality message and `<ITEM>` title and applied the Aselia-wiki names.
+What is left is verification plus the skill popup's party-name tiles (needs a save with a registered skill), the costume
+encyclopedia's description line, MEL's shifted face icon in the pause/event screens, the event/room lock the beta9
+playtest caught (PC lands in WRAM), and one unreproduced map freeze. A fresh battle is still wanted for the non-magic
+battle names (see `docs/handoff-battle-names.md`)._
 
 | Part | Status |
 |---|---|
@@ -34,8 +34,8 @@ unreproduced map freeze. A fresh battle is still wanted for the non-magic battle
 
 **Note for translators:** the game's font is uppercase only - there are no lowercase glyphs.
 
-Play the current build as `build/topnd_en_beta9.gbc` (SHA-1 `EA9729B1B510A42257077880C2BD2A23DB0A70EA`), or apply
-`dist/topnd_en_beta9.ips` to your own dump. Open work and how to continue: **`docs/handoff.md`**; the battle-name work
+Play the current build as `build/topnd_en_beta10.gbc` (SHA-1 `B6C9B312D1AE692072D41AABB1D22BB1E9486BFB`), or apply
+`dist/topnd_en_beta10.ips` to your own dump. Open work and how to continue: **`docs/handoff.md`**; the battle-name work
 and what still needs a fresh battle: **`docs/handoff-battle-names.md`**; detailed log: `docs/status.md`.
 
 ## What's here
@@ -64,7 +64,7 @@ cd <repo>
 python -X utf8 tools/check_rom.py                     # verifies the dump
 python -X utf8 tools/build.py                         # -> build/topnd_en.gbc
 python -X utf8 tools/check.py                         # 14 guards: text, slots, boot, menus, title art, battle names, name keys
-python -X utf8 tools/make_ips.py --out dist/topnd_en_beta9.ips   # verified by applying it back
+python -X utf8 tools/make_ips.py --out dist/topnd_en_beta10.ips   # verified by applying it back
 ```
 
 ## Reference material
