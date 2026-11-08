@@ -46,3 +46,23 @@ Use `tools/research/nd.py` (`open_prologue`, `prologue_page`, `settle`) - never 
 swallowed while the page is still typing, which silently re-reads the previous page; that is what corrupted an earlier
 kana reading. `tools/research/page_probe.py N` walks pages 1..N and prints each page's tile run, so a regression shows
 up as a changed run.
+
+## Where the glyphs come from, and moving the sheet
+
+Every text tile is copied out of ROM bank **0x2A** by the display-list executor at bank 0 `0x15F8`:
+
+```
+15F8  3E 2A      LD A,2A        <- the only thing pinning the font to bank 0x2A
+15FA  EA 00 21   LD (2100),A    <- MBC5 ROM bank select (low 8 bits)
+15FD  2A 5F      record: dest, then src hi/lo, then the bytes
+```
+
+One byte at `0x15F9` redirects it, and `tools/research/font_bank_test.py` proves the redirection on two scenes - the
+prologue and the Sylph boss battle reached through the player's own save. With the sheet duplicated into bank `0x80`
+and that byte patched, every frame is byte-identical; zeroing the sheet *inside 0x80* blanks the text, which is the
+control that rules out a no-op patch. The same test shows the ROM can grow to **4 MB** (header `0x07`) with nothing
+changing on screen, and hooking `0x1607` (where `HL` holds a record's source) shows every read landing inside the 4 KB
+sheet at `0x190B..0x290B` - so nothing else in bank 0x2A is used on those paths.
+
+For the VWF that means the sheet is **not** confined to the 321-byte gap: a fresh bank holds 8 bytes a glyph (392 bytes
+for 49 glyphs, 2 KB for all 256 codes) with room for the renderer's own code beside it.

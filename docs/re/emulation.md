@@ -38,3 +38,22 @@ PyBoy must run on the runtime interpreter that has numpy:
 | `tools/glyphs3.py` | renders a run of VRAM tiles as a PNG sheet |
 
 Screenshots for documentation live in `work/` (gitignored); copy the ones worth keeping into `docs/screenshots/`.
+
+## Battery saves, and the route to the boss battle
+
+- PyBoy loads and writes **`<rom>.gbc.ram`**, not `.sav`. A save copied beside the ROM as `.sav` is silently ignored:
+  the title menu then offers only `NEW GAME` and it looks as though the save is corrupt. Copy it to `<rom>.gbc.ram`
+  instead - the layouts match byte for byte (the player's `KLUE` sits at file offset 16917 in both).
+- `build/topnd_en_beta25.sav` is the player's save **taken right before the boss room** (party LV 8, GALD 876). With it
+  in place as `<rom>.gbc.ram`, the route to the Sylph battle is:
+  1. START, then A twice (CONTINUE, then `LOAD DATA?` = Y).
+  2. Press A three times to clear the prep room's message - movement is ignored until it is gone.
+  3. Move **3 tiles up**, then hold **right until the screen teleports** (three 18-frame holds from the spawn point).
+  4. **Press A to clear the `FINAL FLOOR` room banner.** Until that banner is dismissed the d-pad does nothing at all -
+     it reads exactly like a freeze. This is the trap that cost the most time on this route.
+  5. Move up to the trigger tile, then press A through three cutscene pages (`YOU FACE TRIALS?` /
+     `I AM SYLPH, THE WIND SPIRIT.` / `SHOW ME YOUR COURAGE.`) and the battle starts.
+- `tools/research/font_bank_test.py` drives exactly this route as its second scenario, so it doubles as a regression
+  check that the save still reaches the battle.
+- A stale `build/topnd_en.gbc.ram` beside the shipped ROM is why a plain run of `build/topnd_en.gbc` boots into the file
+  menu instead of a new game; delete it for a cold start.
