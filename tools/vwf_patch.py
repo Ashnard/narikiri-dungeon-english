@@ -65,10 +65,13 @@ def apply(image: bytearray, font_file: str | None = None, size: int | None = Non
     advance = asm_blitter.build_advance().bytes()
     adv, gly = font_tables(font_file, size)
 
-    # executor: bank 6's zero tail
+    # executor: bank 0x80, which only exists once the image has been expanded to 4 MB (tools/expand_rom.py)
     ex_off = asm_blitter.EXEC_BANK * 0x4000 + (asm_blitter.EXEC_BASE - 0x4000)
+    if len(image) < ex_off + len(executor):
+        raise SystemExit(f"image is {len(image)} bytes: expand it to 4 MB (tools/expand_rom.py) before installing "
+                         f"the renderer, whose executor lives at bank {asm_blitter.EXEC_BANK:#04x}")
     if any(image[ex_off:ex_off + len(executor)]):
-        raise SystemExit(f"executor target {asm_blitter.EXEC_BANK}:{asm_blitter.EXEC_BASE:#06X} is not free")
+        raise SystemExit(f"executor target {asm_blitter.EXEC_BANK:#04x}:{asm_blitter.EXEC_BASE:#06X} is not free")
     image[ex_off:ex_off + len(executor)] = executor
 
     # compose, its tables and the cell advance: bank 5's zero tail

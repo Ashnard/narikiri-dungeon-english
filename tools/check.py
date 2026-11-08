@@ -381,8 +381,11 @@ def t_menu_applied():
     title_art.apply(expected, data)
     import form_descriptions
     form_descriptions.pad(expected, data)
-    # The same reconstruction build.py performs, in the same order - the variable-width renderer is installed last,
-    # so it has to be applied here too or the comparison reports its bytes as drift.
+    # The same reconstruction build.py performs, in the same order - the image is expanded to 4 MB and the
+    # variable-width renderer installed last, so both have to be applied here too or the comparison reports their
+    # bytes (and the size) as drift.
+    import expand_rom
+    expand_rom.apply(expected)
     import vwf_patch
     vwf_patch.apply(expected)
     # The change menu's glyph list is uploaded by `LD HL,0x6AD4` at 0x21042. menu_patch's relocate ref must be the

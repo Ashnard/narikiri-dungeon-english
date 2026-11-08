@@ -48,8 +48,8 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 OUT = ROOT / "work" / "vwf"
 
-EXEC_BASE = 0x7AE2         # bank 6, its 1310-byte zero tail: the executor fits and the ROM stays 2 MB
-EXEC_BANK = 6              # (the release is an IPS patch, which cannot grow the file - no new banks)
+EXEC_BASE = 0x4000         # bank 0x80: a bank of its own, which a 4 MB image can afford (D27)
+EXEC_BANK = 0x80
 COMPOSE_BASE = 0x7AF5     # bank 5, CPU address: its 1291-byte free run - no bank switch, no interrupt hazard
 ADV_BASE = 0x7C00         # bank 5: advances, indexed by code - 0x20
 GLYPH_BASE = 0x7C60       # bank 5: glyphs, indexed by (code - 0x20) * 8
@@ -514,7 +514,7 @@ def stub() -> list[tuple[int, bytes]]:
     entry = Asm(STUB)
     entry.emit("ld a,EXEC_BANK", 0x3E, EXEC_BANK)
     entry.emit("ld [0x2100],a", 0xEA, 0x00, 0x21)
-    entry.emit("jp 0x7AE2", 0xC3, EXEC_BASE & 0xFF, EXEC_BASE >> 8)
+    entry.emit("jp 0x4000", 0xC3, EXEC_BASE & 0xFF, EXEC_BASE >> 8)
 
     body = Asm(COPY_STUB)
     body.emit("ld a,0x2A", 0x3E, 0x2A)

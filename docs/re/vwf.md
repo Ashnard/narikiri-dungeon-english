@@ -43,15 +43,17 @@ The renderer is **installed in the build** (`tools/vwf_patch.py`, run by `build.
 tile-for-tile on the shipped `build/topnd_en.gbc`: prologue both lines MATCH, all three Sylph cutscene pages MATCH,
 and `check.py` is 20/20 including its reconstruction guard, which now applies the same step.
 
-Layout inside the 2 MB image (the release is an IPS patch, and **IPS cannot grow a file**, so no new banks):
+Layout in the 4 MB image (D27 - the release is a BPS patch, which can describe a larger file):
 
 ```
-bank 6 0x7AE2  executor   the VBlank display-list replacement, one 16-byte copy per record
-bank 5 0x7AF5  compose    the variable-width blit - the builder's own bank, so no switch is held across an interrupt
-bank 5 0x7C00  advances   indexed by character code - 0x20
-bank 5 0x7C60  glyphs     indexed by (character code - 0x20) * 8
-bank 5 0x7F60  advance    when the pen crosses an 8-px cell (only used when density is on)
+bank 0x80 0x4000  executor   the VBlank display-list replacement, one 16-byte copy per record
+bank 5    0x7AF5  compose    the variable-width blit - the builder's own bank, so no switch is held across an interrupt
+bank 5    0x7C00  advances   indexed by character code - 0x20
+bank 5    0x7C60  glyphs     indexed by (character code - 0x20) * 8
+bank 5    0x7F60  advance    when the pen crosses an 8-px cell (only used when density is on)
 ```
+
+`tools/expand_rom.py` grows the image and sets the header size code; `tools/vwf_patch.py` installs the renderer.
 
 - Composition runs in the builder (`bank5:4086`, frame time) and the executor copies the tile for the slot it holds -
   one 16-byte copy, the engine's own VBlank cost.

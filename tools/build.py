@@ -75,6 +75,8 @@ def main():
     run("title_art.py", "--apply")
     print("== padding the costume-form descriptions")
     run("form_descriptions.py")
+    print("== expanding the image to 4 MB")
+    run("expand_rom.py")
     print("== installing the variable-width font renderer")
     run("vwf_patch.py")
     out = ROOT / "build" / "topnd_en.gbc"

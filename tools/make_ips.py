@@ -110,6 +110,11 @@ def main():
     build = BUILD.read_bytes()
     if not BUILD.is_file():
         raise SystemExit("no build - run tools/build.py first")
+    if len(build) > len(dump):
+        raise SystemExit(
+            f"the build is {len(build)} bytes but the dump is {len(dump)}: IPS records carry no size, so an IPS patch "
+            f"can only overwrite bytes in a file the player already has - it cannot grow a 2 MB dump into this build. "
+            f"Use tools/make_bps.py instead (D27).")
 
     if args.check:
         patch = Path(args.check).read_bytes()
