@@ -37,6 +37,44 @@ The builder loop at **`bank5:4086`** is the unit to replace, not the glyph copy:
 Today each character costs one 16-byte copy into its own tile slot plus one map write. The blitter instead keeps a
 bitmap of the line and re-emits only the tiles a new glyph touched.
 
+## Where this stands
+
+The blitter exists and is proven at the pixel level, in a **test ROM** (`work/vwf/vwf_test.gbc`, built by
+`tools/research/vwf_build.py`; nothing here is in `build/` or `script/` yet):
+
+- `tools/asm_blitter.py` assembles a 306-byte replacement for the display-list executor, plus a 31-byte bank-0 stub.
+  The executor's hook is `0x15F8 = JP 0x3F1F`; the stub selects bank `0x80` and jumps in; the copy and the bank-1
+  restore run from a second bank-0 stub, because switching ROM banks from bank `0x80` would unmap the running code.
+- It consumes the engine's own records unchanged: the engine still builds one record per character and still writes
+  one map cell per character, and the blitter composes those characters into a line bitmap with the real advances.
+- **Verified**: for the prologue's first line the WRAM bitmap at `0xD300` matches
+  `tools/make_font_vwf.py`'s golden composition on **1024 of 1024 pixels** (`work/vwf/bitmap_cmp.py`), and the
+  executor still processes all 30 records the baseline does (no regression in the flow).
+
+What is *not* right yet is **when tiles are copied**. The engine copies the tile of slot *c* while drawing character
+*c*, but with a ~4.6 px advance a tile only becomes final about two characters later, so the copied tile is still
+half-composed. Two ways out, and the second is the one to take:
+
+1. copy lazily (tile *k* when the pen passes `8(k+1)`) and finish the line's trailing tiles afterwards. Works, but
+   either lags a line behind or bursts ~7 tile copies in one call - both visible.
+2. **pack the glyphs into tiles and copy a tile when it is full.** A tile holds one or two glyphs depending on their
+   widths, so a line still holds ~30 characters, each tile is copied once and only when complete (one copy per ~2
+   characters - *cheaper* than the engine today), and the only extra work is rewriting the line's 16 map cells at the
+   end of the line, because two characters then share one tile index.
+
+Option 2 fits the engine's own VBlank budget and removes the timing problem entirely, so S2 is "tile-packed pairs
+plus the line-end map rewrite", not "lazy copies".
+
+### Bugs found and fixed on the way (worth knowing)
+
+- **`gbdis.py` mislabels `0x1C`** as `DEC E`; it is `INC E`. Reading the executor through it gives a copy loop that
+  looks like it runs backwards. Check the raw bytes for anything that matters.
+- My assembler emitted `jr` as **one byte** and then wrote the offset over the opcode, so every jump was garbage. It
+  now emits the pair, resolves against the byte after it, and asserts the opcode is still there.
+- The line bitmap was never cleared between lines, so every page ORed onto the last one's ink. Fresh lines clear it.
+- Code that lives in a switched bank cannot select another bank and keep running; the copy and the register pops have
+  to happen from the fixed bank.
+
 ## Layout
 
 | What | Where | Size |
