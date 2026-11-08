@@ -240,3 +240,54 @@ targets to be real strings is what separates a table from katakana that happens 
 
 Bank 71 is therefore **excluded from `TEXT_BANKS`** (D9): it is compressed art plus these tables, and a blind text scan
 there exports artwork to translators.
+
+## 0x01 and 0x02 are control codes, not punctuation - and the corpus renders them as punctuation
+
+Status: **verified by disassembly**. It is a real fidelity defect, but it is **not** the cause of the chest crash - that
+was tested and refuted (`docs/status.md`, "The chest crash: reproduced deterministically, and the text is NOT the cause").
+
+`charmap_solved.CMAP` maps `0x01 -> 、` and `0x02 -> 。`, so a decoded row shows Japanese commas and periods. The engine
+does not agree: codes `0x00`-`0x06` are dispatched through a **jump table at bank 5 CPU 0x4094**, and the entries are
+
+| code | handler | meaning |
+|---|---|---|
+| `0x00` | `0x4117` | end of string - or, if `0xC717` is set, chain to the next string via `0x1570` and keep going |
+| `0x01` | `0x4106` | **line break** - and it is the same target the automatic 16-column wrap jumps to |
+| `0x02` | `0x4132` | **page advance** - writes `0x01` back at the text pointer (`0xC748`) and returns to its caller |
+| `0x03`-`0x06` | `0x413C`/`0x4142`/`0x4148`/`0x414E` | parameterised controls (widths in `CONTROL_WIDTH`) |
+
+`0x4106` itself is `LD A,(0xC704)` (the row) / `OR A` / `JR NZ,0x4132` - so a line break only advances the row, and a
+second one inside the same page falls through into the page handler. That is why a message with **no** controls still
+displays: the wrap at `0x40A2` takes the same path. Losing `0x01` is therefore usually cosmetic - which is exactly why
+it went unnoticed for so long.
+
+**What makes it structural is the dialogue state machine.** `0x4C6C` in bank 1 dispatches on the state byte at HRAM
+`0xFFD4`, and state 7 (`0x4CDB`) reads **the character at the text pointer** and branches on it:
+
+```
+0x4CED  CP 01 / JR C,4CF9     ; 0x00 -> state 6 (done)
+0x4CF1  JR Z,4D05             ; 0x01 -> state 8
+0x4CF3  CP 03 / JR C,4D0D     ; 0x02 -> 0x4D0D
+0x4CF7  JR Z,4D0A             ; 0x03 -> CALL 0x15F8
+```
+
+So the *control sequence* decides which state the dialogue enters, and a translation that dropped the controls takes a
+different state path than the Japanese did. An event script that depends on the state reached through `0x01` never sees
+it.
+
+**How much was lost.** `tools/research/control_loss.py` measures it against the Japan dump: **2196 of the 4001 corpus
+strings contained `0x01`, 1777 contained `0x02`**, and **2200 of them shipped with a control dropped** (`0x01` survives
+in only a handful). The tell is in the Japanese column of any older row: `しょしんしゃの剣士。、みならいなので` - that
+`。、` is a real `0xA1` period followed by an `0x01` line break, and `、、` is two controls, not sloppy punctuation.
+
+`insert.encode` **can** represent both (`{01}` / `{02}` are valid raw-byte tokens), so this was never a format limit -
+nothing told the translator the codes existed. The fix is three steps and is **not done**:
+
+1. stop mapping `0x01`/`0x02` to punctuation in `CMAP` (emit `<01>`/`<02>`, width 1 in `CONTROL_WIDTH`) - this changes
+   every affected row's Japanese column, so it is a re-extract plus a corpus migration, not a one-line change;
+2. re-audit the rows `control_loss.py` lists and restore the page structure where it matters;
+3. guard it: a translated string may not drop a control its Japanese held.
+
+**What this costs, measured.** Losing `0x01` is cosmetically survivable because the 16-column wrap takes the same code
+path, so none of the 2200 rows shows a display defect from it. The page breaks (`0x02`) are a genuine loss of pacing.
+That is why this sat unnoticed for 19 betas - and why it is worth fixing for fidelity rather than for a bug.

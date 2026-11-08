@@ -58,11 +58,17 @@ def bank_strings(data, bank):
                     # everything behind a table: bank 3 has a 233-byte run with a 188-byte pointer prefix, and its
                     # 45 bytes of real text vanished because the pointer bytes failed the filter.
                     shift = cs.pointer_prefix_length(data, start)
-                    body = bytes(run[shift:])
+                    # A run can also open with a length-prefixed DATA record that merely decodes as kana (0x9AC0D is
+                    # `2f` + 17 record bytes + `ここは、マーテルのへや です。`). Starting the string at the run's first
+                    # byte lets a translation overwrite the record - which desynchronised a graphics walker and made
+                    # the copy routine read a 0 length as 65536 bytes (the chest crash). Skip the declared prefix.
+                    extra = cs.data_prefix_length(start + shift)
+                    address = start + shift + extra
+                    body = bytes(run[shift + extra:])
                     if is_text(body):
                         # banks 35 and 42 are graphics with a prose island: require a real sentence there
-                        if not (cs.needs_prose(start + shift) and not cs.is_prose(body)):
-                            out.append((start + shift, body))
+                        if not (cs.needs_prose(address) and not cs.is_prose(body)):
+                            out.append((address, body))
             start = None
         elif start is None:
             start = i

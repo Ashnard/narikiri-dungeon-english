@@ -379,7 +379,7 @@ The names of the world's locations live in **bank 1**:
 | map records | each map's record carries the name as **`17 x y 22 04 <lo hi 01>`** (or `24 08` instead of `22 04`); 61 sites in the table at `0x6D80`..`0x7420` |
 | `0x32613` | a **30-entry 3-byte pointer array**, one entry per name in table order |
 
-`tools/map_names.py` owns the translation. Two rules, chosen for what cannot corrupt data:
+`script/repoints.py` owns the translation (applied by `tools/repoint.py`). Two rules, chosen for what cannot corrupt data:
 
 * a name whose English fits the Japanese byte length is written **in place** and zero-padded, so **no pointer moves**;
 * a name that needs more room is moved into bank 1's **zero tail at `0x79A0`** (1632 bytes; the bank's last used byte is
@@ -420,11 +420,57 @@ and silently skips the upload. This cost the first translation attempt (the scre
 The SEE option opens a separate costume-encyclopedia draw path that is not part of this table block; it still has a
 partly Japanese/icon description line.
 
+### Which screens are still Japanese: the census (`tools/research/text_census.py`)
+
+Finding these structures one play-tester report at a time is what made every beta spend a session on one screen. The
+census finds them all mechanically. It locates a glyph list by the uploader seam (`CALL 0x04F7` + `59 09 04`, with the
+`LD HL,<list>` immediate in front), and - the detail that cost the first attempt - the list is in the bank named by the
+**far call's own operand (4)**, not in the caller's bank: the per-screen bytecode sits in banks 5, 8, 9, 10, 11, 13 and
+14 and still uploads a bank-4 list. Reading the caller's bank finds only the three screens coded in bank 4.
+
+It then treats every `[count][tile]...` sequence in bank 4 that is **actually addressed** (a code immediate, a
+display-list `01 dst src` record, or a run of >= 2 window pointers) as a run, and decodes it through the glyph list it
+belongs to. Attribution is by the **tightest base that still covers the run's tiles**, because a screen picks its base
+to sit right under its own tiles; without that rule the encyclopedia's kana runs are also claimed by the items list
+(whose window overlaps) and the translated items page reports as 117 untranslated runs.
+
+Measured on the beta19 build: **22 glyph lists** (the pipeline owns 10 screen specs), 239 referenced runs, and **121 of
+them still read as Japanese** (two or more kana in a row). `--selftest` asserts the census reproduces the shipped items
+labels (`NONE` / `SUIT` / `BDG` / `ACCESS` / `MED` / `GOODS` / `MEAL` / `ITM`), which is how the tool's own 3-byte-prefix
+bug was caught: every label came out three slots late.
+
+**Seven screens are byte-identical to the Japan dump and own Japanese runs** - the pipeline has never written to them,
+which is the strongest possible statement that they are untranslated:
+
+| glyph list | screen | runs still Japanese |
+|---|---|---|
+| `0x1210F` base `0x72` | **shop** | `かう` `うる` `へらす` `ふやす` `なにもありません` `たべもの` `くすり` `どうぐ` |
+| `0x12D72` base `0x30` | **Druaga floor banner** | `フロア` `なにもありません` |
+| `0x12B95` base `0x92` | order / possession panel | `しょじ` `オーダメイド` |
+| `0x12607` base `0x8D` | form/stats panel | `(女の子せんよう)` `(男の子せんよう)` `特技のかず` |
+| `0x12701` base `0xB2` | item/label panel | `あてなにも` `くださつマ` ... |
+| `0x12943` base `0xA8` | attack/move panel | `へんし` `げきりしやげんレ` |
+| `0x12440` base `0xD0` | misc panel | `まとNO,れ` |
+
+The shop is the user-visible one: `かう` / `うる` / `へらす` / `ふやす` is its whole action row. **Nothing in
+`script/menu.py` covers any of these lists**, and `docs/status.md` never listed them, because no tool had ever
+enumerated them - the beta reports only ever surfaced the Japanese a player happened to walk into.
+
+Two limits of the census, measured rather than assumed:
+
+- **It is a static inventory, not proof of what is on screen.** A run can keep a stale pointer after a screen was
+  re-pointed at a relocated copy (`特技のかず` above is suspected of exactly this: the change menu now reads `0x7C45`), so
+  the last step for each screen is still the draw-site hook at bank 4 `0x52FE`, or one screenshot;
+- **widening it past bank 4 does not work yet.** Banks 9, 13 and 14 hold single bytes that coincide with `LD HL,imm`
+  immediates in ordinary data, so an all-bank scan reports hundreds of "runs" that are not text. Bank 4 is the tier
+  that was validated against shipped translations.
+
 ## Still unknown
 
-- Which other screens use which tables. The pause menu has at least: the status tab (above), a skills tab, an
-  equipment tab, an items tab, a party tab, a tactics tab, plus the status-detail and personality sub-screens, the
-  yes/no prompt, and the battle command panel. Each needs its own glyph list and runs located the same way.
+- Which other screens use which tables - the census above now enumerates them (22 lists); what is missing is the
+  *draw-site* association, i.e. which runs a given screen actually draws, for the screens that share bank 4's run area.
+  The pause menu has the status tab (above), a skills tab, an equipment tab, an items tab, a party tab, a tactics tab,
+  the status-detail and personality sub-screens, the yes/no prompt, and the battle command panel.
 - How a screen is *selected* (which bytecode routine owns which table). The safest method found so far is to search
   the ROM for the frame row, or for the run pattern, and then A/B test.
 - The `0x14` header on each frame record and the exact meaning of a run count; both were treated as opaque and

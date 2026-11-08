@@ -70,13 +70,11 @@ def main():
     print("== translating the battle vocabulary")
     run("name_patch.py")
     print("== translating the map screen's place names")
-    run("map_names.py", "--apply")
+    run("repoint.py", "--apply")
     print("== redrawing the title's subtitle box")
     run("title_art.py", "--apply")
     print("== padding the costume-form descriptions")
     run("form_descriptions.py")
-    print("== rewriting the short item names")
-    run("item_names.py")
     out = ROOT / "build" / "topnd_en.gbc"
     if not out.is_file():
         raise SystemExit("build produced no output")

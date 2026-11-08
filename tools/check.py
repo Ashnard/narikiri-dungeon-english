@@ -17,12 +17,19 @@ Tests, cheapest first:
     python -X utf8 tools/check.py --fast     # skip the emulator boot
 """
 import sys
+import os
 import subprocess
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "tools"))
 sys.path.insert(0, str(ROOT / "tools" / "research"))
+sys.path.insert(0, str(ROOT / "script"))       # script/repoints.py: the relocate/re-point data table
+
+# PyBoy 2.9.0 is vendored in work/pylibs (gitignored), not installed, so the boot guard has to pass it on. Without this
+# the guard failed with a bare `from pyboy` traceback for anyone who did not export PYTHONPATH first - the documented
+# `python -X utf8 tools/check.py` did not work as written.
+PYLIBS = ROOT / "work" / "pylibs"
 
 import charmap_solved as cs  # noqa: E402
 import insert as ins  # noqa: E402
@@ -189,29 +196,30 @@ def t_item_names():
     """The short item names must be their full English words, not slot-forced abbreviations.
 
     The item-name slots are 3-8 bytes, which had forced `REDGM` / `APL` / `YELGM` into the list, the "GOT ..." message
-    and the costume pages. `tools/item_names.py` writes the full names into bank 9's zero tail and repoints the item
-    table at 0x253F8; this reads the table back out of the build and fails if any of them is still abbreviated.
+    and the costume pages. `script/repoints.py`'s `ITEM_NAMES` moves the full names into bank 9's zero tail and repoints
+    the item table at 0x253F8; this reads the table back out of the build and fails if any is still abbreviated.
     """
-    import item_names
+    import repoint
+    import repoints
     dump = ins.ROM.read_bytes()
     built = (ROOT / "build" / "topnd_en.gbc").read_bytes()
-    rows = item_names.names(dump)
+    rows = repoint.read_ptr_table(dump, repoints.ITEMS_TABLE, repoints.BANK9_TAIL.bank)
     count = len(rows)
-    rows = item_names.names(built)
-    if len(rows) < count:
-        raise RuntimeError(f"the build's item table has {len(rows)} names, the dump has {count}")
+    built_rows = repoint.read_ptr_table(built, repoints.ITEMS_TABLE, repoints.BANK9_TAIL.bank)
+    if len(built_rows) < count:
+        raise RuntimeError(f"the build's item table has {len(built_rows)} names, the dump has {count}")
     bad = []
-    for index, (expected_jp, english) in item_names.WANTED.items():
-        if index >= len(rows):
+    for index, (expected_jp, english) in repoints.ITEM_NAMES.items():
+        if index >= len(built_rows):
             raise RuntimeError(f"item {index} is past the end of the table")
-        _, off = rows[index][:2]
+        _, off, _raw = built_rows[index]
         got = built[off:built.find(b"\x00", off)].decode("ascii", "replace")
         if got != english:
             bad.append((index, got, english))
     if bad:
         raise RuntimeError(f"{len(bad)} item name(s) are not English, first: item {bad[0][0]} is {bad[0][1]!r}, "
                            f"expected {bad[0][2]!r}")
-    return f"{len(item_names.WANTED)} item names"
+    return f"{len(repoints.ITEM_NAMES)} item names"
 
 
 def t_bank_headers():
@@ -244,6 +252,38 @@ def t_bank_headers():
     return "128 bank ids intact"
 
 
+def t_data_prefix():
+    """The record bytes in front of a declared `DATA_PREFIX` string must still be the dump's.
+
+    This is the chest crash (beta1..beta19). The run at `0x9AC0D` opens with an **18-byte length-prefixed record**
+    (`2f` + 17 bytes) that merely decodes as kana, and the extractor started the string at the record's first byte. A
+    translation therefore overwrote it, a graphics walker then read a `0x00` as a record length, and the copy routine at
+    bank 0 `0x066F` treats a length of 0 as **65536 bytes** - so it ran off the end of the address space, through the
+    stack and the MBC registers, and the CPU came back to `0x003A`. No other guard could see it: every byte written was
+    inside the extracted slot and the text rendered correctly.
+
+    Two conditions, both cheap: the declared record bytes equal the dump's, and no corpus row starts at the record (a
+    row there would overwrite it again on the next build).
+    """
+    dump = ins.ROM.read_bytes()
+    built = (ROOT / "build" / "topnd_en.gbc").read_bytes()
+    if not built:
+        raise RuntimeError("no build yet (run tools/build.py)")
+    bad = []
+    for addr, length in sorted(cs.DATA_PREFIX.items()):
+        if built[addr:addr + length] != dump[addr:addr + length]:
+            off = next(i for i in range(length) if built[addr + i] != dump[addr + i])
+            bad.append(f"{addr:#07X} byte {addr + off:#07X} is {built[addr + off]:#04x}, "
+                       f"the dump has {dump[addr + off]:#04x}")
+    for row in ins.load_translations():
+        if row[2] in cs.DATA_PREFIX:
+            bad.append(f"{row[0]} translates the record start {row[2]:#07X}; the text begins at "
+                       f"{row[2] + cs.DATA_PREFIX[row[2]]:#07X}")
+    if bad:
+        raise RuntimeError(f"{len(bad)} data-prefix problem(s), first: {bad[0]}")
+    return f"{len(cs.DATA_PREFIX)} data prefix(es) intact"
+
+
 def t_build_boots():
 
     rom = ROOT / "build" / "topnd_en.gbc"
@@ -252,9 +292,13 @@ def t_build_boots():
     script = ROOT / "tools" / "research" / "verify_screen.py"
     out = ROOT / "work" / "qa" / "check_boot.png"
     out.parent.mkdir(parents=True, exist_ok=True)
+    # The probe imports PyBoy from the vendored directory; put it on the child's path so `check.py` works on its own.
+    env = os.environ.copy()
+    if PYLIBS.is_dir():
+        env["PYTHONPATH"] = os.pathsep.join(filter(None, [str(PYLIBS), env.get("PYTHONPATH", "")]))
     result = subprocess.run([sys.executable, "-X", "utf8", str(script), "--rom", str(rom),
                              "--presses", "0", "--out", str(out)], capture_output=True, text=True,
-                            cwd=str(ROOT / "tools" / "research"))
+                            cwd=str(ROOT / "tools" / "research"), env=env)
     if result.returncode != 0:
         raise RuntimeError((result.stderr or result.stdout).strip()[:300])
     if "no text box" in result.stdout:
@@ -307,14 +351,13 @@ def t_menu_applied():
         expected[offset:offset + len(old)] = new
     import name_patch
     name_patch.apply(expected, data)
-    import map_names
-    map_names.apply(expected, data)
+    import repoint
+    import repoints
+    repoint.apply(expected, data, repoints.plan(data, repoint.make_codec()))
     import title_art
     title_art.apply(expected, data)
     import form_descriptions
     form_descriptions.pad(expected, data)
-    import item_names
-    item_names.apply(expected, data)
     # The change menu's glyph list is uploaded by `LD HL,0x6AD4` at 0x21042. menu_patch's relocate ref must be the
     # operand (0x21043), not the opcode address: writing 0x21042 replaces the 0x21 and turns the upload into a CALL that
     # never runs, and the screen silently draws another page's tiles. The build recipe alone cannot see that (it matches
@@ -428,13 +471,18 @@ def t_map_names():
     """The map screen's place names must be English, followed the way the game addresses them.
 
     The banner is not a glyph list and not a dialogue string: the map's own record holds a three-byte pointer to a code
-    string in bank 1 (tools/map_names.py carries the structure). Six of the names had to be relocated into bank 1's free
-    tail, so a build made without this step - or one with a half-rewritten pointer - silently shows Japanese on the world
-    map, and nothing else in the chain would notice.
+    string in bank 1 (`script/repoints.py` carries the table, `tools/repoint.py` the engine). Six of the names had to be
+    relocated into bank 1's free tail, so a build made without this step - or one with a half-rewritten pointer -
+    silently shows Japanese on the world map, and nothing else in the chain would notice.
     """
-    import map_names
+    import repoint
+    import repoints
+    dump = ins.ROM.read_bytes()
     built = (ROOT / "build" / "topnd_en.gbc").read_bytes()
-    return map_names.verify(built)
+    try:
+        return repoint.verify(built, dump, repoints.plan(dump, repoint.make_codec()))
+    except repoint.RepointError as exc:
+        raise RuntimeError(str(exc))
 
 
 def main():
@@ -448,6 +496,7 @@ def main():
     check("pointer tables are refused", t_pointer_guard)
     check("build touches only translated bytes", t_only_translated_bytes)
     check("bank id bytes are untouched", t_bank_headers)
+    check("data-prefix record bytes are untouched", t_data_prefix)
     check("menu screens are in the build", t_menu_applied)
     check("menu lists stay off the name field", t_name_field)
     check("form descriptions fill the text field", t_form_descriptions)

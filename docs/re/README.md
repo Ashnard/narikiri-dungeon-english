@@ -18,6 +18,11 @@ Narikiri Dungeon (Japan).gbc", 2 MiB, MBC5+RAM+battery, CGB flag 0x80, title `TO
 | [font.md](font.md) | glyph sheet, dialogue tiles, screen layout | verified (tiles read off the frame) |
 | [graphics.md](graphics.md) | the title screen's layers, the tile-stream format, the record that draws the subtitle box | verified (decode == live ext-RAM dump, and the build renders it) |
 | [emulation.md](emulation.md) | headless emulator harness (PyBoy), how evidence is produced | verified (screenshots + RAM reads) |
+| [repoint.md](repoint.md) | relocation and re-point: the engine, the data table, the pointer encodings, free space | verified (rebuild is byte-identical to the shipped ROM) |
+| [menu.md](menu.md) | menu/UI screens: frame rows, runs, glyph lists, the map-name table, **the census of screens still Japanese** | verified (patch-and-observe on each translated screen) |
+| [name-entry.md](name-entry.md) | the name screen: handler, key-code groups, the MODE page | verified (typed on both pages) |
+| [debugging.md](debugging.md) | `tools/gbdbg`: headless watchpoints, why mGBA cannot step a state | verified (found the VRAM store) |
+| [watchpoints.md](watchpoints.md) | `mgbawatch` usage and the findings so far | verified |
 
 ## Open questions
 

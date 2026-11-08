@@ -307,6 +307,25 @@ def is_known_data(addr):
     return addr in BAD_STRINGS
 
 
+# Some runs begin with a **length-prefixed data record** that happens to decode as kana, and the text starts after it.
+# The extractor happily starts the string at the run's first byte, so a translation then overwrites the record. That is
+# what broke the chest event: the run at 0x9AC0D is `2f` (the length) + 17 bytes of record data + the line
+# `ここは、マーテルのへや です。`, and `MARTEL ROOM.` written from 0x9AC0D destroyed the record. The scene's graphics
+# walker then read a 0x00 as a record length, and the copy routine treats 0 as 65536 bytes, so the copy ran off the end
+# of the address space, through the stack and the MBC registers (docs/status.md, "the chest crash").
+#
+# Map: run start -> how many leading bytes are data. `extract.py` starts the string after them, so the record stays
+# untouched and the English only ever lands in the text cells.
+DATA_PREFIX = {
+    0x09AC0D: 18,   # `2f` + 17 record bytes, then `ここは、マーテルのへや です。` + 0x02 + 0x00
+}
+
+
+def data_prefix_length(addr):
+    """How many leading bytes of the run at `addr` are a data record rather than text (0 when it is plain text)."""
+    return DATA_PREFIX.get(addr, 0)
+
+
 def in_text_region(addr):
     """True when `addr` falls in one of a bank's text ranges, or in a bank with no recorded bounds.
 
