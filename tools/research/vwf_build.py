@@ -34,9 +34,9 @@ EXECUTOR = 0x15F8
 NEW_BANK_CPU = 0x4000                   # bank 0x80 maps here
 
 
-def font_tables() -> tuple[bytes, bytes, str]:
+def font_tables(font_file: str = mf.FONT_FILE, size: int = mf.SIZE) -> tuple[bytes, bytes, str]:
     """Compact tables indexed by (code - 0x20): advances[0x60], glyphs[0x60*8]."""
-    fnt = ImageFont.truetype(str(mf.FONTS / mf.FONT_FILE), mf.SIZE)
+    fnt = ImageFont.truetype(str(mf.FONTS / font_file), size)
     cs = mf.charset()
     adv = bytearray(0x60)
     gly = bytearray(0x60 * 8)
@@ -56,12 +56,12 @@ BUILDER = 0x14086           # bank 5: `CALL 0x163D`, the per-character fetch in 
 COMPOSE_STUB = 0x3FA0
 
 def build(no_copy: bool = False, out_name: str = "vwf_test.gbc", null: bool = False,
-          builder: bool = True) -> Path:
+          builder: bool = True, font_file: str = mf.FONT_FILE, size: int = mf.SIZE) -> Path:
     rom = bytearray(BASE_ROM.read_bytes())
     assert len(rom) == 0x200000, f"expected a 2 MB base, got {len(rom):#x}"
     executor = asm_blitter.build_executor()
     compose = asm_blitter.build_compose()
-    adv, gly, cs = font_tables()
+    adv, gly, cs = font_tables(font_file, size)
 
     rom += b"\x00" * (0x400000 - len(rom))          # 4 MB = 256 banks
     bank_off = BANK * 0x4000
@@ -125,6 +125,8 @@ if __name__ == "__main__":
     ap = argparse.ArgumentParser()
     ap.add_argument("--no-copy", action="store_true", help="compose only, no VRAM traffic (timing diagnostic)")
     ap.add_argument("--out", default="vwf_test.gbc")
+    ap.add_argument("--font", default=mf.FONT_FILE)
+    ap.add_argument("--size", type=int, default=mf.SIZE)
     args = ap.parse_args()
-    build(no_copy=args.no_copy, out_name=args.out)
+    build(no_copy=args.no_copy, out_name=args.out, font_file=args.font, size=args.size)
     sys.exit(0)

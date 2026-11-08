@@ -25,16 +25,24 @@ HOOK = asm_blitter.COMPOSE_BASE + 3    # just after the character fetch inside t
 
 
 def main() -> int:
-    if not ROM.exists():
-        print(f"missing {ROM} - run tools/research/vwf_build.py first")
+    import argparse
+
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--rom", default=str(ROM))
+    ap.add_argument("--font", default=mf.FONT_FILE)
+    ap.add_argument("--size", type=int, default=mf.SIZE)
+    args = ap.parse_args()
+    rom = Path(args.rom)
+    if not rom.exists():
+        print(f"missing {rom} - run tools/research/vwf_build.py first")
         return 2
-    fnt = ImageFont.truetype(str(mf.FONTS / mf.FONT_FILE), mf.SIZE)
+    fnt = ImageFont.truetype(str(mf.FONTS / args.font), args.size)
     cs = mf.charset()
     table = {c: mf.glyph_bits(fnt, c) for c in cs}
     widths = {c: max(1, round(fnt.getlength(c))) for c in cs}
     widths[" "] = max(2, widths[" "])
 
-    pb = nd.new_emulator(ROM)
+    pb = nd.new_emulator(rom)
     sent = []
 
     def cb(ctx):
