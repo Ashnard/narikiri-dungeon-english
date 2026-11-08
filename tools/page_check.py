@@ -134,28 +134,58 @@ def split_at_glyph(page, count):
     return page, ""
 
 
+def splits(page):
+    """True when a LINE boundary falls **inside a word** - the defect this tool exists to catch.
+
+    The engine breaks after writing LINE glyphs, so a word is cut only when the glyph before the boundary and the glyph
+    after it are both non-spaces. A page can fail the canonical-padding test below and still never split a word: e.g.
+    `WATER MAGE.     TRAINED IN WATER` has a space at glyph 16, so it draws cleanly. Separating the two matters because
+    padding costs bytes, and a slot that is already full cannot pay for it - reporting it as a wrap defect sent a whole
+    pass chasing 61 pages that render correctly (docs/status.md, beta22).
+    """
+    glyphs_list, i = [], 0
+    while i < len(page):
+        m = TOKEN.match(page, i)
+        if m:
+            glyphs_list.append(m.group(0))
+            i = m.end()
+        else:
+            glyphs_list.append(page[i])
+            i += 1
+    for k in range(LINE, len(glyphs_list), LINE):
+        if glyphs_list[k - 1] != " " and glyphs_list[k] != " ":
+            return True
+    return False
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--summary", action="store_true")
+    ap.add_argument("--pad", action="store_true", help="also list pages that are merely unpadded (readable)")
     args = ap.parse_args()
 
-    too_long = mid_word = 0
+    too_long = split = layout = 0
     for name, lineno, addr, _, en in ins.load_translations():
         for n, page in enumerate(en.split("|"), 1):
             g = glyphs(page)
             # A page over 2*LINE glyphs scrolls rather than being truncated, so it is only informational - but it still
-            # wraps at every LINE boundary, so it must not skip the mid-word test below.
+            # wraps at every LINE boundary, so it must not skip the test below.
             if g > 2 * LINE:
                 too_long += 1
-            # A page is correctly laid out when the words on each drawn line match the canonical wrap.
+            if splits(page):
+                split += 1
+                if not args.summary:
+                    print(f"{addr:06X} p{n}  BREAK INSIDE A WORD\n{'':12}{page[:LINE + 6]!r}")
+                continue
+            # Not a defect, but worth seeing: the page is readable and simply is not padded to the canonical layout.
             stored = [re.split(r" +", l.strip()) for l in lines_of(page) if l.strip()]
             canon = [re.split(r" +", l.strip()) for l in lines_of(wrap_page(page)) if l.strip()]
             if stored != canon:
-                mid_word += 1
-                if not args.summary:
-                    print(f"{addr:06X} p{n}  not canonically wrapped\n{'':12}{page[:LINE + 6]!r}")
-                continue
-    print(f"\n{too_long} page(s) over {2 * LINE} glyphs, {mid_word} that wrap mid-word")
+                layout += 1
+                if args.pad and not args.summary:
+                    print(f"{addr:06X} p{n}  not canonically padded (readable)\n{'':12}{page[:LINE + 6]!r}")
+    print(f"\n{too_long} page(s) over {2 * LINE} glyphs, {split} that break inside a word, "
+          f"{layout} not canonically padded (readable, padding needs spare bytes)")
 
 
 if __name__ == "__main__":

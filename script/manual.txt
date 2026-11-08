@@ -589,7 +589,7 @@
 # record (`2f` + 17 bytes) that a graphics walker reads. Writing from 0x9AC0D destroyed it and crashed the chest event
 # (charmap_solved.DATA_PREFIX, and "the chest crash" in status.md). 0x9AC1F gives 16 glyph cells.
 09AC1F	MARTEL ROOM.
-09AC30	MARTEL, SPIRIT OF YGGDRASILL.   SHE SAVED DHAOS SOUL AND HIS    MOTHER STAR IN  THE DHAOS WAR.
+09AC30	MARTEL, SPIRIT  OF YGGDRASILL.  SHE SAVED DHAOS SOUL AND HIS    MOTHER STAR IN  THE DHAOS WAR.
 09AC9A	SEE SOMETHING?
 09ACB3	{04D9} WOKE UP.
 09ACC4	FIRE CAVE AND   WATER CAVE ARE  OPEN.

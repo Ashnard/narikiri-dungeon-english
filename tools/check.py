@@ -252,6 +252,29 @@ def t_bank_headers():
     return "128 bank ids intact"
 
 
+def t_no_word_splits():
+    """No translated page may break inside a word.
+
+    The box is 2 lines of 16 and the engine breaks **after** writing the 16th glyph, so a word is cut only when the glyph
+    before the boundary and the glyph after it are both non-spaces. `tools/page_check.py` measures this on the corpus;
+    this pins it for the build, because the defect is invisible to every byte-level guard (the text encodes and fits
+    perfectly) and can only be seen on screen.
+
+    Note what this does *not* require: padding every line to 16. A page with a space at the boundary draws cleanly
+    without padding, and fully padded pages cost bytes that full slots do not have - chasing those was a false trail
+    (`page_check` now reports them separately, informationally).
+    """
+    import page_check as pc
+    bad = []
+    for name, lineno, addr, _, en in ins.load_translations():
+        for n, page in enumerate(en.split("|"), 1):
+            if pc.splits(page):
+                bad.append(f"{addr:06X} page {n}: {page[:20]!r}")
+    if bad:
+        raise RuntimeError(f"{len(bad)} page(s) break inside a word, first: {bad[0]}")
+    return "no page breaks inside a word"
+
+
 def t_data_prefix():
     """The record bytes in front of a declared `DATA_PREFIX` string must still be the dump's.
 
@@ -497,6 +520,7 @@ def main():
     check("build touches only translated bytes", t_only_translated_bytes)
     check("bank id bytes are untouched", t_bank_headers)
     check("data-prefix record bytes are untouched", t_data_prefix)
+    check("no page breaks inside a word", t_no_word_splits)
     check("menu screens are in the build", t_menu_applied)
     check("menu lists stay off the name field", t_name_field)
     check("form descriptions fill the text field", t_form_descriptions)
