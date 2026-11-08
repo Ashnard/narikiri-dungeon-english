@@ -35,37 +35,65 @@ NEW_BANK_CPU = 0x4000                   # bank 0x80 maps here
 
 
 def font_tables() -> tuple[bytes, bytes, str]:
-    """advances[256], glyphs[256*8], charset - indexed by character code so the blitter needs no lookup."""
+    """Compact tables indexed by (code - 0x20): advances[0x60], glyphs[0x60*8]."""
     fnt = ImageFont.truetype(str(mf.FONTS / mf.FONT_FILE), mf.SIZE)
     cs = mf.charset()
-    adv = bytearray(256)
-    gly = bytearray(256 * 8)
+    adv = bytearray(0x60)
+    gly = bytearray(0x60 * 8)
     for ch in cs:
         code = ord(ch)
-        adv[code] = max(1, round(fnt.getlength(ch)))
-        gly[code * 8:(code + 1) * 8] = bytes(mf.glyph_bits(fnt, ch))
-    adv[0x20] = max(2, adv[0x20])       # a space must have width even if the font disagrees
+        if not 0x20 <= code < 0x80:
+            continue
+        i = code - 0x20
+        adv[i] = max(1, round(fnt.getlength(ch)))
+        gly[i * 8:(i + 1) * 8] = bytes(mf.glyph_bits(fnt, ch))
+    adv[0x20 - 0x20] = max(2, adv[0])        # a space must have width even if the font disagrees
     return bytes(adv), bytes(gly), cs
 
 
-def build(no_copy: bool = False, out_name: str = "vwf_test.gbc", null: bool = False) -> Path:
+EXECUTOR = 0x15F8           # bank 0: the display-list executor's entry
+BUILDER = 0x14086           # bank 5: `CALL 0x163D`, the per-character fetch in the builder
+COMPOSE_STUB = 0x3FA0
+
+def build(no_copy: bool = False, out_name: str = "vwf_test.gbc", null: bool = False,
+          builder: bool = True) -> Path:
     rom = bytearray(BASE_ROM.read_bytes())
     assert len(rom) == 0x200000, f"expected a 2 MB base, got {len(rom):#x}"
-    asm = asm_blitter.build(no_copy=no_copy, null=null)
-    code = asm.bytes()
+    executor = asm_blitter.build_executor()
+    compose = asm_blitter.build_compose()
     adv, gly, cs = font_tables()
 
     rom += b"\x00" * (0x400000 - len(rom))          # 4 MB = 256 banks
     bank_off = BANK * 0x4000
-    rom[bank_off:bank_off + len(code)] = code
-    rom[bank_off + 0x200:bank_off + 0x300] = adv
-    rom[bank_off + 0x300:bank_off + 0xB00] = gly
+    rom[bank_off:bank_off + len(executor.code)] = executor.bytes()
+
+    # compose + its tables live in bank 5, the builder's own bank (CPU 0x7AF5 -> file 0x17AF5)
+    b5 = 5 * 0x4000
+    comp_off = b5 + (asm_blitter.COMPOSE_BASE - 0x4000)
+    adv_off = b5 + (asm_blitter.ADV_BASE - 0x4000)
+    gly_off = b5 + (asm_blitter.GLYPH_BASE - 0x4000)
+    rom[comp_off:comp_off + len(compose.code)] = compose.bytes()
+    rom[adv_off:adv_off + 0x60] = adv
+    rom[gly_off:gly_off + 0x300] = gly
 
     # the bank-0 stubs must sit on zeros (each in its own free run)
     for addr, blob in asm_blitter.stub():
         if any(rom[addr:addr + len(blob)]):
             raise SystemExit(f"stub target {addr:#06X} is not free")
         rom[addr:addr + len(blob)] = blob
+
+    # builder: CALL 0x163D -> the compose routine in bank 5 (same bank, no switch)
+    if builder:
+        if rom[BUILDER:BUILDER + 3] != bytes([0xCD, 0x3D, 0x16]):
+            raise SystemExit(f"builder hook site {BUILDER:#06X} does not hold CALL 0x163D")
+        rom[BUILDER] = 0xCD
+        rom[BUILDER + 1] = asm_blitter.COMPOSE_BASE & 0xFF
+        rom[BUILDER + 2] = asm_blitter.COMPOSE_BASE >> 8
+
+    # executor entry -> stub
+    rom[EXECUTOR] = 0xC3                                   # JP
+    rom[EXECUTOR + 1] = asm_blitter.STUB & 0xFF
+    rom[EXECUTOR + 2] = asm_blitter.STUB >> 8
 
     # executor entry -> stub
     rom[EXECUTOR] = 0xC3                                   # JP
@@ -84,7 +112,9 @@ def build(no_copy: bool = False, out_name: str = "vwf_test.gbc", null: bool = Fa
     ram = path.with_suffix(".gbc.ram")
     if ram.exists():
         ram.unlink()                                       # no battery save: boot to a new game
-    print(f"code {len(code)} B, advances 256 B, glyphs 2048 B, charset {len(cs)}")
+    print(f"executor {len(executor.code)} B at {asm_blitter.EXEC_BASE:#06X}, "
+          f"compose {len(compose.code)} B at {asm_blitter.COMPOSE_BASE:#06X}, "
+          f"advances 256 B, glyphs 2048 B, charset {len(cs)}")
     print(f"wrote {path.relative_to(ROOT)} ({len(rom) // 1024} KB)")
     return path
 

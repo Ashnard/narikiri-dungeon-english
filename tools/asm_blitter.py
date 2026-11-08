@@ -1,31 +1,42 @@
-"""asm_blitter.py: assemble the VWF blitter - a drop-in replacement for the display-list executor.
+"""asm_blitter.py: the VWF renderer, split the way the engine itself is split.
 
-The executor at bank 0 `0x15F8` is: select ROM bank 0x2A, read a 4-byte record header (dest lo, dest hi, src lo,
-src hi), copy 16 bytes from the source to the destination, select bank 1, return with HL holding the list pointer
-past the header. The replacement does exactly that, except that when the source is a glyph of the ASCII font it
-first blits the glyph into a per-line bitmap at the variable-width pen, expands the tile being copied, and copies
-that instead.
+The engine draws a text page in two passes, and the blitter has to follow that split because VBlank has no headroom:
 
-Hook: 0x15F8 = `JP 0x3F1F`; the 8-byte bank-0 stub selects bank 0x80 and jumps to this code. Bank 1 is restored on
-every exit path, so the caller (bank1:0x4D0A) cannot tell the difference.
+  * **builder** (`bank5:4086`, runs during the frame): fetches each character and emits display-list records.
+    The composition - the variable-width maths - belongs here: it is WRAM-only work and the frame is free.
+  * **executor** (`bank0:15F8`, runs at the very end of VBlank): copies 16 bytes per record and then the engine
+    writes the map cell. Its own copy plus that map write is *all* that fits, so the executor's replacement must do
+    exactly the same amount of work: one 16-byte copy, never a blit.
 
-Exit contract (must match the original): HL = list pointer past the header, bank 1 selected, all other registers
-as the caller left them.
+Hooks:
+
+    0x4086  CALL 0x163D          ->  CALL 0x3FA0   (compose stub: fetch, compose, return the character)
+    0x15F8  LD A,2A / LD (2100),A ->  JP 0x3F1F     (entry stub: select bank 0x80, enter the executor)
+
+Bank-0 segments (each in its own free run - they are not adjacent):
+
+    0x3F1F  8 B   entry stub: select bank 0x80, jump to the executor
+    0x3F7F 29 B   copy stub: select 0x2A, copy 16 bytes HL->DE, restore 0x80; then the tail: select bank 1,
+                  pop the caller's registers, return
+    0x3FA0        compose stub: fetch the character, select 0x80, compose, restore bank 5
+
+ROM bank 0x80:
+
+    0x4000  executor (parse, pick the tile to copy, expand, copy)
+    0x4100  compose  (bitmap, pen, advance)
+    0x4300  advances, 256 bytes indexed by character code
+    0x4400  glyph bitmaps, 256 x 8 bytes indexed by code*8
 
 WRAM (pages verified untouched across prologue / room / battle by work/vwf/budget.py):
 
-    0xD300..0xD37F   line 0 bitmap: 16 bytes per row x 8 rows, bit 7 = leftmost pixel
-    0xD380..0xD3FF   line 1 bitmap
-    0xD400 / 0xD401  pen in pixels for line 0 / line 1
-    0xD402..0xD411   composed tile (16 bytes, 2bpp, both planes equal - the game's own font convention)
-    0xD412           glyph code
-    0xD414           line (0 / 1)
-    0xD415           column within the line (0..15)
-    0xD416           pen & 7
-    0xD417           row counter
-    0xD41C/0xD41D    destination (VRAM tile address)
-
-ROM bank 0x80: code at 0x4000, advances (256 B) at 0x4200, glyphs (256 x 8 B) at 0x4300.
+    0xD300..0xD37F  line 0 bitmap, 16 bytes per row x 8 rows, bit 7 = leftmost pixel
+    0xD380..0xD3FF  line 1 bitmap
+    0xD400 / 0xD401 pen per line (pixels)
+    0xD418 / 0xD419 next tile to copy, per line
+    0xD402..0xD411  the tile being expanded (16 bytes, 2bpp, both planes equal - the game's own convention)
+    0xD412          glyph code          0xD414 line    0xD415 column
+    0xD416          pen & 7             0xD417 row     0xD41A tile index
+    0xD41C / 0xD41D destination
 
     python -X utf8 tools/asm_blitter.py
 """
@@ -37,23 +48,25 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 OUT = ROOT / "work" / "vwf"
 
-CODE_BASE = 0x4000
-ADV_BASE = 0x4200
-GLYPH_BASE = 0x4300
-STUB = 0x3F1F           # bank 0: entry (8 bytes)
-COPY_STUB = 0x3F7F      # bank 0: 16-byte copy that restores bank 0x80 on return (129-byte free run)
-TAIL_STUB = 0x3F92      # bank 0: select bank 1, pop the caller's registers, return
-TILEIDX = 0xD41A        # the tile being expanded
+EXEC_BASE = 0x4000
+COMPOSE_BASE = 0x7AF5     # bank 5, CPU address: its 1291-byte free run - no bank switch, no interrupt hazard
+ADV_BASE = 0x7C00         # bank 5: advances, indexed by code - 0x20
+GLYPH_BASE = 0x7C60       # bank 5: glyphs, indexed by (code - 0x20) * 8
+STUB = 0x3F1F
+COPY_STUB = 0x3F7F
+TAIL_STUB = 0x3F92
+COMPOSE_STUB = 0x3FA0
 
 BMP0 = 0xD300
 PEN = 0xD400
-NEXT = 0xD418           # next tile to copy, per line (0xD418 / 0xD419)
 TILE = 0xD402
 CODE = 0xD412
 LINE = 0xD414
 COL = 0xD415
 SHIFT = 0xD416
 ROW = 0xD417
+NEXT = 0xD418
+TILEIDX = 0xD41A
 DEST = 0xD41C
 
 SRC_LO, SRC_N = 0x5B, 4          # source high byte 0x5B..0x5E covers codes 0x20..0x7E
@@ -64,7 +77,7 @@ class Asm:
         self.base = base
         self.code = bytearray()
         self.labels: dict[str, int] = {}
-        self.fixups: list[tuple[int, str, str, int]] = []
+        self.fixups: list[tuple[int, str, str, int, int]] = []
         self.listing: list[tuple[int, str, str]] = []
 
     def label(self, name: str) -> None:
@@ -76,27 +89,23 @@ class Asm:
         self.code.extend(bs)
 
     def jr(self, text: str, op: int, target: str) -> None:
-        """Two bytes: opcode + a signed offset resolved against the byte after the pair."""
         self.listing.append((self.base + len(self.code), text, ""))
         self.code.extend((op, 0x00))
-        after = self.base + len(self.code)                    # address of the byte following the jr
-        self.fixups.append((len(self.code) - 1, target, "rel", after, op))
+        self.fixups.append((len(self.code) - 1, target, "rel", self.base + len(self.code), op))
 
     def jp(self, text: str, op: int, target: str) -> None:
-        """Three bytes: opcode + a 16-bit absolute target."""
         self.listing.append((self.base + len(self.code), text, ""))
         self.code.extend((op, 0x00, 0x00))
         self.fixups.append((len(self.code) - 2, target, "abs", 0, op))
 
     def jp_abs(self, text: str, op: int, addr: int) -> None:
-        """Jump to a fixed address outside this blob (a stub in the fixed bank)."""
         self.emit(text, op, addr & 0xFF, addr >> 8)
-
-    def call_abs(self, text: str, addr: int) -> None:
-        self.jp_abs(text, 0xCD, addr)
 
     def call(self, target: str) -> None:
         self.jp(f"call {target}", 0xCD, target)
+
+    def call_abs(self, text: str, addr: int) -> None:
+        self.jp_abs(text, 0xCD, addr)
 
     def resolve(self) -> None:
         for pos, target, kind, at, op in self.fixups:
@@ -117,14 +126,12 @@ class Asm:
         return bytes(self.code)
 
 
-def build(no_copy: bool = False, null: bool = False) -> Asm:
-    """no_copy: compose only, no VRAM traffic. null: return at once - both are timing diagnostics."""
-    a = Asm(CODE_BASE)
+def build_executor() -> Asm:
+    """bank 0x80: replacement for the display-list executor. Copies one tile per record, like the original."""
+    a = Asm(EXEC_BASE)
     a.emit("push af", 0xF5)
     a.emit("push bc", 0xC5)
     a.emit("push de", 0xD5)
-
-    # ---- record header: dest (kept in WRAM), src (BC)
     a.emit("ld a,[hl+]", 0x2A)
     a.emit("ld [0xD41C],a", 0xEA, DEST & 0xFF, DEST >> 8)
     a.emit("ld a,[hl+]", 0x2A)
@@ -133,30 +140,14 @@ def build(no_copy: bool = False, null: bool = False) -> Asm:
     a.emit("ld c,a", 0x4F)
     a.emit("ld a,[hl+]", 0x2A)
     a.emit("ld b,a", 0x47)
-    a.emit("push hl", 0xE5)                 # list pointer; restored on the way out
+    a.emit("push hl", 0xE5)                     # the list pointer; popped by the tail
 
-    # ---- a font glyph?
     a.emit("ld a,b", 0x78)
     a.emit("sub 0x5B", 0xD6, SRC_LO)
     a.emit("cp 4", 0xFE, SRC_N)
     a.jp("jp nc,plain", 0xD2, "plain")
 
-    if null:
-        # diagnostic: return without composing or copying - isolates "is it our work that breaks the engine?"
-        a.jp_abs("jp tail", 0xC3, TAIL_STUB)
-
-    # code = ((b - 0x59) << 4) | (c >> 4)
-    a.emit("ld a,b", 0x78)
-    a.emit("sub 0x59", 0xD6, 0x59)
-    a.emit("swap a", 0xCB, 0x37)
-    a.emit("ld h,a", 0x67)
-    a.emit("ld a,c", 0x79)
-    a.emit("swap a", 0xCB, 0x37)
-    a.emit("and 0x0F", 0xE6, 0x0F)
-    a.emit("or h", 0xB4)
-    a.emit("ld [0xD412],a", 0xEA, CODE & 0xFF, CODE >> 8)
-
-    # line/column from the destination tile: slot = (dest - 0x8000) >> 4
+    # line and column from the destination tile: slot = (dest - 0x8000) >> 4
     a.emit("ld a,[0xD41D]", 0xFA, (DEST + 1) & 0xFF, DEST >> 8)
     a.emit("sub 0x80", 0xD6, 0x80)
     a.emit("swap a", 0xCB, 0x37)
@@ -164,8 +155,8 @@ def build(no_copy: bool = False, null: bool = False) -> Asm:
     a.emit("ld a,[0xD41C]", 0xFA, DEST & 0xFF, DEST >> 8)
     a.emit("swap a", 0xCB, 0x37)
     a.emit("and 0x0F", 0xE6, 0x0F)
-    a.emit("or h", 0xB4)                    # A = slot (0xE0..0xFF)
-    a.emit("ld h,a", 0x67)
+    a.emit("or h", 0xB4)
+    a.emit("ld h,a", 0x67)                      # H = slot
     a.emit("and 0x0F", 0xE6, 0x0F)
     a.emit("ld [0xD415],a", 0xEA, COL & 0xFF, COL >> 8)
     a.emit("ld a,h", 0x7C)
@@ -173,75 +164,72 @@ def build(no_copy: bool = False, null: bool = False) -> Asm:
     a.emit("swap a", 0xCB, 0x37)
     a.emit("ld [0xD414],a", 0xEA, LINE & 0xFF, LINE >> 8)
 
-    # ---- first column of a line resets that line's pen
-    a.emit("ld a,[0xD415]", 0xFA, COL & 0xFF, COL >> 8)
-    a.emit("or a", 0xB7)
-    a.jr("jr nz,pen_ok", 0x20, "pen_ok")
+    # how many tiles are final: pen >> 3, plus the partial one on the line's last character
     a.emit("ld hl,0xD400", 0x21, PEN & 0xFF, PEN >> 8)
     a.emit("ld a,[0xD414]", 0xFA, LINE & 0xFF, LINE >> 8)
     a.emit("add a,l", 0x85)
     a.emit("ld l,a", 0x6F)
-    a.emit("ld [hl],0", 0x36, 0x00)
-    # a fresh line also clears its bitmap - otherwise the previous page's ink is ORed into
-    a.emit("ld hl,0xD300", 0x21, BMP0 & 0xFF, BMP0 >> 8)
-    a.emit("ld a,[0xD414]", 0xFA, LINE & 0xFF, LINE >> 8)
-    a.emit("or a", 0xB7)
-    a.jr("jr z,clear", 0x28, "clear")
-    a.emit("ld hl,0xD380", 0x21, (BMP0 + 0x80) & 0xFF, (BMP0 + 0x80) >> 8)
-    a.label("clear")
-    a.emit("xor a", 0xAF)
-    a.emit("ld b,128", 0x06, 0x80)
-    a.label("clearloop")
-    a.emit("ld [hl+],a", 0x22)
-    a.emit("dec b", 0x05)
-    a.jr("jr nz,clearloop", 0x20, "clearloop")
-    a.label("pen_ok")
-
-    a.call("blit")
-
-    if no_copy:
-        a.jp_abs("jp tail", 0xC3, TAIL_STUB)
-
-    # ---------------------------------------------------------------- copy every tile the pen has finished
-    # A tile is final once the pen has passed its right edge, so copy lazily: at most one per call, and the
-    # partial tile plus the blanked tail cells are finished on the line's last character.
-    a.label("copyloop")
-    a.emit("ld hl,0xD400", 0x21, PEN & 0xFF, PEN >> 8)
-    a.emit("ld a,[0xD414]", 0xFA, LINE & 0xFF, LINE >> 8)
-    a.emit("add a,l", 0x85)
-    a.emit("ld l,a", 0x6F)                      # HL -> PEN[line]
     a.emit("ld a,[hl]", 0x7E)
     a.emit("srl a", 0xCB, 0x3F)
     a.emit("srl a", 0xCB, 0x3F)
-    a.emit("srl a", 0xCB, 0x3F)                 # A = pen >> 3 = number of complete tiles
+    a.emit("srl a", 0xCB, 0x3F)                 # A = complete tiles
     a.emit("ld c,a", 0x4F)
+    a.emit("ld a,[0xD415]", 0xFA, COL & 0xFF, COL >> 8)
+    a.emit("cp 15", 0xFE, 0x0F)
+    a.jr("jr nz,have_bound", 0x20, "have_bound")
+    a.emit("inc c", 0x0C)                       # include the partial tile on the last character
+    a.label("have_bound")
+
     a.emit("ld hl,0xD418", 0x21, NEXT & 0xFF, NEXT >> 8)
     a.emit("ld a,[0xD414]", 0xFA, LINE & 0xFF, LINE >> 8)
     a.emit("add a,l", 0x85)
-    a.emit("ld l,a", 0x6F)                      # HL -> NEXT[line]
+    a.emit("ld l,a", 0x6F)
+    a.emit("ld a,[hl]", 0x7E)                   # NEXT
+    a.emit("cp c", 0xB9)
+    a.jr("jr c,copy_one", 0x38, "copy_one")
+    # nothing due this call
+    a.emit("ld a,[0xD415]", 0xFA, COL & 0xFF, COL >> 8)
+    a.emit("cp 3", 0xFE, 0x03)
+    a.jp("jp c,blank_side", 0xDA, "blank_side")
+    a.jp("jp tail_check", 0xC3, "tail_check")
+
+    a.label("copy_one")
+    a.emit("ld [0xD41A],a", 0xEA, TILEIDX & 0xFF, TILEIDX >> 8)
+    a.emit("inc [hl]", 0x34)
+    a.call("expand")
+    a.call("tile_addr")
+    a.emit("ld hl,0xD402", 0x21, TILE & 0xFF, TILE >> 8)
+    a.call_abs("call copy16", COPY_STUB)
+    # one more tile in this same call if it is also due (the line's last character can need two)
+    a.emit("ld hl,0xD418", 0x21, NEXT & 0xFF, NEXT >> 8)
+    a.emit("ld a,[0xD414]", 0xFA, LINE & 0xFF, LINE >> 8)
+    a.emit("add a,l", 0x85)
+    a.emit("ld l,a", 0x6F)
     a.emit("ld a,[hl]", 0x7E)
     a.emit("cp c", 0xB9)
-    a.jp("jp nc,line_end", 0xD2, "line_end")    # nothing new is complete
+    a.jp("jp nc,tail_check", 0xD2, "tail_check")
     a.emit("ld [0xD41A],a", 0xEA, TILEIDX & 0xFF, TILEIDX >> 8)
-    a.emit("inc [hl]", 0x34)                    # NEXT[line]++
+    a.emit("inc [hl]", 0x34)
     a.call("expand")
-    a.call("tile_addr")                         # DE = 0x8000 + (base + tile)*16
+    a.call("tile_addr")
     a.emit("ld hl,0xD402", 0x21, TILE & 0xFF, TILE >> 8)
-    a.call("copy16")
-    a.jp("jp copyloop", 0xC3, "copyloop")
+    a.call_abs("call copy16b", COPY_STUB)
 
-    # ---------------------------------------------------------------- last character of the line
-    a.label("line_end")
-
-    # Blank one right-hand tile per call while the pen is still short, so the previous page's ink cannot
-    # show past the end of this line's text. The engine writes the map cells itself, so only the tile
-    # content needs clearing - blanking cells here would erase characters the engine has already written.
+    a.label("tail_check")
     a.emit("ld a,[0xD415]", 0xFA, COL & 0xFF, COL >> 8)
-    a.emit("cp 8", 0xFE, 0x08)
-    a.jp("jp nc,after_blank", 0xD2, "after_blank")
-    a.emit("add a,8", 0xC6, 0x08)               # tile 8..15: always beyond a 16-character line's ink
+    a.emit("cp 15", 0xFE, 0x0F)
+    a.jp("jp z,tail_cells", 0xCA, "tail_cells")
+    a.jp("jp handover", 0xC3, "handover")
+
+    # ---- nothing to copy: blank one always-unreachable tile per call.
+    # 16 characters at the widest glyph (6 px) reach 96 px = tile 12, so tiles 13..15 can never hold ink.
+    a.label("blank_side")
+    a.emit("ld a,[0xD415]", 0xFA, COL & 0xFF, COL >> 8)
+    a.emit("ld b,a", 0x47)
+    a.emit("ld a,15", 0x3E, 0x0F)
+    a.emit("sub b", 0x90)                       # A = 15 - column
     a.emit("ld [0xD41A],a", 0xEA, TILEIDX & 0xFF, TILEIDX >> 8)
-    a.call("tile_addr")                         # DE = its VRAM address
+    a.call("tile_addr")
     a.emit("xor a", 0xAF)
     a.emit("ld b,16", 0x06, 0x10)
     a.label("zeroloop")
@@ -249,13 +237,24 @@ def build(no_copy: bool = False, null: bool = False) -> Asm:
     a.emit("inc e", 0x1C)
     a.emit("dec b", 0x05)
     a.jr("jr nz,zeroloop", 0x20, "zeroloop")
-    a.label("after_blank")
+    a.jp("jp handover", 0xC3, "handover")
 
-    a.emit("ld a,[0xD415]", 0xFA, COL & 0xFF, COL >> 8)
-    a.emit("cp 15", 0xFE, 0x0F)
-    a.jp("jp nz,handover", 0xC2, "handover")
+    # ---- not a glyph: copy straight from the original source
+    a.label("plain")
+    a.emit("ld h,b", 0x60)
+    a.emit("ld l,c", 0x69)
+    a.emit("ld a,[0xD41C]", 0xFA, DEST & 0xFF, DEST >> 8)
+    a.emit("ld e,a", 0x5F)
+    a.emit("ld a,[0xD41D]", 0xFA, (DEST + 1) & 0xFF, DEST >> 8)
+    a.emit("ld d,a", 0x57)
+    a.call_abs("call copy16c", COPY_STUB)
 
-    # the tile the pen is inside is final now that the line is over
+    a.label("handover")
+    a.jp_abs("jp tail", 0xC3, TAIL_STUB)
+
+    # ---- on the line's last character, point the map cells past the text at the blank tile.
+    # One byte each, and it is what makes the previous page's tiles unreachable without touching VRAM tiles.
+    a.label("tail_cells")
     a.emit("ld hl,0xD400", 0x21, PEN & 0xFF, PEN >> 8)
     a.emit("ld a,[0xD414]", 0xFA, LINE & 0xFF, LINE >> 8)
     a.emit("add a,l", 0x85)
@@ -264,16 +263,30 @@ def build(no_copy: bool = False, null: bool = False) -> Asm:
     a.emit("srl a", 0xCB, 0x3F)
     a.emit("srl a", 0xCB, 0x3F)
     a.emit("srl a", 0xCB, 0x3F)
-    a.emit("ld [0xD41A],a", 0xEA, TILEIDX & 0xFF, TILEIDX >> 8)
-    a.call("expand")
-    a.call("tile_addr")
-    a.emit("ld hl,0xD402", 0x21, TILE & 0xFF, TILE >> 8)
-    a.call("copy16")
-
-    a.label("handover")
+    a.emit("inc a", 0x3C)                       # first cell that has no text
+    a.emit("cp 15", 0xFE, 0x0F)
+    a.jp("jp nc,handover", 0xD2, "handover")
+    a.emit("ld c,a", 0x4F)
+    a.emit("ld hl,0x99C0", 0x21, 0xC0, 0x99)
+    a.emit("ld a,[0xD414]", 0xFA, LINE & 0xFF, LINE >> 8)
+    a.emit("or a", 0xB7)
+    a.jr("jr z,tc_ready", 0x28, "tc_ready")
+    a.emit("ld hl,0x9A00", 0x21, 0x00, 0x9A)
+    a.label("tc_ready")
+    a.emit("ld a,c", 0x79)
+    a.emit("add a,2", 0xC6, 0x02)
+    a.emit("add a,l", 0x85)
+    a.emit("ld l,a", 0x6F)
+    a.label("tc_loop")
+    a.emit("ld [hl],0", 0x36, 0x00)
+    a.emit("inc hl", 0x23)
+    a.emit("inc c", 0x0C)
+    a.emit("ld a,c", 0x79)
+    a.emit("cp 15", 0xFE, 0x0F)
+    a.jr("jr c,tc_loop", 0x38, "tc_loop")
     a.jp_abs("jp tail", 0xC3, TAIL_STUB)
 
-    # ---------------------------------------------------------------- DE = VRAM address of tile (base + T)
+    # ---- DE = VRAM address of tile (base + TILEIDX)
     a.label("tile_addr")
     a.emit("ld a,[0xD414]", 0xFA, LINE & 0xFF, LINE >> 8)
     a.emit("or a", 0xB7)
@@ -294,123 +307,7 @@ def build(no_copy: bool = False, null: bool = False) -> Asm:
     a.emit("ld e,a", 0x5F)
     a.emit("ret", 0xC9)
 
-    a.label("copy16")
-    a.call_abs("call copy16", COPY_STUB)   # bank 0: copy 16 bytes HL->DE
-    a.emit("ret", 0xC9)
-
-    # ---- not a glyph: copy straight from the original source, through the same bank-0 stub
-    a.label("plain")
-    a.emit("ld h,b", 0x60)
-    a.emit("ld l,c", 0x69)
-    a.emit("ld a,[0xD41C]", 0xFA, DEST & 0xFF, DEST >> 8)
-    a.emit("ld e,a", 0x5F)
-    a.emit("ld a,[0xD41D]", 0xFA, (DEST + 1) & 0xFF, DEST >> 8)
-    a.emit("ld d,a", 0x57)
-    a.call_abs("call copy16", COPY_STUB)
-    a.jp_abs("jp tail", 0xC3, TAIL_STUB)
-
-    # ---------------------------------------------------------------- blit one glyph
-    a.label("blit")
-    # DE = glyph pointer = GLYPH_BASE + code*8
-    a.emit("ld a,[0xD412]", 0xFA, CODE & 0xFF, CODE >> 8)
-    a.emit("ld l,a", 0x6F)
-    a.emit("ld h,0", 0x26, 0x00)
-    a.emit("add hl,hl", 0x29)
-    a.emit("add hl,hl", 0x29)
-    a.emit("add hl,hl", 0x29)
-    a.emit("ld bc,0x4300", 0x01, GLYPH_BASE & 0xFF, GLYPH_BASE >> 8)
-    a.emit("add hl,bc", 0x09)
-    a.emit("ld d,h", 0x54)
-    a.emit("ld e,l", 0x5D)
-
-    # B = pen of this line; SHIFT = pen & 7; HL = bitmap byte at the pen's column
-    a.emit("ld hl,0xD400", 0x21, PEN & 0xFF, PEN >> 8)
-    a.emit("ld a,[0xD414]", 0xFA, LINE & 0xFF, LINE >> 8)
-    a.emit("add a,l", 0x85)
-    a.emit("ld l,a", 0x6F)
-    a.emit("ld a,[hl]", 0x7E)               # pen
-    a.emit("ld b,a", 0x47)
-    a.emit("and 7", 0xE6, 0x07)
-    a.emit("ld [0xD416],a", 0xEA, SHIFT & 0xFF, SHIFT >> 8)
-    a.emit("ld a,b", 0x78)
-    a.emit("srl a", 0xCB, 0x3F)
-    a.emit("srl a", 0xCB, 0x3F)
-    a.emit("srl a", 0xCB, 0x3F)             # pen >> 3
-    a.emit("ld c,a", 0x4F)                  # C = byte within the row
-    a.emit("ld a,[0xD414]", 0xFA, LINE & 0xFF, LINE >> 8)
-    a.emit("or a", 0xB7)
-    a.jr("jr z,bmp_ready", 0x28, "bmp_ready")
-    a.emit("ld a,c", 0x79)
-    a.emit("add a,0x80", 0xC6, 0x80)        # line 1 lives at +0x80
-    a.emit("ld c,a", 0x4F)
-    a.label("bmp_ready")
-    a.emit("ld a,c", 0x79)
-    a.emit("add a,BMP0 & 0xFF", 0xC6, BMP0 & 0xFF)
-    a.emit("ld l,a", 0x6F)
-    a.emit("ld h,0xD3", 0x26, BMP0 >> 8)
-
-    a.emit("ld a,8", 0x3E, 0x08)
-    a.emit("ld [0xD417],a", 0xEA, ROW & 0xFF, ROW >> 8)
-    a.label("row_body")
-    a.emit("ld a,[de]", 0x1A)               # glyph byte for this row
-    a.emit("inc de", 0x13)
-    a.emit("ld b,a", 0x47)
-    a.emit("ld a,[0xD416]", 0xFA, SHIFT & 0xFF, SHIFT >> 8)
-    a.emit("or a", 0xB7)
-    a.jr("jr z,noshift", 0x28, "noshift")
-    a.emit("ld c,a", 0x4F)
-    a.emit("ld a,b", 0x78)
-    a.emit("ld b,0", 0x06, 0x00)
-    a.label("shiftloop")
-    a.emit("srl a", 0xCB, 0x3F)
-    a.emit("rr b", 0xCB, 0x18)              # carry -> spill byte, from the top
-    a.emit("dec c", 0x0D)
-    a.jr("jr nz,shiftloop", 0x20, "shiftloop")
-    a.jr("jr or_byte", 0x18, "or_byte")
-    a.label("noshift")
-    a.emit("ld a,b", 0x78)
-    a.emit("ld b,0", 0x06, 0x00)
-    a.label("or_byte")
-    a.emit("or [hl]", 0xB6)
-    a.emit("ld [hl],a", 0x77)
-    a.emit("ld a,[0xD416]", 0xFA, SHIFT & 0xFF, SHIFT >> 8)
-    a.emit("or a", 0xB7)
-    a.jr("jr z,next_row", 0x28, "next_row")
-    a.emit("inc hl", 0x23)
-    a.emit("ld a,b", 0x78)
-    a.emit("or [hl]", 0xB6)
-    a.emit("ld [hl],a", 0x77)
-    a.emit("dec hl", 0x2B)
-    a.label("next_row")
-    a.emit("ld a,l", 0x7D)
-    a.emit("add a,16", 0xC6, 0x10)
-    a.emit("ld l,a", 0x6F)
-    a.jr("jr nc,row_cont", 0x30, "row_cont")
-    a.emit("inc h", 0x24)
-    a.label("row_cont")
-    a.emit("ld a,[0xD417]", 0xFA, ROW & 0xFF, ROW >> 8)
-    a.emit("dec a", 0x3D)
-    a.emit("ld [0xD417],a", 0xEA, ROW & 0xFF, ROW >> 8)
-    a.jr("jr nz,row_body", 0x20, "row_body")
-
-    # pen += advance[code]
-    a.emit("ld a,[0xD412]", 0xFA, CODE & 0xFF, CODE >> 8)
-    a.emit("ld l,a", 0x6F)
-    a.emit("ld h,0", 0x26, 0x00)
-    a.emit("ld bc,0x4200", 0x01, ADV_BASE & 0xFF, ADV_BASE >> 8)
-    a.emit("add hl,bc", 0x09)
-    a.emit("ld a,[hl]", 0x7E)
-    a.emit("ld c,a", 0x4F)
-    a.emit("ld hl,0xD400", 0x21, PEN & 0xFF, PEN >> 8)
-    a.emit("ld a,[0xD414]", 0xFA, LINE & 0xFF, LINE >> 8)
-    a.emit("add a,l", 0x85)
-    a.emit("ld l,a", 0x6F)
-    a.emit("ld a,c", 0x79)
-    a.emit("add a,[hl]", 0x86)
-    a.emit("ld [hl],a", 0x77)
-    a.emit("ret", 0xC9)
-
-    # ---------------------------------------------------------------- expand the tile being copied
+    # ---- expand tile TILEIDX into the 16-byte TILE buffer
     a.label("expand")
     a.emit("ld a,[0xD41A]", 0xFA, TILEIDX & 0xFF, TILEIDX >> 8)
     a.emit("ld l,a", 0x6F)
@@ -445,19 +342,175 @@ def build(no_copy: bool = False, null: bool = False) -> Asm:
     return a
 
 
-def stub() -> list[tuple[int, bytes]]:
-    """Bank-0 segments, each placed in a free run of its own (the runs are not adjacent).
+def build_compose() -> Asm:
+    """bank 0x80: the variable-width composition. Called from the builder, during the frame. A = character."""
+    a = Asm(COMPOSE_BASE)
+    # This replaces the builder's `CALL 0x163D`, so it must do that fetch itself - and only then save HL,
+    # which the fetch advances (that is how the builder's stream pointer moves on).
+    a.emit("call 0x163D", 0xCD, 0x3D, 0x16)
+    # the caller is the builder, which keeps its stream pointer in HL: everything is preserved
+    a.emit("push af", 0xF5)
+    a.emit("push bc", 0xC5)
+    a.emit("push de", 0xD5)
+    a.emit("push hl", 0xE5)
+    a.emit("cp 0x20", 0xFE, 0x20)
+    a.jr("jr c,c_done", 0x38, "c_done")              # control codes are not glyphs
+    a.emit("sub 0x20", 0xD6, 0x20)
+    a.emit("ld [0xD412],a", 0xEA, CODE & 0xFF, CODE >> 8)
 
-    Segment 1 at STUB: select bank 0x80 and jump into the blitter.
-    Segment 2 at COPY_STUB: the 16-byte copy (select bank 0x2A, copy HL->DE, restore bank 0x80 so the blitter keeps
-    its own mapping) immediately followed by the tail (select bank 1, pop the caller's registers, return).
-    """
+    # line and column from the tile slot the builder is about to fill (0xC700): E0..EF line 0, F0..FF line 1
+    a.emit("ld a,[0xC700]", 0xFA, 0x00, 0xC7)
+    a.emit("ld h,a", 0x67)
+    a.emit("and 0x0F", 0xE6, 0x0F)
+    a.emit("ld [0xD415],a", 0xEA, COL & 0xFF, COL >> 8)
+    a.emit("ld a,h", 0x7C)
+    a.emit("and 0x10", 0xE6, 0x10)
+    a.emit("swap a", 0xCB, 0x37)
+    a.emit("ld [0xD414],a", 0xEA, LINE & 0xFF, LINE >> 8)
+    a.emit("ld a,[0xD415]", 0xFA, COL & 0xFF, COL >> 8)
+    a.emit("or a", 0xB7)
+    a.jr("jr nz,c_pen_ok", 0x20, "c_pen_ok")
+
+    # a new line: pen and next-tile counters, and a clean bitmap
+    a.emit("ld hl,0xD400", 0x21, PEN & 0xFF, PEN >> 8)
+    a.emit("ld a,[0xD414]", 0xFA, LINE & 0xFF, LINE >> 8)
+    a.emit("add a,l", 0x85)
+    a.emit("ld l,a", 0x6F)
+    a.emit("ld [hl],0", 0x36, 0x00)
+    a.emit("ld hl,0xD418", 0x21, NEXT & 0xFF, NEXT >> 8)
+    a.emit("ld a,[0xD414]", 0xFA, LINE & 0xFF, LINE >> 8)
+    a.emit("add a,l", 0x85)
+    a.emit("ld l,a", 0x6F)
+    a.emit("ld [hl],0", 0x36, 0x00)
+    a.emit("ld hl,0xD300", 0x21, BMP0 & 0xFF, BMP0 >> 8)
+    a.emit("ld a,[0xD414]", 0xFA, LINE & 0xFF, LINE >> 8)
+    a.emit("or a", 0xB7)
+    a.jr("jr z,c_clear", 0x28, "c_clear")
+    a.emit("ld hl,0xD380", 0x21, (BMP0 + 0x80) & 0xFF, (BMP0 + 0x80) >> 8)
+    a.label("c_clear")
+    a.emit("xor a", 0xAF)
+    a.emit("ld b,128", 0x06, 0x80)
+    a.label("c_clearloop")
+    a.emit("ld [hl+],a", 0x22)
+    a.emit("dec b", 0x05)
+    a.jr("jr nz,c_clearloop", 0x20, "c_clearloop")
+    a.label("c_pen_ok")
+
+    a.call("blit")
+    a.label("c_done")
+    a.emit("pop hl", 0xE1)
+    a.emit("pop de", 0xD1)
+    a.emit("pop bc", 0xC1)
+    a.emit("pop af", 0xF1)
+    a.emit("ret", 0xC9)
+
+    # ---------------------------------------------------------------- blit one glyph at the pen
+    a.label("blit")
+    a.emit("ld a,[0xD412]", 0xFA, CODE & 0xFF, CODE >> 8)
+    a.emit("ld l,a", 0x6F)
+    a.emit("ld h,0", 0x26, 0x00)
+    a.emit("add hl,hl", 0x29)
+    a.emit("add hl,hl", 0x29)
+    a.emit("add hl,hl", 0x29)
+    a.emit("ld bc,0x7C60", 0x01, GLYPH_BASE & 0xFF, GLYPH_BASE >> 8)
+    a.emit("add hl,bc", 0x09)
+    a.emit("ld d,h", 0x54)
+    a.emit("ld e,l", 0x5D)
+
+    a.emit("ld hl,0xD400", 0x21, PEN & 0xFF, PEN >> 8)
+    a.emit("ld a,[0xD414]", 0xFA, LINE & 0xFF, LINE >> 8)
+    a.emit("add a,l", 0x85)
+    a.emit("ld l,a", 0x6F)
+    a.emit("ld a,[hl]", 0x7E)
+    a.emit("ld b,a", 0x47)
+    a.emit("and 7", 0xE6, 0x07)
+    a.emit("ld [0xD416],a", 0xEA, SHIFT & 0xFF, SHIFT >> 8)
+    a.emit("ld a,b", 0x78)
+    a.emit("srl a", 0xCB, 0x3F)
+    a.emit("srl a", 0xCB, 0x3F)
+    a.emit("srl a", 0xCB, 0x3F)
+    a.emit("ld c,a", 0x4F)
+    a.emit("ld a,[0xD414]", 0xFA, LINE & 0xFF, LINE >> 8)
+    a.emit("or a", 0xB7)
+    a.jr("jr z,bmp_ready", 0x28, "bmp_ready")
+    a.emit("ld a,c", 0x79)
+    a.emit("add a,0x80", 0xC6, 0x80)
+    a.emit("ld c,a", 0x4F)
+    a.label("bmp_ready")
+    a.emit("ld a,c", 0x79)
+    a.emit("add a,BMP0 & 0xFF", 0xC6, BMP0 & 0xFF)
+    a.emit("ld l,a", 0x6F)
+    a.emit("ld h,0xD3", 0x26, BMP0 >> 8)
+
+    a.emit("ld a,8", 0x3E, 0x08)
+    a.emit("ld [0xD417],a", 0xEA, ROW & 0xFF, ROW >> 8)
+    a.label("row_body")
+    a.emit("ld a,[de]", 0x1A)
+    a.emit("inc de", 0x13)
+    a.emit("ld b,a", 0x47)
+    a.emit("ld a,[0xD416]", 0xFA, SHIFT & 0xFF, SHIFT >> 8)
+    a.emit("or a", 0xB7)
+    a.jr("jr z,noshift", 0x28, "noshift")
+    a.emit("ld c,a", 0x4F)
+    a.emit("ld a,b", 0x78)
+    a.emit("ld b,0", 0x06, 0x00)
+    a.label("shiftloop")
+    a.emit("srl a", 0xCB, 0x3F)
+    a.emit("rr b", 0xCB, 0x18)
+    a.emit("dec c", 0x0D)
+    a.jr("jr nz,shiftloop", 0x20, "shiftloop")
+    a.jr("jr or_byte", 0x18, "or_byte")
+    a.label("noshift")
+    a.emit("ld a,b", 0x78)
+    a.emit("ld b,0", 0x06, 0x00)
+    a.label("or_byte")
+    a.emit("or [hl]", 0xB6)
+    a.emit("ld [hl],a", 0x77)
+    a.emit("ld a,[0xD416]", 0xFA, SHIFT & 0xFF, SHIFT >> 8)
+    a.emit("or a", 0xB7)
+    a.jr("jr z,next_row", 0x28, "next_row")
+    a.emit("inc hl", 0x23)
+    a.emit("ld a,b", 0x78)
+    a.emit("or [hl]", 0xB6)
+    a.emit("ld [hl],a", 0x77)
+    a.emit("dec hl", 0x2B)
+    a.label("next_row")
+    a.emit("ld a,l", 0x7D)
+    a.emit("add a,16", 0xC6, 0x10)
+    a.emit("ld l,a", 0x6F)
+    a.jr("jr nc,row_cont", 0x30, "row_cont")
+    a.emit("inc h", 0x24)
+    a.label("row_cont")
+    a.emit("ld a,[0xD417]", 0xFA, ROW & 0xFF, ROW >> 8)
+    a.emit("dec a", 0x3D)
+    a.emit("ld [0xD417],a", 0xEA, ROW & 0xFF, ROW >> 8)
+    a.jr("jr nz,row_body", 0x20, "row_body")
+
+    # pen += advance[code]
+    a.emit("ld a,[0xD412]", 0xFA, CODE & 0xFF, CODE >> 8)
+    a.emit("ld l,a", 0x6F)
+    a.emit("ld h,0", 0x26, 0x00)
+    a.emit("ld bc,0x7C00", 0x01, ADV_BASE & 0xFF, ADV_BASE >> 8)
+    a.emit("add hl,bc", 0x09)
+    a.emit("ld a,[hl]", 0x7E)
+    a.emit("ld c,a", 0x4F)
+    a.emit("ld hl,0xD400", 0x21, PEN & 0xFF, PEN >> 8)
+    a.emit("ld a,[0xD414]", 0xFA, LINE & 0xFF, LINE >> 8)
+    a.emit("add a,l", 0x85)
+    a.emit("ld l,a", 0x6F)
+    a.emit("ld a,c", 0x79)
+    a.emit("add a,[hl]", 0x86)
+    a.emit("ld [hl],a", 0x77)
+    a.emit("ret", 0xC9)
+    return a
+
+
+def stub() -> list[tuple[int, bytes]]:
+    """Bank-0 segments, each in a free run of its own."""
     entry = Asm(STUB)
     entry.emit("ld a,0x80", 0x3E, 0x80)
     entry.emit("ld [0x2100],a", 0xEA, 0x00, 0x21)
-    entry.emit("jp 0x4000", 0xC3, CODE_BASE & 0xFF, CODE_BASE >> 8)
-    if len(entry.code) != 8:
-        raise SystemExit(f"entry stub is {len(entry.code)} bytes, expected 8")
+    entry.emit("jp 0x4000", 0xC3, EXEC_BASE & 0xFF, EXEC_BASE >> 8)
 
     body = Asm(COPY_STUB)
     body.emit("ld a,0x2A", 0x3E, 0x2A)
@@ -469,7 +522,7 @@ def stub() -> list[tuple[int, bytes]]:
     body.emit("inc e", 0x1C)
     body.emit("dec b", 0x05)
     body.jr("jr nz,copyloop", 0x20, "copyloop")
-    body.emit("ld a,0x80", 0x3E, 0x80)          # back to the font bank so the blitter resumes
+    body.emit("ld a,0x80", 0x3E, 0x80)
     body.emit("ld [0x2100],a", 0xEA, 0x00, 0x21)
     body.emit("ret", 0xC9)
     pad = TAIL_STUB - (COPY_STUB + len(body.code))
@@ -483,23 +536,28 @@ def stub() -> list[tuple[int, bytes]]:
     body.emit("pop bc", 0xC1)
     body.emit("pop af", 0xF1)
     body.emit("ret", 0xC9)
-    end = COPY_STUB + len(body.code)
-    if end > 0x4000:
-        raise SystemExit(f"stub runs to {end:#06X}, past the free run at 0x3F7F..0x3FFF")
-    return [(STUB, entry.bytes()), (COPY_STUB, body.bytes())]
+
+    # the compose needs no stub: it lives in bank 5, the same bank as the builder that calls it
+    segs = [(STUB, entry.bytes()), (COPY_STUB, body.bytes())]
+    for addr, blob in segs:
+        print(f"  stub {addr:#06X}..{addr + len(blob) - 1:#06X}  ({len(blob)} bytes)")
+    return segs
 
 
 def main() -> int:
     OUT.mkdir(parents=True, exist_ok=True)
-    a = build()
-    code = a.bytes()
-    (OUT / "blitter.bin").write_bytes(code)
-    print(f"blitter: {len(code)} bytes, {CODE_BASE:#06X}..{CODE_BASE + len(code) - 1:#06X} in bank 0x80")
-    print(f"spare before the advance table: {ADV_BASE - CODE_BASE - len(code)} bytes")
+    ex = build_executor()
+    co = build_compose()
+    (OUT / "executor.bin").write_bytes(ex.bytes())
+    (OUT / "compose.bin").write_bytes(co.bytes())
+    print(f"executor: {len(ex.code)} bytes at {EXEC_BASE:#06X}")
+    print(f"compose:  {len(co.code)} bytes at {COMPOSE_BASE:#06X}..{COMPOSE_BASE + len(co.code) - 1:#06X}")
+    if COMPOSE_BASE + len(co.code) > ADV_BASE:
+        raise SystemExit(f"compose code ({len(co.code)} B) runs into the advance table")
     for addr, blob in stub():
-        print(f"stub segment: {len(blob)} bytes at {addr:#06X}..{addr + len(blob) - 1:#06X}")
-    print("exit paths: bank 1 restored, HL = list pointer, stack balanced")
-    for off, text, bs in a.listing:
+        if addr + len(blob) > 0x4000:
+            raise SystemExit(f"stub at {addr:#06X} runs past the free run")
+    for off, text, bs in ex.listing:
         print(f"  {off:04X}  {text:<22} {bs}")
     return 0
 
