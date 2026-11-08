@@ -1505,7 +1505,10 @@
 064055	{03D9}TOWER RULES?
 06406C	DEFEAT ALL FOES ON THE MAP...|
 06408D	A FLOOR ITEM    CHEST APPEARS.|
-0640AD	STEP ON THE     CHEST TO GET IT|NO CHEST NEEDED TO GO UP, BUT.|REGRET IT LATER.|
+# 0640AD: the trailing "..." is deliberate. The Japanese is `いけますが・・・` - it trails off, and the caveat follows
+# on the next page ("REGRET IT LATER."). A padding pass will offer to trim it to "BUT." to make the page canonical; the
+# reviewer rejected that in beta24 (it puts a hard stop on a conjunction and loses the trail-off). Leave it as is.
+0640AD	STEP ON THE     CHEST TO GET IT.|NO CHEST NEEDED TO GO UP, BUT...|REGRET IT LATER.|
 064103	OK, START!|
 06410F	SCENARIO ITEMS: {05C8ED}
 064125	LOOK AT IT!|NO REGRET LATER.|
