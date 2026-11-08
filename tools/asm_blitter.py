@@ -68,6 +68,8 @@ ROW = 0xD417
 NEXT = 0xD418
 TILEIDX = 0xD41A
 DEST = 0xD41C
+SLOTINFO = 0xD500      # 256 bytes: (line << 4) | column for every tile slot the composer has filled
+SLOTINFO_HI = 0xD5
 
 SRC_LO, SRC_N = 0x5B, 4          # source high byte 0x5B..0x5E covers codes 0x20..0x7E
 
@@ -147,7 +149,9 @@ def build_executor() -> Asm:
     a.emit("cp 4", 0xFE, SRC_N)
     a.jp("jp nc,plain", 0xD2, "plain")
 
-    # line and column from the destination tile: slot = (dest - 0x8000) >> 4
+    # The slot the record points at identifies which bitmap column this record carries - the composer left that
+    # in SLOTINFO, so the executor does not need to know the window's tile base. Copy to the record's own
+    # destination: one 16-byte copy, exactly the engine's VBlank cost.
     a.emit("ld a,[0xD41D]", 0xFA, (DEST + 1) & 0xFF, DEST >> 8)
     a.emit("sub 0x80", 0xD6, 0x80)
     a.emit("swap a", 0xCB, 0x37)
@@ -155,21 +159,22 @@ def build_executor() -> Asm:
     a.emit("ld a,[0xD41C]", 0xFA, DEST & 0xFF, DEST >> 8)
     a.emit("swap a", 0xCB, 0x37)
     a.emit("and 0x0F", 0xE6, 0x0F)
-    a.emit("or h", 0xB4)
-    a.emit("ld h,a", 0x67)                      # H = slot
+    a.emit("or h", 0xB4)                        # A = slot
+    a.emit("ld l,a", 0x6F)
+    a.emit("ld h,SLOTINFO_HI", 0x26, SLOTINFO_HI)
+    a.emit("ld a,[hl]", 0x7E)                   # (line << 4) | column
+    a.emit("ld b,a", 0x47)
     a.emit("and 0x0F", 0xE6, 0x0F)
-    a.emit("ld [0xD415],a", 0xEA, COL & 0xFF, COL >> 8)
-    a.emit("ld a,h", 0x7C)
-    a.emit("and 0x10", 0xE6, 0x10)
-    a.emit("swap a", 0xCB, 0x37)
-    a.emit("ld [0xD414],a", 0xEA, LINE & 0xFF, LINE >> 8)
-
-    # The builder composes the whole page before any record is executed, so the pen is already final here: the
-    # executor copies the tile for the slot it holds - one 16-byte copy, exactly the engine's own VBlank cost.
-    a.emit("ld a,[0xD415]", 0xFA, COL & 0xFF, COL >> 8)
     a.emit("ld [0xD41A],a", 0xEA, TILEIDX & 0xFF, TILEIDX >> 8)
+    a.emit("ld a,b", 0x78)
+    a.emit("swap a", 0xCB, 0x37)
+    a.emit("and 0x0F", 0xE6, 0x0F)
+    a.emit("ld [0xD414],a", 0xEA, LINE & 0xFF, LINE >> 8)
     a.call("expand")
-    a.call("tile_addr")
+    a.emit("ld a,[0xD41C]", 0xFA, DEST & 0xFF, DEST >> 8)
+    a.emit("ld e,a", 0x5F)
+    a.emit("ld a,[0xD41D]", 0xFA, (DEST + 1) & 0xFF, DEST >> 8)
+    a.emit("ld d,a", 0x57)
     a.emit("ld hl,0xD402", 0x21, TILE & 0xFF, TILE >> 8)
     a.call_abs("call copy16", COPY_STUB)
     a.jp_abs("jp tail", 0xC3, TAIL_STUB)
@@ -297,26 +302,35 @@ def build_compose() -> Asm:
     a.emit("sub 0x20", 0xD6, 0x20)
     a.emit("ld [0xD412],a", 0xEA, CODE & 0xFF, CODE >> 8)
 
-    # line and column from the tile slot the builder is about to fill (0xC700): E0..EF line 0, F0..FF line 1
-    a.emit("ld a,[0xC700]", 0xFA, 0x00, 0xC7)
-    a.emit("ld h,a", 0x67)
-    a.emit("and 0x0F", 0xE6, 0x0F)
+    # Line and column come from the engine's own counters: 0xC704 is the row (the line) and 0xC705 the column.
+    # Column 0x10 is the overflow character - the engine draws it at the end of a line and then redraws it at the
+    # head of the next one, so composing it here would double it.
+    a.emit("ld a,[0xC705]", 0xFA, 0x05, 0xC7)
+    a.emit("cp 16", 0xFE, 0x10)
+    a.jp("jp nc,c_done", 0xD2, "c_done")
     a.emit("ld [0xD415],a", 0xEA, COL & 0xFF, COL >> 8)
-    a.emit("ld a,h", 0x7C)
-    a.emit("and 0x10", 0xE6, 0x10)
-    a.emit("swap a", 0xCB, 0x37)
+    a.emit("ld a,[0xC704]", 0xFA, 0x04, 0xC7)
+    a.emit("and 0x01", 0xE6, 0x01)
     a.emit("ld [0xD414],a", 0xEA, LINE & 0xFF, LINE >> 8)
+
+    # remember which bitmap column this slot carries, so the executor can find it later whatever the window's
+    # tile base is (0xE0 in the prologue, 0xDB in the battle box)
+    a.emit("ld a,[0xC700]", 0xFA, 0x00, 0xC7)
+    a.emit("ld l,a", 0x6F)
+    a.emit("ld h,SLOTINFO_HI", 0x26, SLOTINFO_HI)
+    a.emit("ld a,[0xD414]", 0xFA, LINE & 0xFF, LINE >> 8)
+    a.emit("swap a", 0xCB, 0x37)
+    a.emit("ld b,a", 0x47)
+    a.emit("ld a,[0xD415]", 0xFA, COL & 0xFF, COL >> 8)
+    a.emit("or b", 0xB0)
+    a.emit("ld [hl],a", 0x77)
+
     a.emit("ld a,[0xD415]", 0xFA, COL & 0xFF, COL >> 8)
     a.emit("or a", 0xB7)
     a.jr("jr nz,c_pen_ok", 0x20, "c_pen_ok")
 
-    # a new line: pen and next-tile counters, and a clean bitmap
+    # a new line: pen, and a clean bitmap
     a.emit("ld hl,0xD400", 0x21, PEN & 0xFF, PEN >> 8)
-    a.emit("ld a,[0xD414]", 0xFA, LINE & 0xFF, LINE >> 8)
-    a.emit("add a,l", 0x85)
-    a.emit("ld l,a", 0x6F)
-    a.emit("ld [hl],0", 0x36, 0x00)
-    a.emit("ld hl,0xD418", 0x21, NEXT & 0xFF, NEXT >> 8)
     a.emit("ld a,[0xD414]", 0xFA, LINE & 0xFF, LINE >> 8)
     a.emit("add a,l", 0x85)
     a.emit("ld l,a", 0x6F)
