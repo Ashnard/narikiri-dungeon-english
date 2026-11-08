@@ -161,10 +161,17 @@ space byte becomes one control byte. `check.py`'s word-split guard runs the same
 
 - **Re-expand the text.** Most of the 4001 strings were written short because 16 characters forced it; they can now use
   ~30 a line. That is a wording pass over the corpus, not a renderer change. The old 16-glyph padding is still in the
-  text (it shows as double spaces mid-line), so the pass should also collapse it.
+  text (it shows as double spaces mid-line), so the pass should also collapse it. **In progress**: the mechanical
+  re-flow and the creative batches (`tools/vwf_batch.py` -> `tools/merge_vwf_batch.py`) are the loop; the rows with the
+  most free slot bytes go first.
 - **The lost controls.** 2200 of 4001 strings lost the `0x01`/`0x02` controls their Japanese held
   (`tools/research/control_loss.py`). Only the rows whose new wrap needed a break have them back; restoring the rest is
   the page-pacing pass.
+- **Page pacing is an open ruling (D29).** A page now holds two 128 px lines (~60 characters), while the Japanese pages
+  were sized for two 12-glyph lines - so keeping the Japanese page count leaves most pages about one line full, and 160
+  rows that lost their page breaks (`tools/repaginate.py --dry-run`) would page more often than the Japanese. Merging
+  (or restoring) pages is a decision for the owner, not the renderer; until then the creative merge keeps the Japanese
+  count and the audit tool only reports.
 - **Narrow windows.** The battle's item-description panel draws through the same builder but is ~7 cells wide; the
   128 px rule overflows under the item list (pre-existing, `docs/status.md` beta18 state 1). It needs a per-window
   width, which the engine does not have.
