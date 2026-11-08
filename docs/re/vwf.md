@@ -39,6 +39,28 @@ bitmap of the line and re-emits only the tiles a new glyph touched.
 
 ## Where this stands
 
+The renderer is **verified tile-for-tile on the prologue** and renders the Sylph battle's cutscene, with the
+build untouched (`check.py` 20/20).
+
+- Composition runs in the builder (`bank5:4086`, frame time) and the executor copies the tile for the slot it holds -
+  one 16-byte copy, the engine's own VBlank cost.
+- `tools/research/vwf_check.py` compares every referenced tile against the golden render of the characters the engine
+  actually sent: **both prologue lines MATCH**.
+- Two defects the check caught: the full stop the engine sends as **`0xA1`** (outside the compact table, it was drawing
+  table garbage - it now maps to `.`), and the copy schedule (the builder finishes the whole page before any record
+  runs, so the staggered scheduling the earlier rounds built was simply unnecessary and is gone).
+
+Known, still open:
+
+- **Scrolling pages.** A message longer than two lines scrolls the box instead of redrawing it, and the scrolled-in
+  rows are not re-composed, so the battle cutscene shows corrupted leading text on its first line. The engine's scroll
+  path has to be found and either driven through the composer or replaced.
+- **Pixuf's `G` at 8 px** is an open `C` with a 1 px tick, which reads as "CREAT" for "GREAT". That is a font
+  legibility trade-off, not a renderer bug; 10 px would make it unambiguous at a cost of four characters a line
+  (23 instead of 27). m3x6's `G` has the same open design.
+
+## Layout
+
 The blitter exists and is proven at the pixel level, in a **test ROM** (`work/vwf/vwf_test.gbc`, built by
 `tools/research/vwf_build.py`; nothing here is in `build/` or `script/` yet):
 
