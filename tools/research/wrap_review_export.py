@@ -45,6 +45,10 @@ SUGGEST = {
     # --- deliberately left alone ---
     0x0640AD: ("leave", "", "reviewed in beta24: the trailing ... is the JP's ・・・ trail-off (いけますが・・・) and the "
                             "caveat follows on the next page. Padding it is fine; the wording stays."),
+    (0x091423, 7): ("leave", "", "the only fitting trim drops 'THE' from 'THE DAYS I RACED THE WORLD', which leaves "
+                                 "'RACED WORLD!' ungrammatical (JP せかいじゅう、かけまわった時 = 'the days I raced around "
+                                 "the whole world'). Padding it would need a whole-row re-flow of this 11-page speech, "
+                                 "not a per-page edit - leave it until the row is re-flowed as a unit."),
     # --- form descriptions: the 16-column rule does not apply ---
     "form": ("leave", "", "printed by the costume encyclopedia into its own 32-cell field, not the 16-column box. "
                           "tools/form_descriptions.py pads it. No change needed."),
