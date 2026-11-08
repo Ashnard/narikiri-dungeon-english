@@ -10,8 +10,9 @@ engine does not word-wrap, so a page must carry an explicit line break (`{01}`) 
 `tools/reflow_controls.py` adds those where the corpus needs them.
 
 Line widths are measured with the renderer's own advance table (`tools/vwf_patch.font_tables`), so the tool and the
-ROM cannot disagree about how wide a glyph is. Tokens are one unit of unknown width: a `{..}` insert draws a name or a
-number, so it is treated as a 5 px glyph and never counted as the non-space side of a split.
+ROM cannot disagree about how wide a glyph is. A `{..}` insert is one unit of unknown width - a name or a value the
+tool cannot see - so it is measured at a worst-case width (`TOKEN_PX`) and never counted as the non-space side of a
+split. `tools/reflow_vwf.py` uses the same widths to lay the corpus out for this box.
 
     python -X utf8 tools/page_check.py             # list every page that breaks inside a word
     python -X utf8 tools/page_check.py --summary   # counts only
@@ -32,7 +33,15 @@ import insert as ins  # noqa: E402
 LINE_PX = 128                 # 16 cells of 8 px: the tiles the engine owns for one line
 TOKEN = re.compile(r"\{[0-9A-Fa-f]+\}")
 LINE_BREAK = "{01}"           # the raw-byte token for the engine's line-break control
-TOKEN_PX = 5                  # a name/number insert is a few glyphs wide; see the module docstring
+# What a control token draws, worst case, by its first byte. A `{..}` insert pulls a name/number out of a game table
+# and the tool cannot see which one, so the widths are deliberately generous: over-estimating only leaves a line short,
+# under-estimating would let the engine auto-wrap inside a word (the defect this module exists to catch).
+#   0x03  a text-mode/banner change (no glyph in the line)          4 px
+#   0x04  a name insert (DIO / MEL / KLUE, <= 4 glyphs)            18 px
+#   0x05  a table insert (item / mark names, up to ~12 glyphs)     50 px
+#   0x06  a value insert (a number, a few digits)                  25 px
+TOKEN_PX = {"03": 4, "04": 18, "05": 50, "06": 25}
+DEFAULT_TOKEN_PX = 25
 
 _adv = None
 
@@ -42,7 +51,7 @@ def __getattr__(name: str):
     if name in {"LINE", "glyphs", "lines_of", "wrap_page", "glyph_at", "split_at_glyph"}:
         raise RuntimeError(
             f"page_check.{name} is retired: the box wraps at {LINE_PX} px now (variable-width font), not after 16 "
-            f"glyphs. Use tools/page_check.py's report or tools/reflow_controls.py for the corpus.")
+            f"glyphs. Use tools/page_check.py's report or tools/reflow_vwf.py for the corpus.")
     raise AttributeError(name)
 
 
@@ -57,6 +66,10 @@ def advances() -> bytes:
     return _adv
 
 
+def token_width(token: str) -> int:
+    return TOKEN_PX.get(token[1:3].lower(), DEFAULT_TOKEN_PX)
+
+
 def width(ch: str) -> int:
     """Pixels the engine advances for one character of the corpus text."""
     if ch == " ":
@@ -68,7 +81,7 @@ def width(ch: str) -> int:
         code = 0x2C
     if 0x20 <= code < 0x80:
         return advances()[code - 0x20]
-    return TOKEN_PX
+    return DEFAULT_TOKEN_PX
 
 
 def units(page: str):
@@ -78,7 +91,8 @@ def units(page: str):
     while i < len(page):
         m = TOKEN.match(page, i)
         if m:
-            out.append((m.group(0), 0 if m.group(0) == LINE_BREAK else TOKEN_PX, True))
+            tok = m.group(0)
+            out.append((tok, 0 if tok == LINE_BREAK else token_width(tok), True))
             i = m.end()
         else:
             out.append((page[i], width(page[i]), False))
@@ -115,6 +129,26 @@ def layout(page: str):
     return u, lines, kinds
 
 
+def line_px(page: str, line: list[int], u) -> int:
+    return sum(u[i][1] for i in line)
+
+
+def overlong(page: str):
+    """The first line the engine would cut, or None: a unit whose *start* is at or past 128 px.
+
+    The engine draws a glyph while its starting cell is < 16 (pen < 128), so the last glyph of a line may legally end
+    past 128 - only its *start* matters. A unit starting at 128 is wrapped by the engine, i.e. cut out of this line.
+    """
+    u, lines, _kinds = layout(page)
+    for i, line in enumerate(lines):
+        if not line:
+            continue
+        start = line_px(page, line, u) - u[line[-1]][1]
+        if start >= LINE_PX:
+            return i, start
+    return None
+
+
 def splits(page: str) -> bool:
     """True when an **automatic** line break falls inside a word: non-space, non-token glyphs on both sides."""
     u, lines, kinds = layout(page)
@@ -134,7 +168,9 @@ def splits(page: str) -> bool:
 
 def summary(page: str) -> dict:
     u, lines, kinds = layout(page)
-    return {"lines": len(lines), "units": len(u), "splits": splits(page)}
+    over = overlong(page)
+    return {"lines": len(lines), "units": len(u), "splits": splits(page),
+            "over": 0 if over is None else over[1]}
 
 
 def main() -> int:
@@ -142,6 +178,7 @@ def main() -> int:
     ap.add_argument("--summary", action="store_true")
     args = ap.parse_args()
     bad = 0
+    over = 0
     long_pages = 0
     pages = 0
     for name, lineno, addr, _ja, en in ins.load_translations():
@@ -150,12 +187,18 @@ def main() -> int:
             s = summary(page)
             if s["lines"] > 2:
                 long_pages += 1
+            if s["over"]:
+                over += 1
+                if not args.summary:
+                    print(f"{addr:06X} p{n}  LINE OVERRUNS {s['over']} px > {LINE_PX}  ({s['lines']} line(s))")
+                    print(f"{'':12}{page[:74]!r}")
             if s["splits"]:
                 bad += 1
                 if not args.summary:
                     print(f"{addr:06X} p{n}  BREAK INSIDE A WORD at {LINE_PX} px  ({s['lines']} line(s))")
                     print(f"{'':12}{page[:74]!r}")
-    print(f"\n{pages} pages: {bad} break inside a word, {long_pages} need more than 2 lines")
+    print(f"\n{pages} pages: {bad} break inside a word, {over} overrun {LINE_PX} px, "
+          f"{long_pages} need more than 2 lines")
     return 0
 
 

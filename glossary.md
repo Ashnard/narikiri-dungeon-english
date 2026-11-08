@@ -18,15 +18,20 @@ Sources, in order of authority:
 - Credits: **pending** - translate unless the user prefers them left intact.
 - Register / flavour: the leads are children on a make-believe ("narikiri") journey; keep the playful register, do not
   make it terse. Sound effects: `*Slam!*` caps in asterisks.
-- Abbreviations: prefer shortening *wording* over breaking layout; the dialogue line holds 12 double-width glyphs.
+- Abbreviations: prefer shortening *wording* over breaking layout; a dialogue line is now the variable-width font's
+  128 px line (about 30 characters), and a page is two lines - a long page scrolls.
+- A hard line break is the engine's control `0x01`, written `{01}` in the corpus. The engine does **not** word-wrap:
+  text past 128 px is pushed to the next line even mid-word, so a break belongs at a space. `tools/reflow_vwf.py`
+  lays every page out and places those breaks; translators write flowing words.
 
 ## Style rules
 - **Uppercase only.** The font has no lowercase glyphs (`docs/re/text.md`): English must be written in capitals, like
   every English string the game ships ("PUSH START", "NAMCO", "OLIVE VILLAGE"). Lowercase renders as garbage.
 - Punctuation map: 「」 -> "...", 『』 -> '...', ・・・ -> ..., ！？ -> !?, 、 -> , (or drop), ー -> - where it is a
   long vowel in a borrowed word.
-- Two lines per dialogue page; a page break is a stored control code and every line break is a stored `0x0D`, so keep
-  each line to <= 12 glyphs. **verified** (12-glyph limit in `docs/re/font.md`; stored breaks in `docs/re/text.md`).
+- Two lines per dialogue page (about 30 characters a line); a page break is the stored control `0x02` (written `|`) and
+  a line break is `0x01` (written `{01}`). The tools place the line breaks, so write flowing words. **verified**:
+  `docs/re/vwf.md` (16 cells of 8 px = 128 px, m3x6 advance 4.15 px).
 
 ## Characters
 

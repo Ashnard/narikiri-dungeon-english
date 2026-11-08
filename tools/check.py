@@ -253,31 +253,40 @@ def t_bank_headers():
 
 
 def t_no_word_splits():
-    """No dialogue page may break inside a word at the renderer's real line width.
+    """No dialogue page may break inside a word, and no line may run past the box.
 
     The box draws 16 cells of 8 px = 128 px per line and the engine breaks as soon as the composed pen reaches cell
-    16 - about 30 characters with the variable-width font, not the old 16 glyphs. The engine does not word-wrap, so a
-    page must carry an explicit `{01}` break before a word that does not fit (`tools/reflow_controls.py` places them);
-    this pins the result for the build, because the defect is invisible to every byte-level guard (the text encodes and
-    fits its slot perfectly) and can only be seen on screen.
+    16 - about 30 characters with the variable-width font. The engine does not word-wrap, so a page must carry an
+    explicit `{01}` break before a word that does not fit; `tools/reflow_vwf.py` lays every page out that way. Two
+    failures are pinned here, both invisible to every byte-level guard (the text encodes and fits its slot perfectly):
 
-    `tools/page_check.py` measures the same rule with the renderer's own advance table. The costume encyclopedia's
-    description rows are excluded: they are printed into a separate 32-cell field of their own (D18/beta17), not the
-    dialogue box.
+      * an **automatic** break that cuts a word (the glyphs either side of the 128 px point are both non-spaces);
+      * a line whose last unit *starts* at or past 128 px - the engine would push it to the next line, which with no
+        explicit break means the page's layout is not what the author wrote.
+
+    `tools/page_check.py` measures the same rules with the renderer's own advance table and worst-case widths for the
+    `{..}` inserts. The costume encyclopedia's description rows are excluded: they are printed into a separate 32-cell
+    field of their own (beta17), not the dialogue box.
     """
     import form_descriptions as fd
     import page_check as pc
     descriptions = {off for _table_at, off in fd.entries(ins.ROM.read_bytes())}
     bad = []
+    over = []
     for name, lineno, addr, _, en in ins.load_translations():
         if addr in descriptions:
             continue
         for n, page in enumerate(en.split("|"), 1):
             if pc.splits(page):
                 bad.append(f"{addr:06X} page {n}: {page[:24]!r}")
+            wheel = pc.overlong(page)
+            if wheel is not None:
+                over.append(f"{addr:06X} page {n}: line {wheel[0] + 1} starts at {wheel[1]} px")
     if bad:
         raise RuntimeError(f"{len(bad)} page(s) break inside a word at {pc.LINE_PX} px, first: {bad[0]}")
-    return f"no page breaks inside a word at {pc.LINE_PX} px"
+    if over:
+        raise RuntimeError(f"{len(over)} line(s) start at or past {pc.LINE_PX} px, first: {over[0]}")
+    return f"no page breaks inside a word; every line starts before {pc.LINE_PX} px"
 
 
 def t_data_prefix():
