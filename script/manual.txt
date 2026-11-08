@@ -256,7 +256,7 @@
 # The sign ends with the shop name "EVER GREEN", not an adjective.
 07438C	EVER GREEN|PLANT CARE.
 # おもってほしかった - a wish, not a claim.
-07550D	I WANTED HER TO THINK ME A{01}GOOD MOTHER.
+07550D	.........|THIS FLOWER...|DISSOLVED IN A LIQUID...|IT MAKES A TERRIBLE DRUG...|A DRUG THAT RUINS PEOPLE...|I WAS A HERB USER ONCE...|GOOD AND BAD, I DID IT ALL.|A TERRIBLE WOMAN. ANYTHING TO{01}LIVE.|BUT...|ONLY MY DAUGHTER, I WANTED|TO THINK ME A GOOD MOTHER...|
 # とりもどせないから、うつくしい - beautiful *because* you cannot get them back.
 07569A	TIER FLOWER...|FLOWER OF TEARS.|ASK NO MORE...|SOME TRUTHS ARE HIDDEN.|KEEP THEM.|LOST, THEY STAY BEAUTIFUL.|
 # なにが いいたいのか、きいてやるよ - an offer to listen, not a rebuke.
@@ -281,7 +281,7 @@
 
 # --- bank 33: shop and costume dialogue ---
 0840B7	EVER GREEN|PLANT CARE.
-084987	{03D9}{04D9} WEARS THE FISH SUIT.
+084987	{03D9}{04D9} WEARS THE FISH SUIT.|FISHING IS PERFECT!|THEY DONT ALWAYS BITE.|PATIENCE!|
 # ゲイでは ないですよ - the げい/ゲイ pun: "it is not THAT kind", not "that way".
 0851BF	NOT THAT KIND!
 08482A	SO MANY ANGLERS PLEASES ME.
