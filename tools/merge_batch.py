@@ -14,6 +14,9 @@ sys.path.insert(0, str(ROOT / "tools"))
 
 import insert as ins  # noqa: E402
 
+sys.path.insert(0, str(ROOT / "tools" / "research"))
+import charmap_solved as cs  # noqa: E402
+
 TRANSLATIONS = ins.TRANSLATIONS
 
 
@@ -43,11 +46,26 @@ def real_start(data, addr):
     later moves - a pointer-prefix detector tightened, a text region adjusted - an old batch's address points into the
     middle of that string. Writing there would splice English into the middle of a Japanese sentence, so every merge
     re-homes the address to the true start first.
+
+    The walk back to the previous 0x00 is not enough on its own: the extractor also skips a *glued prefix* at the run's
+    front - a 16-bit address table with no 0x00 before the text (`pointer_prefix_length`), or a declared length-prefixed
+    DATA record (`data_prefix_length`). A row whose run opens with such a prefix is already addressed at the true string
+    start, so the prefix must be added back or the merge would refuse a perfectly good row. That false positive cost a
+    round: 0x0928E7 looked like a mid-string address until the prefix turned out to be a 6-byte pointer table.
+
+    A run can also begin with *code* that has no 0x00 for a hundred bytes (0x004D26 sits behind 102 bytes of
+    instructions), so a walk-back that does not cross plausible text is not a re-home - it is just the previous run's
+    end. Only a splice through real text is re-homed.
     """
     s = addr
     while s > 0 and data[s - 1] != 0x00:
         s -= 1
-    return s
+    shift = cs.pointer_prefix_length(data, s)
+    extra = cs.data_prefix_length(s + shift)
+    true = s + shift + extra
+    if true != addr and not cs.plausible_text(bytes(data[s:addr])):
+        return addr
+    return true
 
 
 def validate(addr, en):

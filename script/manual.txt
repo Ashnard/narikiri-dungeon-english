@@ -344,7 +344,7 @@
 
 # Madame Mysti's speech after seeing all 22 cards. 11 pages in the original, 273 bytes used; this version keeps the same
 # page count and line breaks (each first line padded to 16 so the engine breaks where intended) and fits in 254 bytes.
-0928E7	SO YOU HAVE 22 CARDS.|OH MY... THIS IS RUDE.|LET ME READ YOUR FUTURE.|......|I CANNOT SEE PAST OR FUTURE.|YOU... WHO ARE YOU?|......|OH HO HO! TAKE CARDS BACK.|YES! YOU SHOWED ME THE ARCANA.|I MUST THANK YOU!|TAKE MY TREASURE!|
+0928E7	SO YOU HAVE 22 CARDS.|OH MY... THIS IS RUDE.|LET ME TELL YOUR FORTUNE.|......|WHAT IS THIS... I CAN SEE|NEITHER FUTURE NOR PAST...|YOU... WHAT ARE YOU?|......|OH HO HO HO! YOUR CARDS.|YES! YOU SHOWED ME THE ARCANA,|SO I MUST THANK YOU!|TAKE MY TREASURE!
 
 # Remaining gaps: six more Arcana-card lines (same pattern as the others) and nine short strings.
 # Sizes checked against each slot; the hyphen is not in the English character set, so "P-BDAY" became "PBDAY".
