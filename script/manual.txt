@@ -685,7 +685,7 @@
 09BCB5	TO DARK TIME.
 09BCD1	{04DB} LEVEL IS 8.
 09BCE3	{05C072} INSIDE.
-09BCF2	{04DB} LEVEL {06E803}. THE  CHEST WAS       EMPTY. HOW      ODD... I SHUT   IT.
+09BCF2	{04DB} LEVEL {06E803}.|THE CHEST WAS|EMPTY.|HOW ODD...|I SHUT IT.
 
 # Banks 5 and 29 second blocks (player screenshots: status-screen descriptions, dungeon room names).
 014B0D	HEE HEE... ALL  FOR ME.
