@@ -660,11 +660,23 @@ def build_dispatch_hook() -> Asm:
     The flush drives the record emitter through a CALL, so the emitter's exit must return to the flush instead of
     jumping back into the builder loop (which would fetch the *next* character: the control byte was already consumed
     by the dispatch's `CALL 0x4154`).
+
+    `FLUSHING` alone is not enough to tell those two exits apart: a message that carries a name-insert token (`0x04`,
+    e.g. "GOT {04A6}." = "GOT BLUE GEL.") re-enters the builder from the control handler while the flush is still
+    pending, and that nested loop exit used to clear the flag and RET out of the builder. The page then never reached its
+    own flush, so nothing was ever emitted and the box opened empty (found on the blue-gel chest). The return address is
+    the discriminator: the flush's CALL leaves 0x3Fxx on the stack, the nested builder entry leaves the handler's
+    address. Only a 0x3Fxx return is the flush; anything else is a normal loop exit and keeps the flag set.
     """
     a = Asm(DISPATCH_HOOK)
     a.emit("ld a,[0xD41B]", 0xFA, FLUSHING & 0xFF, FLUSHING >> 8)
     a.emit("or a", 0xB7)
     a.jr("jr z,normal", 0x28, "normal")
+    a.emit("ld hl,sp+0", 0xF8, 0x00)            # SP points at the return address the flush's CALL pushed
+    a.emit("inc hl", 0x23)                       # its high byte is 0x3F only inside the flush (0x3F9C..0x3FFF)
+    a.emit("ld a,[hl]", 0x7E)
+    a.emit("cp 0x3F", 0xFE, 0x3F)
+    a.jr("jr nz,normal", 0x20, "normal")         # nested entry: loop again, leave FLUSHING for the real flush
     a.emit("xor a", 0xAF)
     a.emit("ld [0xD41B],a", 0xEA, FLUSHING & 0xFF, FLUSHING >> 8)
     a.emit("ret", 0xC9)

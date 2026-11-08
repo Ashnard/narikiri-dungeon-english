@@ -180,6 +180,15 @@ space byte becomes one control byte. `check.py`'s word-split guard runs the same
 
 ## Bugs found and fixed on the way (worth knowing)
 
+- **A message with a name-insert token lost its whole page.** "GOT {04A6}." (the blue-gel chest, drawn as "GOT BLUE GEL.")
+  opened an *empty* box: the page's text was composed but no record ever reached the VRAM map. The dispatch hook at
+  0x7FC8 used `FLUSHING` alone to tell the flush's own emitter return from the builder's normal loop exit - but a
+  message with a `0x04` insert re-enters the builder from the control handler *while the flush is pending*, and that
+  nested exit cleared the flag and `RET`ed out of the builder, so the page never reached its flush. The hook now also
+  checks the return address on the stack (the flush's `CALL` leaves 0x3Fxx; a nested entry leaves the handler's address)
+  and only the 0x3Fxx case is the flush. Found with the player's mGBA savestate (`tools/gbdbg/extract_state.py` +
+  `mgbarun`), which also showed the previous release rendering the same state correctly - the regression was in the
+  density patch, not in the text.
 - **`gbdis.py` mislabels `0x1C`** as `DEC E`; it is `INC E`. Check the raw bytes for anything that matters.
 - The assembler emitted `jr` as **one byte** and then wrote the offset over the opcode; it now emits the pair and
   asserts the opcode is still there.
