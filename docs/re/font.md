@@ -4,6 +4,10 @@ State: **partly verified**. The dialogue font, text box geometry, the visible te
 and the logo are read off the running game; the code -> glyph order (which byte draws which glyph) is still open - see
 `text.md`.
 
+**The dialogue renderer is no longer the 8x8 tile engine described below.** Since the VWF landed (D25, `docs/re/vwf.md`)
+each line is 16 cells of 8 px = 128 px, ~30 characters at m3x6's 4.15 px advance, and the engine's "12 double-width
+glyphs / 16 glyphs per line" figures are history. The tile ids still restart at `E0` per line.
+
 ## Screen
 
 - 160x144, CGB. `LCDC=0xC7` in text scenes: BG on, window on, tiles `0x8000` unsigned, BG map `0x9C00`, OBJ off.
@@ -11,18 +15,21 @@ and the logo are read off the running game; the code -> glyph order (which byte 
 - The dialogue box is a 20x5 tile window at BG rows 13-17: row 13 top border (`05 0F..0F 06`), row 17 bottom border,
   rows 14 and 16 hold the two text lines, row 15 empty. Text starts at column 2. **verified** (tile map dump,
   `tools/research/vram_text.py`, `tools/research/vramtext2.py`).
-- A line holds 12 double-width glyphs (24 columns of 8px, starting at x=16). **verified** (glyph cut from the frame,
-  `tools/research/screen_glyphs.py`).
+- **A line is 16 cells of 8 px = 128 px** starting at x=16 (the VWF's field): the tiles `0xE0..0xEF` for line 1 and
+  `0xF0..0xFF` for line 2, which is all of VRAM text space there is. At m3x6's 4.15 px advance that is ~30 characters;
+  the engine's own wrap counts *cells*, not characters (`docs/re/vwf.md`).
 - A "next page" arrow (`▽`) appears at the bottom-right of the box when more text waits; it is drawn from a tile, not
   from the text stream.
 
-## Dialogue font
+## Dialogue font (pre-VWF history)
 
 - Glyph tiles are 8x8 and live at VRAM tile indices `0xE0..` in the middle of the sheet; the prologue's visible
   characters come from that run, and `0xF8..0xFF` are the "HP", "T", "P", digits `0-9` and `:` of the status row
   that shares the sheet. **verified** (glyph bitmaps cut from the frame).
 - The sheet continues with box-drawing pieces (`─│┐└├┼┤`), `*`, `/`, digits and `:`. **verified** (tile render).
 - Glyphs are drawn at full 8 px width plus a 1 px gap, so a row is 12 characters. **guess** on the gap.
+- With the VWF the 8x8 sheet at bank `0x2A` is only used for records the renderer does not own; the composer draws from
+  its own tables in bank 5 (`tools/vwf_patch.py`).
 
 ## Prologue, page by page (read from frames - verified text)
 
