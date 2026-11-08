@@ -55,11 +55,10 @@ Known, still open:
 - **Scrolling pages.** A message longer than two lines scrolls the box instead of redrawing it, and the scrolled-in
   rows are not re-composed, so the battle cutscene shows corrupted leading text on its first line. The engine's scroll
   path has to be found and either driven through the composer or replaced.
-- **Pixuf's `G` at 8 px** is an open `C` with a 1 px tick. In the game the same sentence reads **"CREAT PROMISE."**
-  with Pixuf and **"GREAT PROMISE."** with m3x6 (`docs/screenshots/49_g_pixuf_vs_m3x6.png`), so this is not a
-  theoretical concern: m3x6 is the better choice in play, and it is also narrower (a line of the same text needed one
-  fewer tile). Both builds are tile-exact against their own golden render, so the renderer is not implicated either
-  way. Pixuf at 10 px would make the `G` unambiguous but costs four characters a line; m3x6 costs nothing.
+- **The font is m3x6 at 16 px** (D25, superseding D24's first choice). Pixuf 8 px draws **"CREAT PROMISE."** in game
+  because its `G` differs from a `C` by one pixel; m3x6 draws **"GREAT PROMISE."** and needs one fewer tile for the same
+  line (`docs/screenshots/49_g_pixuf_vs_m3x6.png`). Both builds pass the tile-exact check, so this is a font property,
+  not a renderer defect. m3x6's advance is 4.15 px, about 30 characters a line.
 
 ## Layout
 

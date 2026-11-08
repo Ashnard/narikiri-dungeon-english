@@ -3,12 +3,13 @@
 Every font or glyph sheet the build reads ends up inside the released patch, so its licence must allow that. One row
 per file; a font with no known licence doesn't go into a release.
 
-Current state: **the dialogue font is still the game's own 8x8 sheet** - the VWF renderer is not written yet, so none of
-this is in a build. What *is* settled (D24) is which two fonts a VWF would use, both taken from the workspace's
-`fonts/` folder: **Pixuf** as the first choice, **m3x6** as the alternative. Measured at 1:1 they hold 31 and 34 glyphs a
-line where the shipped font holds 16 (`docs/screenshots/47_vwf_font_mock.png`). The measurement tool is
-`tools/research/font_survey.py`; `tools/research/vwf_mock.py` is the pen-positioning proof - its 1-byte advance table
-reproduces a single `draw.text` call **pixel for pixel**, so the ROM needs widths, not floating point.
+Current state: **the dialogue font is still the game's own 8x8 sheet** - the VWF renderer is written and verified but not
+yet folded into `build/`. What *is* settled (D25, superseding D24's font line) is which font it uses: **m3x6 at 16 px**,
+from the workspace's `fonts/` folder. Measured at 1:1 it holds **~30 glyphs a line** where the shipped font holds 16
+(`docs/screenshots/49_g_pixuf_vs_m3x6.png` compares it in game against Pixuf, whose `G` reads as a `C`). The
+measurement tool is `tools/research/font_survey.py`; `tools/research/vwf_mock.py` is the pen-positioning proof - its
+1-byte advance table reproduces a single `draw.text` call **pixel for pixel**, so the ROM needs widths, not floating
+point.
 
 | File | Source (URL, version) | Licence | Redistributable in a patch | Used for | Changes made |
 |---|---|---|---|---|---|

@@ -27,8 +27,8 @@ FONTS = ROOT.parent / "fonts"
 OUT = ROOT / "work" / "vwf"
 CORPUS = ROOT / "script" / "translations.txt"
 
-FONT_FILE = "Pixuf.ttf"
-SIZE = 8                 # Pixuf's design size
+FONT_FILE = "m3x6.ttf"
+SIZE = 16                 # m3x6's native size (advance 4.15 px, 6 px caps)
 LINE_PX = 128            # 16 tiles: the field the engine already owns (E0..EF)
 TILES = LINE_PX // 8
 BASELINE = 7             # bottom row of the 8 px cell
