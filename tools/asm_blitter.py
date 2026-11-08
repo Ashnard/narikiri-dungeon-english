@@ -164,80 +164,15 @@ def build_executor() -> Asm:
     a.emit("swap a", 0xCB, 0x37)
     a.emit("ld [0xD414],a", 0xEA, LINE & 0xFF, LINE >> 8)
 
-    # how many tiles are final: pen >> 3, plus the partial one on the line's last character
-    a.emit("ld hl,0xD400", 0x21, PEN & 0xFF, PEN >> 8)
-    a.emit("ld a,[0xD414]", 0xFA, LINE & 0xFF, LINE >> 8)
-    a.emit("add a,l", 0x85)
-    a.emit("ld l,a", 0x6F)
-    a.emit("ld a,[hl]", 0x7E)
-    a.emit("srl a", 0xCB, 0x3F)
-    a.emit("srl a", 0xCB, 0x3F)
-    a.emit("srl a", 0xCB, 0x3F)                 # A = complete tiles
-    a.emit("ld c,a", 0x4F)
+    # The builder composes the whole page before any record is executed, so the pen is already final here: the
+    # executor copies the tile for the slot it holds - one 16-byte copy, exactly the engine's own VBlank cost.
     a.emit("ld a,[0xD415]", 0xFA, COL & 0xFF, COL >> 8)
-    a.emit("cp 15", 0xFE, 0x0F)
-    a.jr("jr nz,have_bound", 0x20, "have_bound")
-    a.emit("inc c", 0x0C)                       # include the partial tile on the last character
-    a.label("have_bound")
-
-    a.emit("ld hl,0xD418", 0x21, NEXT & 0xFF, NEXT >> 8)
-    a.emit("ld a,[0xD414]", 0xFA, LINE & 0xFF, LINE >> 8)
-    a.emit("add a,l", 0x85)
-    a.emit("ld l,a", 0x6F)
-    a.emit("ld a,[hl]", 0x7E)                   # NEXT
-    a.emit("cp c", 0xB9)
-    a.jr("jr c,copy_one", 0x38, "copy_one")
-    # nothing due this call
-    a.emit("ld a,[0xD415]", 0xFA, COL & 0xFF, COL >> 8)
-    a.emit("cp 3", 0xFE, 0x03)
-    a.jp("jp c,blank_side", 0xDA, "blank_side")
-    a.jp("jp tail_check", 0xC3, "tail_check")
-
-    a.label("copy_one")
     a.emit("ld [0xD41A],a", 0xEA, TILEIDX & 0xFF, TILEIDX >> 8)
-    a.emit("inc [hl]", 0x34)
     a.call("expand")
     a.call("tile_addr")
     a.emit("ld hl,0xD402", 0x21, TILE & 0xFF, TILE >> 8)
     a.call_abs("call copy16", COPY_STUB)
-    # one more tile in this same call if it is also due (the line's last character can need two)
-    a.emit("ld hl,0xD418", 0x21, NEXT & 0xFF, NEXT >> 8)
-    a.emit("ld a,[0xD414]", 0xFA, LINE & 0xFF, LINE >> 8)
-    a.emit("add a,l", 0x85)
-    a.emit("ld l,a", 0x6F)
-    a.emit("ld a,[hl]", 0x7E)
-    a.emit("cp c", 0xB9)
-    a.jp("jp nc,tail_check", 0xD2, "tail_check")
-    a.emit("ld [0xD41A],a", 0xEA, TILEIDX & 0xFF, TILEIDX >> 8)
-    a.emit("inc [hl]", 0x34)
-    a.call("expand")
-    a.call("tile_addr")
-    a.emit("ld hl,0xD402", 0x21, TILE & 0xFF, TILE >> 8)
-    a.call_abs("call copy16b", COPY_STUB)
-
-    a.label("tail_check")
-    a.emit("ld a,[0xD415]", 0xFA, COL & 0xFF, COL >> 8)
-    a.emit("cp 15", 0xFE, 0x0F)
-    a.jp("jp z,tail_cells", 0xCA, "tail_cells")
-    a.jp("jp handover", 0xC3, "handover")
-
-    # ---- nothing to copy: blank one always-unreachable tile per call.
-    # 16 characters at the widest glyph (6 px) reach 96 px = tile 12, so tiles 13..15 can never hold ink.
-    a.label("blank_side")
-    a.emit("ld a,[0xD415]", 0xFA, COL & 0xFF, COL >> 8)
-    a.emit("ld b,a", 0x47)
-    a.emit("ld a,15", 0x3E, 0x0F)
-    a.emit("sub b", 0x90)                       # A = 15 - column
-    a.emit("ld [0xD41A],a", 0xEA, TILEIDX & 0xFF, TILEIDX >> 8)
-    a.call("tile_addr")
-    a.emit("xor a", 0xAF)
-    a.emit("ld b,16", 0x06, 0x10)
-    a.label("zeroloop")
-    a.emit("ld [de],a", 0x12)
-    a.emit("inc e", 0x1C)
-    a.emit("dec b", 0x05)
-    a.jr("jr nz,zeroloop", 0x20, "zeroloop")
-    a.jp("jp handover", 0xC3, "handover")
+    a.jp_abs("jp tail", 0xC3, TAIL_STUB)
 
     # ---- not a glyph: copy straight from the original source
     a.label("plain")
@@ -355,6 +290,10 @@ def build_compose() -> Asm:
     a.emit("push hl", 0xE5)
     a.emit("cp 0x20", 0xFE, 0x20)
     a.jr("jr c,c_done", 0x38, "c_done")              # control codes are not glyphs
+    a.emit("cp 0x80", 0xFE, 0x80)
+    a.jr("jr c,c_inrange", 0x38, "c_inrange")
+    a.emit("ld a,0x2E", 0x3E, 0x2E)                  # 0xA1 is the full stop 。: draw it as '.'
+    a.label("c_inrange")
     a.emit("sub 0x20", 0xD6, 0x20)
     a.emit("ld [0xD412],a", 0xEA, CODE & 0xFF, CODE >> 8)
 
