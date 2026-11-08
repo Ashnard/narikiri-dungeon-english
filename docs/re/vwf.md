@@ -65,6 +65,44 @@ half-composed. Two ways out, and the second is the one to take:
 Option 2 fits the engine's own VBlank budget and removes the timing problem entirely, so S2 is "tile-packed pairs
 plus the line-end map rewrite", not "lazy copies".
 
+### The window is the real constraint (round 2)
+
+The copy schedule is now implemented - tiles are copied when the pen has passed them, the tile the pen is inside is
+copied on the line's last character, and one right-hand tile is blanked per call - and the composition is still
+**1024/1024 pixels exact**. But the dialogue's map cells still come out full of holes, and the reason is not the
+schedule at all:
+
+| build | what it does | map cells |
+|---|---|---|
+| baseline | - | complete (`E0..EF`) |
+| **null** | parse the record and return at once | **complete** |
+| compose-only | blits into the bitmap, no VRAM traffic | **holes** |
+| full | blits and copies | holes |
+
+So ~250 cycles of *WRAM* work inside the executor is enough to break the engine's map write. The engine runs its
+executor at the very end of VBlank: its own 16-byte copy plus the 3-byte map write is all that fits, and anything
+extra pushes the map write into mode 3, where the PPU drops it. One executor call happens every **3 frames**, so this
+is not a shared-frame budget - it is that the map write has no headroom left.
+
+**Consequence: the composition must move out of the VBlank window.** The engine already splits the job in two:
+
+- `bank5:4086` - the *builder*, runs during the frame, fetches each character and emits display-list records;
+- `bank0:15F8` - the *executor*, runs at VBlank and only copies.
+
+So the blit belongs on the builder (WRAM work, frame time, free) and the executor keeps exactly the work it had - one
+16-byte copy - pulling the *pre-composed* tile instead of the glyph:
+
+```
+builder hook:  bank5:4086 `CALL 0x163D` becomes `CALL compose_stub`
+compose_stub:  call 0x163D (fetch the character, as before)
+               select bank 0x80, call the compose routine (bitmap + pen, WRAM only), restore bank 5, return
+executor hook: unchanged from now, except it copies the composed tile and never blits
+```
+
+That keeps the VBlank cost identical to the engine's own and leaves the variable-width maths in dead time. It also
+means the compose routine must be reachable from a bank-5 caller: the stub lives in bank 0 (always mapped) and does
+the bank switch, exactly like the executor's entry stub already does.
+
 ### Bugs found and fixed on the way (worth knowing)
 
 - **`gbdis.py` mislabels `0x1C`** as `DEC E`; it is `INC E`. Reading the executor through it gives a copy loop that

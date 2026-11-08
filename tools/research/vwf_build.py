@@ -48,12 +48,11 @@ def font_tables() -> tuple[bytes, bytes, str]:
     return bytes(adv), bytes(gly), cs
 
 
-def build() -> Path:
+def build(no_copy: bool = False, out_name: str = "vwf_test.gbc", null: bool = False) -> Path:
     rom = bytearray(BASE_ROM.read_bytes())
     assert len(rom) == 0x200000, f"expected a 2 MB base, got {len(rom):#x}"
-    asm = asm_blitter.build()
+    asm = asm_blitter.build(no_copy=no_copy, null=null)
     code = asm.bytes()
-    stub = asm_blitter.stub()
     adv, gly, cs = font_tables()
 
     rom += b"\x00" * (0x400000 - len(rom))          # 4 MB = 256 banks
@@ -62,10 +61,11 @@ def build() -> Path:
     rom[bank_off + 0x200:bank_off + 0x300] = adv
     rom[bank_off + 0x300:bank_off + 0xB00] = gly
 
-    # the stub must sit on zeros
-    if any(rom[asm_blitter.STUB:asm_blitter.STUB + len(stub)]):
-        raise SystemExit(f"stub target {asm_blitter.STUB:#06X} is not free")
-    rom[asm_blitter.STUB:asm_blitter.STUB + len(stub)] = stub
+    # the bank-0 stubs must sit on zeros (each in its own free run)
+    for addr, blob in asm_blitter.stub():
+        if any(rom[addr:addr + len(blob)]):
+            raise SystemExit(f"stub target {addr:#06X} is not free")
+        rom[addr:addr + len(blob)] = blob
 
     # executor entry -> stub
     rom[EXECUTOR] = 0xC3                                   # JP
@@ -79,7 +79,7 @@ def build() -> Path:
     rom[0x14D] = chk
 
     OUT.mkdir(parents=True, exist_ok=True)
-    path = OUT / "vwf_test.gbc"
+    path = OUT / out_name
     path.write_bytes(bytes(rom))
     ram = path.with_suffix(".gbc.ram")
     if ram.exists():
@@ -90,4 +90,11 @@ def build() -> Path:
 
 
 if __name__ == "__main__":
-    sys.exit(0 if build() else 1)
+    import argparse
+
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--no-copy", action="store_true", help="compose only, no VRAM traffic (timing diagnostic)")
+    ap.add_argument("--out", default="vwf_test.gbc")
+    args = ap.parse_args()
+    build(no_copy=args.no_copy, out_name=args.out)
+    sys.exit(0)
