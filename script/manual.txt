@@ -31,7 +31,7 @@
 00D504	ISHTAR MAIDEN.  <DRUAGA TOWER>
 
 # --- a typo that only a read-through would catch ---
-075BD0	ONCE WE WERE POOR...|SOME DAYS NO FOOD AT ALL.|THEN HERE WE FOUND TREASURE!|WE GOT RICH!|..., ...|HA HA HA! WE DID IT!
+075BD0	OUR ANCESTORS WERE POOR...|SOME DAYS NO FOOD AT ALL...|BUT HERE...|IN THIS VILLAGE...|WE FOUND TREASURE! WE|ARE RICH! HA HA HA!
 
 # --- the last stragglers, done by hand rather than a batch ---
 # いせきにねむる、死のほうがくに - the death-direction riddle. Superseded at the end of this file: デルタ (Delta) is a
