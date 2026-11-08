@@ -193,8 +193,15 @@ int main(int argc, char** argv) {
   const char* wt = getenv("WATCH_TYPE");
   if (wt && !strcmp(wt, "read")) wp.type = WATCHPOINT_READ;
   if (wt && !strcmp(wt, "rw")) wp.type = WATCHPOINT_RW;
-  ssize_t id = dbg.platform->setWatchpoint(dbg.platform, &wp);
-  fprintf(stderr, "watchpoint %04X type=%d id=%ld\n", watchAddr, wp.type, (long) id);
+  /* Only arm the watchpoint when WATCH is set. Every hit enters the debugger, which pauses the core, and the
+   * callback resumes it - so with a watchpoint armed the game only advances on hits. Leaving it unarmed lets the
+   * same binary drive the game from boot and dump states/screenshots (that is how a run is replayed for a watch). */
+  if (getenv("WATCH")) {
+    ssize_t id = dbg.platform->setWatchpoint(dbg.platform, &wp);
+    fprintf(stderr, "watchpoint %04X type=%d id=%ld\n", watchAddr, wp.type, (long) id);
+  } else {
+    fprintf(stderr, "no watchpoint (WATCH unset): running free\n");
+  }
   const char* br = getenv("BREAK");
   if (br && *br) {
     struct mBreakpoint bp;
