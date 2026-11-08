@@ -109,8 +109,8 @@
 0AB884	{04DB} REJOINED.
 0ABA5D	{03D9}MASTER ALL SUITS?
 0ABA75	{03D9}ALL MASTERED!|SKILLS DONT|GROW.|
-0ABB59	{04E8}{03CA}{05E806}.|
-0ABB6C	{04E8}{03CA}{05E806}.|
+0ABB59	{04E8}{03CA}{05E806}|BECAME.
+0ABB6C	{04E8}{03CA}{05E806}|BECAME.
 0ABB7F	{04E8}{03CA} FORM CHANGED.|
 0ABC09	OK.|
 0ABC0E	{03D9}CANCELLED.
@@ -252,7 +252,7 @@
 # --- bank 29: village and request dialogue ---
 # ここは、ヴァルハラ・・・、まずしい村・・・ - "This is VALHALLA... a poor village". The old "SKY ALHARA" came from a
 # stale decode of ヴ as 空; the ROM byte is E6 (ヴ), not DF (空).
-0745FD	VALHALLA... A POOR VILLAGE.
+0745FD	VALHALLA...|A POOR VILLAGE...|DRIVEN OUT BY HATRED,|WE LIVE HERE. POVERTY, WAR...
 # The sign ends with the shop name "EVER GREEN", not an adjective.
 07438C	EVER GREEN|PLANT CARE.
 # おもってほしかった - a wish, not a claim.
@@ -260,9 +260,9 @@
 # とりもどせないから、うつくしい - beautiful *because* you cannot get them back.
 07569A	TIER FLOWER...|FLOWER OF TEARS.|ASK NO MORE...|SOME TRUTHS ARE HIDDEN.|KEEP THEM.|LOST, THEY STAY BEAUTIFUL.|
 # なにが いいたいのか、きいてやるよ - an offer to listen, not a rebuke.
-074E32	I WILL HEAR YOU OUT.
+074E32	{05E803} AND {05E806}?|HM... WOES TOO.|YOUR DAD ASKED ME.|SO TELL ME...|WHAT YOU WANT TO SAY.
 # また、あそびたいなぁ - wistful, not a question to the player.
-075C53	MISS PLAYING.
+075C53	FRANCINE.|WHERE DID SHE GO?|MISS PLAYING.
 
 # --- bank 30: ninja village ---
 # とうちゃんは とっくに あのよに - dad died long ago, which the next line depends on.
@@ -283,7 +283,7 @@
 0840B7	EVER GREEN|PLANT CARE.
 084987	{03D9}{04D9} WEARS THE FISH SUIT.|FISHING IS PERFECT!|THEY DONT ALWAYS BITE.|PATIENCE!|
 # ゲイでは ないですよ - the げい/ゲイ pun: "it is not THAT kind", not "that way".
-0851BF	NOT THAT KIND!
+0851BF	YAY! NEXT!!!|CUTE ANIMALS DO FUN SHOWS!|NOT THAT KIND, OK?|TRAINER {04D9}!|GO!
 08482A	SO MANY ANGLERS PLEASES ME.
 0850F2	<REWARD> 1000 GALD|
 # かってに あけるのは よくない - a prohibition, not a claim of privacy.
