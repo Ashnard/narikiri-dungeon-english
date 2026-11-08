@@ -185,6 +185,35 @@ def t_form_descriptions():
     return f"{len(rows)} descriptions fill the field"
 
 
+def t_item_names():
+    """The short item names must be their full English words, not slot-forced abbreviations.
+
+    The item-name slots are 3-8 bytes, which had forced `REDGM` / `APL` / `YELGM` into the list, the "GOT ..." message
+    and the costume pages. `tools/item_names.py` writes the full names into bank 9's zero tail and repoints the item
+    table at 0x253F8; this reads the table back out of the build and fails if any of them is still abbreviated.
+    """
+    import item_names
+    dump = ins.ROM.read_bytes()
+    built = (ROOT / "build" / "topnd_en.gbc").read_bytes()
+    rows = item_names.names(dump)
+    count = len(rows)
+    rows = item_names.names(built)
+    if len(rows) < count:
+        raise RuntimeError(f"the build's item table has {len(rows)} names, the dump has {count}")
+    bad = []
+    for index, (expected_jp, english) in item_names.WANTED.items():
+        if index >= len(rows):
+            raise RuntimeError(f"item {index} is past the end of the table")
+        _, off = rows[index][:2]
+        got = built[off:built.find(b"\x00", off)].decode("ascii", "replace")
+        if got != english:
+            bad.append((index, got, english))
+    if bad:
+        raise RuntimeError(f"{len(bad)} item name(s) are not English, first: item {bad[0][0]} is {bad[0][1]!r}, "
+                           f"expected {bad[0][2]!r}")
+    return f"{len(item_names.WANTED)} item names"
+
+
 def t_bank_headers():
     """The first byte of every bank must survive translation: it is the bank id, and the engine reads it.
 
@@ -284,6 +313,8 @@ def t_menu_applied():
     title_art.apply(expected, data)
     import form_descriptions
     form_descriptions.pad(expected, data)
+    import item_names
+    item_names.apply(expected, data)
     # The change menu's glyph list is uploaded by `LD HL,0x6AD4` at 0x21042. menu_patch's relocate ref must be the
     # operand (0x21043), not the opcode address: writing 0x21042 replaces the 0x21 and turns the upload into a CALL that
     # never runs, and the screen silently draws another page's tiles. The build recipe alone cannot see that (it matches
@@ -420,6 +451,7 @@ def main():
     check("menu screens are in the build", t_menu_applied)
     check("menu lists stay off the name field", t_name_field)
     check("form descriptions fill the text field", t_form_descriptions)
+    check("item names are the full words", t_item_names)
     check("battle vocabulary is English", t_battle_names)
     check("map screen place names are English", t_map_names)
     check("name-entry keys store ASCII", t_name_keys)

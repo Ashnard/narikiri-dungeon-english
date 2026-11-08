@@ -75,6 +75,8 @@ def main():
     run("title_art.py", "--apply")
     print("== padding the costume-form descriptions")
     run("form_descriptions.py")
+    print("== rewriting the short item names")
+    run("item_names.py")
     out = ROOT / "build" / "topnd_en.gbc"
     if not out.is_file():
         raise SystemExit("build produced no output")
