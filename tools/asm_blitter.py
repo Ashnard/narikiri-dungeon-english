@@ -48,10 +48,12 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 OUT = ROOT / "work" / "vwf"
 
-EXEC_BASE = 0x4000
+EXEC_BASE = 0x7AE2         # bank 6, its 1310-byte zero tail: the executor fits and the ROM stays 2 MB
+EXEC_BANK = 6              # (the release is an IPS patch, which cannot grow the file - no new banks)
 COMPOSE_BASE = 0x7AF5     # bank 5, CPU address: its 1291-byte free run - no bank switch, no interrupt hazard
 ADV_BASE = 0x7C00         # bank 5: advances, indexed by code - 0x20
 GLYPH_BASE = 0x7C60       # bank 5: glyphs, indexed by (code - 0x20) * 8
+ADVANCE_BASE = 0x7F60     # bank 5: the pen-driven cell advance, after the glyph table
 STUB = 0x3F1F
 COPY_STUB = 0x3F7F
 TAIL_STUB = 0x3F92
@@ -70,6 +72,7 @@ TILEIDX = 0xD41A
 DEST = 0xD41C
 SLOTINFO = 0xD500      # 256 bytes: (line << 4) | column for every tile slot the composer has filled
 SLOTINFO_HI = 0xD5
+LASTCELL = 0xD41E      # the bitmap cell the pen was in, per line
 
 SRC_LO, SRC_N = 0x5B, 4          # source high byte 0x5B..0x5E covers codes 0x20..0x7E
 
@@ -329,8 +332,13 @@ def build_compose() -> Asm:
     a.emit("or a", 0xB7)
     a.jr("jr nz,c_pen_ok", 0x20, "c_pen_ok")
 
-    # a new line: pen, and a clean bitmap
+    # a new line: pen, the cell the pen is in, and a clean bitmap
     a.emit("ld hl,0xD400", 0x21, PEN & 0xFF, PEN >> 8)
+    a.emit("ld a,[0xD414]", 0xFA, LINE & 0xFF, LINE >> 8)
+    a.emit("add a,l", 0x85)
+    a.emit("ld l,a", 0x6F)
+    a.emit("ld [hl],0", 0x36, 0x00)
+    a.emit("ld hl,0xD41E", 0x21, LASTCELL & 0xFF, LASTCELL >> 8)
     a.emit("ld a,[0xD414]", 0xFA, LINE & 0xFF, LINE >> 8)
     a.emit("add a,l", 0x85)
     a.emit("ld l,a", 0x6F)
@@ -458,12 +466,55 @@ def build_compose() -> Asm:
     return a
 
 
+def build_advance() -> Asm:
+    """bank 5: decide whether this character starts a new 8-px cell.
+
+    The builder advances its tile slot (0xC700) and column (0xC705) once per character, which is what caps a line at
+    16 characters. With a variable-width font a cell holds two or three glyphs, so the advance has to be driven by the
+    pen instead: the slot and column move only when the pen has crossed into a new 8-px cell. The engine's own wrap
+    check (column >= 16) then still sees *cells*, and a line fills the 128 px the box has.
+    """
+    a = Asm(ADVANCE_BASE)
+    a.emit("push af", 0xF5)
+    a.emit("push bc", 0xC5)
+    a.emit("push hl", 0xE5)
+    a.emit("ld a,[0xD414]", 0xFA, LINE & 0xFF, LINE >> 8)
+    a.emit("ld l,a", 0x6F)
+    a.emit("ld h,0", 0x26, 0x00)
+    a.emit("ld bc,0xD400", 0x01, PEN & 0xFF, PEN >> 8)
+    a.emit("add hl,bc", 0x09)
+    a.emit("ld a,[hl]", 0x7E)
+    a.emit("srl a", 0xCB, 0x3F)
+    a.emit("srl a", 0xCB, 0x3F)
+    a.emit("srl a", 0xCB, 0x3F)                  # A = the cell the pen is in now
+    a.emit("ld b,a", 0x47)
+    a.emit("ld a,[0xD414]", 0xFA, LINE & 0xFF, LINE >> 8)
+    a.emit("ld l,a", 0x6F)
+    a.emit("ld h,0", 0x26, 0x00)
+    a.emit("ld c,LASTCELL & 0xFF", 0x0E, LASTCELL & 0xFF)
+    a.emit("add hl,bc", 0x09)
+    a.emit("ld a,[hl]", 0x7E)                    # the cell we were in
+    a.emit("cp b", 0xB8)
+    a.jr("jr nc,adv_done", 0x30, "adv_done")     # still the same cell: nothing to advance
+    a.emit("ld [hl],b", 0x70)
+    a.emit("ld hl,0xC700", 0x21, 0x00, 0xC7)
+    a.emit("inc [hl]", 0x34)
+    a.emit("ld hl,0xC705", 0x21, 0x05, 0xC7)
+    a.emit("inc [hl]", 0x34)
+    a.label("adv_done")
+    a.emit("pop hl", 0xE1)
+    a.emit("pop bc", 0xC1)
+    a.emit("pop af", 0xF1)
+    a.emit("ret", 0xC9)
+    return a
+
+
 def stub() -> list[tuple[int, bytes]]:
     """Bank-0 segments, each in a free run of its own."""
     entry = Asm(STUB)
-    entry.emit("ld a,0x80", 0x3E, 0x80)
+    entry.emit("ld a,EXEC_BANK", 0x3E, EXEC_BANK)
     entry.emit("ld [0x2100],a", 0xEA, 0x00, 0x21)
-    entry.emit("jp 0x4000", 0xC3, EXEC_BASE & 0xFF, EXEC_BASE >> 8)
+    entry.emit("jp 0x7AE2", 0xC3, EXEC_BASE & 0xFF, EXEC_BASE >> 8)
 
     body = Asm(COPY_STUB)
     body.emit("ld a,0x2A", 0x3E, 0x2A)
@@ -475,7 +526,7 @@ def stub() -> list[tuple[int, bytes]]:
     body.emit("inc e", 0x1C)
     body.emit("dec b", 0x05)
     body.jr("jr nz,copyloop", 0x20, "copyloop")
-    body.emit("ld a,0x80", 0x3E, 0x80)
+    body.emit("ld a,EXEC_BANK", 0x3E, EXEC_BANK)
     body.emit("ld [0x2100],a", 0xEA, 0x00, 0x21)
     body.emit("ret", 0xC9)
     pad = TAIL_STUB - (COPY_STUB + len(body.code))
@@ -501,12 +552,17 @@ def main() -> int:
     OUT.mkdir(parents=True, exist_ok=True)
     ex = build_executor()
     co = build_compose()
+    ad = build_advance()
     (OUT / "executor.bin").write_bytes(ex.bytes())
     (OUT / "compose.bin").write_bytes(co.bytes())
-    print(f"executor: {len(ex.code)} bytes at {EXEC_BASE:#06X}")
+    (OUT / "advance.bin").write_bytes(ad.bytes())
+    print(f"executor: {len(ex.code)} bytes at bank {EXEC_BANK}:{EXEC_BASE:#06X}")
     print(f"compose:  {len(co.code)} bytes at {COMPOSE_BASE:#06X}..{COMPOSE_BASE + len(co.code) - 1:#06X}")
+    print(f"advance:  {len(ad.code)} bytes at {ADVANCE_BASE:#06X}..{ADVANCE_BASE + len(ad.code) - 1:#06X}")
     if COMPOSE_BASE + len(co.code) > ADV_BASE:
         raise SystemExit(f"compose code ({len(co.code)} B) runs into the advance table")
+    if ADVANCE_BASE + len(ad.code) > 0x8000:
+        raise SystemExit(f"advance code ({len(ad.code)} B) runs past the end of bank 5")
     for addr, blob in stub():
         if addr + len(blob) > 0x4000:
             raise SystemExit(f"stub at {addr:#06X} runs past the free run")

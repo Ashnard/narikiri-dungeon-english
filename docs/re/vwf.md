@@ -39,22 +39,33 @@ bitmap of the line and re-emits only the tiles a new glyph touched.
 
 ## Where this stands
 
-The renderer is **verified tile-for-tile on the prologue** and renders the Sylph battle's cutscene, with the
-build untouched (`check.py` 20/20).
+The renderer is **installed in the build** (`tools/vwf_patch.py`, run by `build.py` after the text steps) and verified
+tile-for-tile on the shipped `build/topnd_en.gbc`: prologue both lines MATCH, all three Sylph cutscene pages MATCH,
+and `check.py` is 20/20 including its reconstruction guard, which now applies the same step.
+
+Layout inside the 2 MB image (the release is an IPS patch, and **IPS cannot grow a file**, so no new banks):
+
+```
+bank 6 0x7AE2  executor   the VBlank display-list replacement, one 16-byte copy per record
+bank 5 0x7AF5  compose    the variable-width blit - the builder's own bank, so no switch is held across an interrupt
+bank 5 0x7C00  advances   indexed by character code - 0x20
+bank 5 0x7C60  glyphs     indexed by (character code - 0x20) * 8
+bank 5 0x7F60  advance    when the pen crosses an 8-px cell (only used when density is on)
+```
 
 - Composition runs in the builder (`bank5:4086`, frame time) and the executor copies the tile for the slot it holds -
   one 16-byte copy, the engine's own VBlank cost.
-- `tools/research/vwf_check.py` compares every referenced tile against the golden render of the characters the engine
-  actually sent: **both prologue lines MATCH**.
-- Two defects the check caught: the full stop the engine sends as **`0xA1`** (outside the compact table, it was drawing
-  table garbage - it now maps to `.`), and the copy schedule (the builder finishes the whole page before any record
-  runs, so the staggered scheduling the earlier rounds built was simply unnecessary and is gone).
+- `tools/research/vwf_check.py` and `work/vwf/boss_vwf.py` compare every referenced tile against the golden render of
+  the characters the engine actually sent, on the built ROM.
+- The font is **m3x6 at 16 px** (D25). Its advance is 4.15 px, so the 16 cells hold ~30 characters.
 
 Known, still open:
 
-- **Scrolling pages.** A message longer than two lines scrolls the box instead of redrawing it, and the scrolled-in
-  rows are not re-composed, so the battle cutscene shows corrupted leading text on its first line. The engine's scroll
-  path has to be found and either driven through the composer or replaced.
+- **Density.** The builder advances its tile slot and column once per *character* (`0x40F3`, `0x4102`), so a line
+  still breaks after 16 characters and fills only about half the box. Driving both increments from the pen instead
+  (`--density`) gives **32 characters on one line in 15 cells** and wraps at the right place - it works geometrically,
+  but the per-cell tile mapping then mis-verifies against the golden model, so the flag stays off until that is
+  understood. Fixing it is the difference between "more legible text" and "more text".
 - **The font is m3x6 at 16 px** (D25, superseding D24's first choice). Pixuf 8 px draws **"CREAT PROMISE."** in game
   because its `G` differs from a `C` by one pixel; m3x6 draws **"GREAT PROMISE."** and needs one fewer tile for the same
   line (`docs/screenshots/49_g_pixuf_vs_m3x6.png`). Both builds pass the tile-exact check, so this is a font property,

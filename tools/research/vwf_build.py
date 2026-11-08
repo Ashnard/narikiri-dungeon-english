@@ -56,25 +56,35 @@ BUILDER = 0x14086           # bank 5: `CALL 0x163D`, the per-character fetch in 
 COMPOSE_STUB = 0x3FA0
 
 def build(no_copy: bool = False, out_name: str = "vwf_test.gbc", null: bool = False,
-          builder: bool = True, font_file: str = mf.FONT_FILE, size: int = mf.SIZE) -> Path:
+          builder: bool = True, font_file: str = mf.FONT_FILE, size: int = mf.SIZE,
+          density: bool = False) -> Path:
+    """density=True drives the tile slot and column from the pen instead of from the character count, so a line
+    holds ~32 characters in 16 cells (verified geometrically, but the per-cell tile mapping still mis-verifies),
+    instead of 16 characters that fill only half the box."""
     rom = bytearray(BASE_ROM.read_bytes())
     assert len(rom) == 0x200000, f"expected a 2 MB base, got {len(rom):#x}"
     executor = asm_blitter.build_executor()
     compose = asm_blitter.build_compose()
+    advance = asm_blitter.build_advance()
     adv, gly, cs = font_tables(font_file, size)
 
-    rom += b"\x00" * (0x400000 - len(rom))          # 4 MB = 256 banks
-    bank_off = BANK * 0x4000
-    rom[bank_off:bank_off + len(executor.code)] = executor.bytes()
+    # the executor lives in bank 6's zero tail, the compose and its tables in bank 5's: both inside the 2 MB
+    # image, because the release is an IPS patch and IPS cannot grow the file
+    ex_off = asm_blitter.EXEC_BANK * 0x4000 + (asm_blitter.EXEC_BASE - 0x4000)
+    if any(rom[ex_off:ex_off + len(executor.code)]):
+        raise SystemExit(f"executor target {asm_blitter.EXEC_BASE:#06X} in bank {asm_blitter.EXEC_BANK} is not free")
+    rom[ex_off:ex_off + len(executor.code)] = executor.bytes()
 
     # compose + its tables live in bank 5, the builder's own bank (CPU 0x7AF5 -> file 0x17AF5)
     b5 = 5 * 0x4000
     comp_off = b5 + (asm_blitter.COMPOSE_BASE - 0x4000)
     adv_off = b5 + (asm_blitter.ADV_BASE - 0x4000)
     gly_off = b5 + (asm_blitter.GLYPH_BASE - 0x4000)
+    cell_off = b5 + (asm_blitter.ADVANCE_BASE - 0x4000)
     rom[comp_off:comp_off + len(compose.code)] = compose.bytes()
     rom[adv_off:adv_off + 0x60] = adv
     rom[gly_off:gly_off + 0x300] = gly
+    rom[cell_off:cell_off + len(advance.code)] = advance.bytes()
 
     # the bank-0 stubs must sit on zeros (each in its own free run)
     for addr, blob in asm_blitter.stub():
@@ -90,17 +100,33 @@ def build(no_copy: bool = False, out_name: str = "vwf_test.gbc", null: bool = Fa
         rom[BUILDER + 1] = asm_blitter.COMPOSE_BASE & 0xFF
         rom[BUILDER + 2] = asm_blitter.COMPOSE_BASE >> 8
 
-    # executor entry -> stub
-    rom[EXECUTOR] = 0xC3                                   # JP
-    rom[EXECUTOR + 1] = asm_blitter.STUB & 0xFF
-    rom[EXECUTOR + 2] = asm_blitter.STUB >> 8
+    # density: let the pen, not the character count, advance the tile slot and column
+    if density:
+        slot_inc = bytes([0x3C, 0xEA, 0x00, 0xC7])          # INC A ; LD (0xC700),A  - the engine's per-char slot++
+        if rom[0x140F3:0x140F7] != slot_inc:
+            raise SystemExit(f"slot increment at 0x140F3 expected {slot_inc.hex()}, "
+                             f"found {rom[0x140F3:0x140F7].hex()}")
+        rom[0x140F3:0x140F7] = b"\x00\x00\x00\x00"           # replaced by the pen-driven advance
+        col_inc = bytes([0x21, 0x05, 0xC7, 0x34])           # LD HL,0xC705 ; INC (HL)  - the per-char column++
+        if rom[0x140FF:0x14103] != col_inc:
+            raise SystemExit(f"column increment at 0x140FF expected {col_inc.hex()}, "
+                             f"found {rom[0x140FF:0x14103].hex()}")
+        rom[0x140FF] = 0xCD                                  # CALL advance
+        rom[0x14100] = asm_blitter.ADVANCE_BASE & 0xFF
+        rom[0x14101] = asm_blitter.ADVANCE_BASE >> 8
+        rom[0x14102] = 0x00
+        # punctuation may overhang one column in the original; with pixels that would reach a 17th cell, which is
+        # outside the 16-cell bitmap, so punctuation wraps like everything else
+        if rom[0x140AB] != 0x11:
+            raise SystemExit(f"overhang constant at 0x140AB expected 0x11, found {rom[0x140AB]:#04x}")
+        rom[0x140AB] = 0x10
 
     # executor entry -> stub
     rom[EXECUTOR] = 0xC3                                   # JP
     rom[EXECUTOR + 1] = asm_blitter.STUB & 0xFF
     rom[EXECUTOR + 2] = asm_blitter.STUB >> 8
 
-    rom[0x148] = 0x07                                      # 256 banks
+    # the image stays 2 MB: no header size change, just the checksum
     chk = 0
     for i in range(0x134, 0x14D):
         chk = (chk - rom[i] - 1) & 0xFF
@@ -112,9 +138,9 @@ def build(no_copy: bool = False, out_name: str = "vwf_test.gbc", null: bool = Fa
     ram = path.with_suffix(".gbc.ram")
     if ram.exists():
         ram.unlink()                                       # no battery save: boot to a new game
-    print(f"executor {len(executor.code)} B at {asm_blitter.EXEC_BASE:#06X}, "
+    print(f"executor {len(executor.code)} B at bank {asm_blitter.EXEC_BANK}:{asm_blitter.EXEC_BASE:#06X}, "
           f"compose {len(compose.code)} B at {asm_blitter.COMPOSE_BASE:#06X}, "
-          f"advances 256 B, glyphs 2048 B, charset {len(cs)}")
+          f"advances 96 B, glyphs {len(gly)} B, charset {len(cs)}")
     print(f"wrote {path.relative_to(ROOT)} ({len(rom) // 1024} KB)")
     return path
 

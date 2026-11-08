@@ -381,6 +381,10 @@ def t_menu_applied():
     title_art.apply(expected, data)
     import form_descriptions
     form_descriptions.pad(expected, data)
+    # The same reconstruction build.py performs, in the same order - the variable-width renderer is installed last,
+    # so it has to be applied here too or the comparison reports its bytes as drift.
+    import vwf_patch
+    vwf_patch.apply(expected)
     # The change menu's glyph list is uploaded by `LD HL,0x6AD4` at 0x21042. menu_patch's relocate ref must be the
     # operand (0x21043), not the opcode address: writing 0x21042 replaces the 0x21 and turns the upload into a CALL that
     # never runs, and the screen silently draws another page's tiles. The build recipe alone cannot see that (it matches
