@@ -107,6 +107,7 @@ def main() -> int:
     if not valid:
         print("nothing valid to merge")
     changed = 0
+    mid_string: list[int] = []
     for path in (ins.TRANSLATIONS, ins.MANUAL):
         if not path.is_file():
             continue
@@ -122,6 +123,10 @@ def main() -> int:
             except ValueError:
                 out.append(line)
                 continue
+            if addr in new and merge_batch.real_start(dump, addr) != addr:
+                mid_string.append(addr)
+                out.append(line)
+                continue
             here = addr in valid and ((path is ins.MANUAL and addr in manual_addrs)
                                       or (path is ins.TRANSLATIONS and addr not in manual_addrs))
             if not here:
@@ -133,6 +138,11 @@ def main() -> int:
             path.write_text("\n".join(out) + "\n", encoding="utf-8")
             changed += here_count
     print(f"merged {changed} row(s) into the corpus")
+    if mid_string:
+        print(f"skipped {len(mid_string)} row(s) whose extract address is mid-string "
+              f"(the Japanese prefix would stay on screen; needs a re-home/pointer audit):")
+        for addr in mid_string[:10]:
+            print(f"  {addr:06X} -> {merge_batch.real_start(dump, addr):06X}")
     if rejected:
         print(f"REJECTED {len(rejected)} row(s):")
         for addr, why in rejected[:20]:
