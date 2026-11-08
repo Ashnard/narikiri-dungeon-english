@@ -275,7 +275,7 @@
 # すんでいます - she lives here; the verb was missing.
 078000	{1E}NINJA VILLAGE.|SUZU LIVES HERE.
 # まよいこんできている - has strayed in, which is the joke of the scene.
-0783DD	HIDDEN NINJA VILLAGE. AN ODD{01}MERCHANT STRAYED IN THE{01}KURIKINTON SHOP
+0783DD	HIDDEN NINJA VILLAGE.|AN ODD MERCHANT STRAYED IN|THE FOOD SHOP KURIKINTON.
 # だが・・・、つぎは、どうかな? - the master doubting, not announcing.
 0795DF	HM! WELL DONE.|BUT, NEXT IS HITOKIRI|NIZAEMON?
 
