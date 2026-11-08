@@ -50,8 +50,9 @@ ENGLISH.update({
 # Verified by rendering probes:
 #   0x02 ALONE is the page break (it is not a period) - the game's own pages are "text A1 02".
 #   "|" = page break, encoded as a single 0x02. Write "." before it when the page should end with a full stop.
-#   English glyphs are single width, so a line holds exactly 16 characters and the engine wraps automatically.
-#   Padding a line with spaces up to 16 is how a word boundary is forced (the engine wraps mid-word otherwise).
+#   The dialogue renderer is variable-width now (tools/vwf_patch.py): a line is 16 cells = 128 px, about 30 characters,
+#   and the engine does NOT word-wrap - put an explicit `{01}` line break where a break is wanted (tools/page_check.py
+#   measures the corpus against the real width, tools/reflow_controls.py places the needed breaks).
 #   Lowercase letters do NOT exist in the font: codes 0x61+ draw Japanese glyphs.
 PAGE_BREAK = b"\x02"
 

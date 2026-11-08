@@ -24,15 +24,10 @@ PY = sys.executable
 #     CP C
 #     JP NC,0x4106     ; wrap when column >= C
 #
-# The box is 20 tiles wide. Reading the tile map while it is open shows the border on column 0 and column 19, with text
-# starting at column 2 - so the interior is columns 2..18, i.e. SEVENTEEN columns, not eighteen. A wrap of 18 overwrote
-# the right border on every full line (a visible gap in the frame, confirmed by zooming a screenshot); 17 is the true
-# maximum, and still one more than the original 16.
-#
-# How this was found, after thirteen failed pattern searches: patch EVERY `LD C,0x10` in the ROM at once, rebuild, and
-# read the prologue's first line back from the tile map (tools/research/wrap_bulk.py). That moved the wrap, and
-# tools/research/wrap_bisect2.py halved the 45 candidate sites until one remained. tools/page_check.LINE, fix_wraps,
-# wrap_batch and wrap_apply all read that one constant now, after three of them drifted apart.
+# **Superseded by the VWF renderer**: `tools/vwf_patch.py` now owns both constants (it sets the punctuation overhang to
+# 0x10 as well, because with pixels a 17th cell would be outside the bitmap) and the column counts cells, not
+# characters. WRAP18 was the pre-renderer experiment that stretched a line to 18 glyphs; it is kept only as history and
+# must stay off in a VWF build.
 WRAP18 = False
 
 CODE_PATCHES = [

@@ -10,33 +10,48 @@ The engine draws a text page in two passes, and the blitter has to follow that s
 
 Hooks:
 
-    0x4086  CALL 0x163D          ->  CALL 0x3FA0   (compose stub: fetch, compose, return the character)
+    0x4086  CALL 0x163D          ->  CALL 0x7AF5   (compose: fetch, compose, return the character)
     0x15F8  LD A,2A / LD (2100),A ->  JP 0x3F1F     (entry stub: select bank 0x80, enter the executor)
+    0x4065  LD A,(0xC747)         ->  CALL 0x7FA0   (page start: reset both lines, then the replaced load)
 
 Bank-0 segments (each in its own free run - they are not adjacent):
 
     0x3F1F  8 B   entry stub: select bank 0x80, jump to the executor
     0x3F7F 29 B   copy stub: select 0x2A, copy 16 bytes HL->DE, restore 0x80; then the tail: select bank 1,
                   pop the caller's registers, return
-    0x3FA0        compose stub: fetch the character, select 0x80, compose, restore bank 5
 
 ROM bank 0x80:
 
     0x4000  executor (parse, pick the tile to copy, expand, copy)
-    0x4100  compose  (bitmap, pen, advance)
-    0x4300  advances, 256 bytes indexed by character code
-    0x4400  glyph bitmaps, 256 x 8 bytes indexed by code*8
+
+Bank 5 (the builder's own bank):
+
+    0x7AF5  compose  (bitmap, pen, advance)
+    0x7C00  advances, indexed by character code - 0x20
+    0x7C60  glyph bitmaps, indexed by (character code - 0x20) * 8
+    0x7F60  advance  (pen-driven cell advance, called where the engine used to increment the column)
+    0x7FA0  page start (reset both line bitmaps and pens, then return to 0x4068)
+    0x7FC8  loop exit (returns to the flush under a CALL, else back into the builder)
+
+Bank 0:
+
+    0x3F9C  flush (finishes a cell the pen crossed into when the line/page ends there)
 
 WRAM (pages verified untouched across prologue / room / battle by work/vwf/budget.py):
 
     0xD300..0xD37F  line 0 bitmap, 16 bytes per row x 8 rows, bit 7 = leftmost pixel
     0xD380..0xD3FF  line 1 bitmap
     0xD400 / 0xD401 pen per line (pixels)
-    0xD418 / 0xD419 next tile to copy, per line
+    0xD41E / 0xD41F the bitmap cell the pen was last in, per line
     0xD402..0xD411  the tile being expanded (16 bytes, 2bpp, both planes equal - the game's own convention)
     0xD412          glyph code          0xD414 line    0xD415 column
     0xD416          pen & 7             0xD417 row     0xD41A tile index
     0xD41C / 0xD41D destination
+
+A page's lines are reset once, at the engine's own page start (`0x4065`), because with a variable-width font the
+engine's column no longer equals "characters drawn on this line" - it is a cell counter, and it stays 0 for the first
+two or three glyphs of every line. Clearing on `column == 0` therefore erased the first cell's ink after every glyph in
+it. The page start is the only point where "a fresh line bitmap" is unambiguous.
 
     python -X utf8 tools/asm_blitter.py
 """
@@ -54,6 +69,11 @@ COMPOSE_BASE = 0x7AF5     # bank 5, CPU address: its 1291-byte free run - no ban
 ADV_BASE = 0x7C00         # bank 5: advances, indexed by code - 0x20
 GLYPH_BASE = 0x7C60       # bank 5: glyphs, indexed by (code - 0x20) * 8
 ADVANCE_BASE = 0x7F60     # bank 5: the pen-driven cell advance, after the glyph table
+PAGE_START = 0x4065       # bank 5: the engine's page-start routine (only caller: 0x41E2)
+PAGE_STUB = 0x7FA0        # bank 5: page-start hook, after the advance routine
+FLUSH_BASE = 0x3F9C       # bank 0: end-of-line/page flush (WRAM only, so it can live outside the builder's bank)
+DISPATCH_HOOK = 0x7FC8    # bank 5: the builder's loop exit, patched to return to the flush when one is running
+DISPATCH = 0x4093         # bank 5: RST 0 followed by the 7-entry control-code jump table
 STUB = 0x3F1F
 COPY_STUB = 0x3F7F
 TAIL_STUB = 0x3F92
@@ -73,8 +93,10 @@ DEST = 0xD41C
 SLOTINFO = 0xD500      # 256 bytes: (line << 4) | column for every tile slot the composer has filled
 SLOTINFO_HI = 0xD5
 LASTCELL = 0xD41E      # the bitmap cell the pen was in, per line
+PENDING = 0xD413      # a cell the pen has crossed into but no character record has copied yet
+FLUSHING = 0xD41B     # set while the flush drives the builder's record emitter, so its loop exit returns to us
 
-SRC_LO, SRC_N = 0x5B, 4          # source high byte 0x5B..0x5E covers codes 0x20..0x7E
+CHAR_RECORD = 0x03               # display-list record types: 3 = one character (composed), 0/1/2 = not a glyph
 
 
 class Asm:
@@ -137,6 +159,13 @@ def build_executor() -> Asm:
     a.emit("push af", 0xF5)
     a.emit("push bc", 0xC5)
     a.emit("push de", 0xD5)
+    # The record's type byte sits one before the operand HL points at. Remember it in the code scratch byte (the
+    # composer has finished with it by the time the executor runs).
+    a.emit("push hl", 0xE5)
+    a.emit("dec hl", 0x2B)
+    a.emit("ld a,[hl]", 0x7E)
+    a.emit("ld [0xD412],a", 0xEA, CODE & 0xFF, CODE >> 8)
+    a.emit("pop hl", 0xE1)
     a.emit("ld a,[hl+]", 0x2A)
     a.emit("ld [0xD41C],a", 0xEA, DEST & 0xFF, DEST >> 8)
     a.emit("ld a,[hl+]", 0x2A)
@@ -147,10 +176,12 @@ def build_executor() -> Asm:
     a.emit("ld b,a", 0x47)
     a.emit("push hl", 0xE5)                     # the list pointer; popped by the tail
 
-    a.emit("ld a,b", 0x78)
-    a.emit("sub 0x5B", 0xD6, SRC_LO)
-    a.emit("cp 4", 0xFE, SRC_N)
-    a.jp("jp nc,plain", 0xD2, "plain")
+    # Only a character record (type 3) carries a composed cell. Testing the type is exact; the old test tried to
+    # recognise the engine's font bank by the source high byte, which only covers codes 0x20..0x5F - so the full stop
+    # (0xA1) and comma (0xA4) were copied from the ROM as raw 8x8 tiles and the last cell of a page kept the mark.
+    a.emit("ld a,[0xD412]", 0xFA, CODE & 0xFF, CODE >> 8)
+    a.emit("cp 3", 0xFE, 0x03)
+    a.jp("jp nz,plain", 0xC2, "plain")
 
     # The slot the record points at identifies which bitmap column this record carries - the composer left that
     # in SLOTINFO, so the executor does not need to know the window's tile base. Copy to the record's own
@@ -299,9 +330,17 @@ def build_compose() -> Asm:
     a.emit("cp 0x20", 0xFE, 0x20)
     a.jr("jr c,c_done", 0x38, "c_done")              # control codes are not glyphs
     a.emit("cp 0x80", 0xFE, 0x80)
-    a.jr("jr c,c_inrange", 0x38, "c_inrange")
-    a.emit("ld a,0x2E", 0x3E, 0x2E)                  # 0xA1 is the full stop 。: draw it as '.'
-    a.label("c_inrange")
+    a.jr("jr c,c_low", 0x38, "c_low")
+    a.emit("ld a,0x2E", 0x3E, 0x2E)                  # 0xA1 is the full stop 。: draw it as the '.' glyph at 0x2E
+    a.jr("jr c_code", 0x18, "c_code")
+    # The game's charmap is not ASCII at two marks the corpus uses: 0x2E is ',' (ASCII 0x2E is '.') and 0x2D is '='
+    # (ASCII 0x2D is '-'). The glyph table is indexed by the ASCII code of the glyph, so the comma byte is sent to the
+    # comma slot; the '=' glyph is put in the 0x2D slot by the table builder.
+    a.label("c_low")
+    a.emit("cp 0x2E", 0xFE, 0x2E)
+    a.jr("jr nz,c_code", 0x20, "c_code")
+    a.emit("ld a,0x2C", 0x3E, 0x2C)
+    a.label("c_code")
     a.emit("sub 0x20", 0xD6, 0x20)
     a.emit("ld [0xD412],a", 0xEA, CODE & 0xFF, CODE >> 8)
 
@@ -328,35 +367,12 @@ def build_compose() -> Asm:
     a.emit("or b", 0xB0)
     a.emit("ld [hl],a", 0x77)
 
-    a.emit("ld a,[0xD415]", 0xFA, COL & 0xFF, COL >> 8)
-    a.emit("or a", 0xB7)
-    a.jr("jr nz,c_pen_ok", 0x20, "c_pen_ok")
-
-    # a new line: pen, the cell the pen is in, and a clean bitmap
-    a.emit("ld hl,0xD400", 0x21, PEN & 0xFF, PEN >> 8)
-    a.emit("ld a,[0xD414]", 0xFA, LINE & 0xFF, LINE >> 8)
-    a.emit("add a,l", 0x85)
-    a.emit("ld l,a", 0x6F)
-    a.emit("ld [hl],0", 0x36, 0x00)
-    a.emit("ld hl,0xD41E", 0x21, LASTCELL & 0xFF, LASTCELL >> 8)
-    a.emit("ld a,[0xD414]", 0xFA, LINE & 0xFF, LINE >> 8)
-    a.emit("add a,l", 0x85)
-    a.emit("ld l,a", 0x6F)
-    a.emit("ld [hl],0", 0x36, 0x00)
-    a.emit("ld hl,0xD300", 0x21, BMP0 & 0xFF, BMP0 >> 8)
-    a.emit("ld a,[0xD414]", 0xFA, LINE & 0xFF, LINE >> 8)
-    a.emit("or a", 0xB7)
-    a.jr("jr z,c_clear", 0x28, "c_clear")
-    a.emit("ld hl,0xD380", 0x21, (BMP0 + 0x80) & 0xFF, (BMP0 + 0x80) >> 8)
-    a.label("c_clear")
+    # The line's bitmap and pen are reset once per page by the page-start hook (0x4065 -> PAGE_STUB), never here: with
+    # a variable-width font the engine's column stays 0 for the first two or three glyphs of a line, so a
+    # `column == 0` reset would erase the first cell's ink after every glyph in it (which is exactly what it did).
+    # This character's own record will copy the cell it lands in, so a pending spill cell is finished here too.
     a.emit("xor a", 0xAF)
-    a.emit("ld b,128", 0x06, 0x80)
-    a.label("c_clearloop")
-    a.emit("ld [hl+],a", 0x22)
-    a.emit("dec b", 0x05)
-    a.jr("jr nz,c_clearloop", 0x20, "c_clearloop")
-    a.label("c_pen_ok")
-
+    a.emit("ld [0xD413],a", 0xEA, PENDING & 0xFF, PENDING >> 8)
     a.call("blit")
     a.label("c_done")
     a.emit("pop hl", 0xE1)
@@ -430,6 +446,13 @@ def build_compose() -> Asm:
     a.emit("ld a,[0xD416]", 0xFA, SHIFT & 0xFF, SHIFT >> 8)
     a.emit("or a", 0xB7)
     a.jr("jr z,next_row", 0x28, "next_row")
+    # The field is 16 cells wide: a glyph that starts in the last cell can spill past x = 127, and those bits are not
+    # part of the line (the golden model clips them). Without this test the spill lands one row down in cell 0 of the
+    # same bitmap, because cell 16 of row r is byte (r + 1) * 16.
+    a.emit("ld a,l", 0x7D)
+    a.emit("and 0x0F", 0xE6, 0x0F)
+    a.emit("cp 0x0F", 0xFE, 0x0F)
+    a.jr("jr z,next_row", 0x28, "next_row")
     a.emit("inc hl", 0x23)
     a.emit("ld a,b", 0x78)
     a.emit("or [hl]", 0xB6)
@@ -473,39 +496,180 @@ def build_advance() -> Asm:
     16 characters. With a variable-width font a cell holds two or three glyphs, so the advance has to be driven by the
     pen instead: the slot and column move only when the pen has crossed into a new 8-px cell. The engine's own wrap
     check (column >= 16) then still sees *cells*, and a line fills the 128 px the box has.
+
+    Called where the engine incremented the column (`0x40FF`), i.e. after the character's record was emitted, so the
+    tile index (0xC700) and the map cell (built from 0xC705) advance together *before* the next character composes.
     """
     a = Asm(ADVANCE_BASE)
     a.emit("push af", 0xF5)
     a.emit("push bc", 0xC5)
+    a.emit("push de", 0xD5)
     a.emit("push hl", 0xE5)
+
+    # B = the cell the pen is in now = pen[line] >> 3
     a.emit("ld a,[0xD414]", 0xFA, LINE & 0xFF, LINE >> 8)
     a.emit("ld l,a", 0x6F)
     a.emit("ld h,0", 0x26, 0x00)
-    a.emit("ld bc,0xD400", 0x01, PEN & 0xFF, PEN >> 8)
-    a.emit("add hl,bc", 0x09)
+    a.emit("ld de,0xD400", 0x11, PEN & 0xFF, PEN >> 8)
+    a.emit("add hl,de", 0x19)
     a.emit("ld a,[hl]", 0x7E)
     a.emit("srl a", 0xCB, 0x3F)
     a.emit("srl a", 0xCB, 0x3F)
-    a.emit("srl a", 0xCB, 0x3F)                  # A = the cell the pen is in now
+    a.emit("srl a", 0xCB, 0x3F)
     a.emit("ld b,a", 0x47)
+
+    # HL = LASTCELL[line], which holds the cell the pen was in when it last advanced
     a.emit("ld a,[0xD414]", 0xFA, LINE & 0xFF, LINE >> 8)
     a.emit("ld l,a", 0x6F)
     a.emit("ld h,0", 0x26, 0x00)
-    a.emit("ld c,LASTCELL & 0xFF", 0x0E, LASTCELL & 0xFF)
-    a.emit("add hl,bc", 0x09)
-    a.emit("ld a,[hl]", 0x7E)                    # the cell we were in
+    a.emit("ld de,0xD41E", 0x11, LASTCELL & 0xFF, LASTCELL >> 8)
+    a.emit("add hl,de", 0x19)
+    a.emit("ld a,[hl]", 0x7E)
     a.emit("cp b", 0xB8)
-    a.jr("jr nc,adv_done", 0x30, "adv_done")     # still the same cell: nothing to advance
+    a.jr("jr nc,adv_done", 0x30, "adv_done")     # not crossed into a new cell: nothing to advance
     a.emit("ld [hl],b", 0x70)
     a.emit("ld hl,0xC700", 0x21, 0x00, 0xC7)
-    a.emit("inc [hl]", 0x34)
+    a.emit("inc [hl]", 0x34)                     # the tile index / slot
     a.emit("ld hl,0xC705", 0x21, 0x05, 0xC7)
-    a.emit("inc [hl]", 0x34)
+    a.emit("inc [hl]", 0x34)                     # the engine's column, now a cell counter
+    # The new cell may already hold ink: the previous glyph can spill across the boundary, and only a *later*
+    # character record would copy that cell. The line end has to finish it, so remember that one is owed - but not
+    # for cell 16, which is outside the 16-cell field and is clipped on purpose.
+    a.emit("ld a,[0xC705]", 0xFA, 0x05, 0xC7)
+    a.emit("cp 16", 0xFE, 0x10)
+    a.jr("jr nc,adv_done", 0x30, "adv_done")
+    a.emit("ld a,1", 0x3E, 0x01)
+    a.emit("ld [0xD413],a", 0xEA, PENDING & 0xFF, PENDING >> 8)
     a.label("adv_done")
     a.emit("pop hl", 0xE1)
+    a.emit("pop de", 0xD1)
     a.emit("pop bc", 0xC1)
     a.emit("pop af", 0xF1)
     a.emit("ret", 0xC9)
+    return a
+
+
+def build_page_start() -> Asm:
+    """bank 5: at every page start, forget the previous page's line bitmaps and pens.
+
+    The engine's page-start routine (`0x4065`) is the one point it guarantees before drawing a page's first glyph - and
+    its only caller is the text state machine (`0x41E2`). Hooking it is what makes both lines clean without any
+    dependence on the column counter, which with a variable-width font is a cell index and stays 0 for several glyphs.
+    """
+    a = Asm(PAGE_STUB)
+    a.emit("push bc", 0xC5)
+    a.emit("push de", 0xD5)
+    a.emit("push hl", 0xE5)
+    a.call("reset")
+    a.emit("pop hl", 0xE1)
+    a.emit("pop de", 0xD1)
+    a.emit("pop bc", 0xC1)
+    a.emit("ld a,[0xC747]", 0xFA, 0x47, 0xC7)    # the instruction the hook replaced at 0x4065
+    a.emit("ret", 0xC9)
+
+    a.label("reset")
+    a.emit("xor a", 0xAF)
+    for addr in (PEN, PEN + 1, LASTCELL, LASTCELL + 1, PENDING):
+        a.emit(f"ld [{addr:#06X}],a", 0xEA, addr & 0xFF, addr >> 8)
+    a.emit("ld hl,0xD300", 0x21, BMP0 & 0xFF, BMP0 >> 8)
+    a.emit("ld b,0", 0x06, 0x00)                 # B = 0, so DEC B counts through all 256 values
+    a.label("clear")
+    a.emit("ld [hl+],a", 0x22)
+    a.emit("dec b", 0x05)
+    a.jr("jr nz,clear", 0x20, "clear")
+    a.emit("ret", 0xC9)
+    return a
+
+
+def build_flush() -> Asm:
+    """bank 0: finish the cell the pen last crossed into, then continue the control code the engine was handling.
+
+    A variable-width glyph can spill into the next 8-px cell. That cell is copied by the *next* character's record -
+    unless the line ends first (a line break, a page break, or the end of the text), and then the last glyph of the
+    line was clipped at the cell boundary. This runs from the engine's control-code dispatch (its jump table at
+    0x4093): it points the tile slot at the pending cell, then calls the builder's own record emitter at 0x40BB. The
+    emitter's exit (0x4103) is patched to DISPATCH_HOOK, which sees FLUSHING set and returns here instead of jumping
+    back into the builder loop. Then the original control handler runs via `jp (hl)`.
+
+    The flush is called after the control byte has already been consumed, so it must not re-enter 0x4086: doing that
+    composes the first character of the next page into this one (the bug this routine replaced).
+    """
+    a = Asm(FLUSH_BASE)
+    a.label("flush2")                            # control 2: the engine's page break
+    a.emit("ld hl,0x4132", 0x21, 0x32, 0x41)
+    a.jr("jr common", 0x18, "common")
+    a.label("flush1")                            # control 1: a line break, or the page end on line 2
+    a.emit("ld hl,0x4106", 0x21, 0x06, 0x41)
+    a.label("common")
+    a.emit("push hl", 0xE5)
+    a.emit("ld a,[0xD413]", 0xFA, PENDING & 0xFF, PENDING >> 8)
+    a.emit("or a", 0xB7)
+    a.jr("jr z,flush_done", 0x28, "flush_done")
+    a.emit("xor a", 0xAF)
+    a.emit("ld [0xD413],a", 0xEA, PENDING & 0xFF, PENDING >> 8)
+    # An empty cell is not worth a record: the pen often crosses a boundary inside a glyph's 1px gap with no ink in
+    # the new cell, and mapping that cell would show whatever tile the slot is reused for later (the next line's first
+    # character takes the next slot). So: is there ink in bitmap cell (line, column)?
+    a.emit("ld a,[0xC705]", 0xFA, 0x05, 0xC7)
+    a.emit("ld l,a", 0x6F)
+    a.emit("ld h,0xD3", 0x26, BMP0 >> 8)
+    a.emit("ld a,[0xC704]", 0xFA, 0x04, 0xC7)
+    a.emit("and 1", 0xE6, 0x01)
+    a.jr("jr z,ink_go", 0x28, "ink_go")
+    a.emit("set 7,l", 0xCB, 0xFD)                # the line-1 bitmap starts at 0xD380
+    a.label("ink_go")
+    a.emit("ld b,8", 0x06, 0x08)
+    a.label("ink_loop")
+    a.emit("ld a,[hl]", 0x7E)
+    a.emit("or a", 0xB7)
+    a.jr("jr nz,ink_yes", 0x20, "ink_yes")
+    a.emit("ld a,l", 0x7D)
+    a.emit("add a,16", 0xC6, 0x10)
+    a.emit("ld l,a", 0x6F)
+    a.jr("jr nc,ink_next", 0x30, "ink_next")
+    a.emit("inc h", 0x24)
+    a.label("ink_next")
+    a.emit("dec b", 0x05)
+    a.jr("jr nz,ink_loop", 0x20, "ink_loop")
+    a.jp("jp flush_done", 0xC3, "flush_done")
+    a.label("ink_yes")
+    # SLOTINFO[slot] = (line << 4) | column, so the executor finds the bitmap cell this record carries
+    a.emit("ld a,[0xC700]", 0xFA, 0x00, 0xC7)
+    a.emit("ld l,a", 0x6F)
+    a.emit("ld h,SLOTINFO_HI", 0x26, SLOTINFO_HI)
+    a.emit("ld a,[0xC704]", 0xFA, 0x04, 0xC7)
+    a.emit("and 1", 0xE6, 0x01)
+    a.emit("swap a", 0xCB, 0x37)
+    a.emit("ld c,a", 0x4F)
+    a.emit("ld a,[0xC705]", 0xFA, 0x05, 0xC7)
+    a.emit("or c", 0xB1)
+    a.emit("ld [hl],a", 0x77)
+    a.emit("ld a,1", 0x3E, 0x01)
+    a.emit("ld [0xD41B],a", 0xEA, FLUSHING & 0xFF, FLUSHING >> 8)
+    a.emit("ld b,0x41", 0x06, 0x41)              # any glyph code: a type 3 record never reads the source
+    a.call_abs("call emitter", 0x40BB)           # writes the tile copy + map cell for slot 0xC700
+    a.label("flush_done")
+    a.emit("pop hl", 0xE1)
+    a.emit("jp (hl)", 0xE9)
+    return a
+
+
+def build_dispatch_hook() -> Asm:
+    """bank 5: the builder's loop exit (0x4103), patched to `JP DISPATCH_HOOK`.
+
+    The flush drives the record emitter through a CALL, so the emitter's exit must return to the flush instead of
+    jumping back into the builder loop (which would fetch the *next* character: the control byte was already consumed
+    by the dispatch's `CALL 0x4154`).
+    """
+    a = Asm(DISPATCH_HOOK)
+    a.emit("ld a,[0xD41B]", 0xFA, FLUSHING & 0xFF, FLUSHING >> 8)
+    a.emit("or a", 0xB7)
+    a.jr("jr z,normal", 0x28, "normal")
+    a.emit("xor a", 0xAF)
+    a.emit("ld [0xD41B],a", 0xEA, FLUSHING & 0xFF, FLUSHING >> 8)
+    a.emit("ret", 0xC9)
+    a.label("normal")
+    a.jp_abs("jp builder", 0xC3, 0x4086)
     return a
 
 
@@ -553,16 +717,32 @@ def main() -> int:
     ex = build_executor()
     co = build_compose()
     ad = build_advance()
+    ps = build_page_start()
+    fl = build_flush()
+    dh = build_dispatch_hook()
     (OUT / "executor.bin").write_bytes(ex.bytes())
     (OUT / "compose.bin").write_bytes(co.bytes())
     (OUT / "advance.bin").write_bytes(ad.bytes())
+    (OUT / "page_start.bin").write_bytes(ps.bytes())
+    (OUT / "flush.bin").write_bytes(fl.bytes())
+    (OUT / "dispatch.bin").write_bytes(dh.bytes())
     print(f"executor: {len(ex.code)} bytes at bank {EXEC_BANK}:{EXEC_BASE:#06X}")
     print(f"compose:  {len(co.code)} bytes at {COMPOSE_BASE:#06X}..{COMPOSE_BASE + len(co.code) - 1:#06X}")
     print(f"advance:  {len(ad.code)} bytes at {ADVANCE_BASE:#06X}..{ADVANCE_BASE + len(ad.code) - 1:#06X}")
+    print(f"page:     {len(ps.code)} bytes at {PAGE_STUB:#06X}..{PAGE_STUB + len(ps.code) - 1:#06X}")
+    print(f"flush:    {len(fl.code)} bytes at {FLUSH_BASE:#06X}..{FLUSH_BASE + len(fl.code) - 1:#06X}")
+    print(f"dispatch: {len(dh.code)} bytes at {DISPATCH_HOOK:#06X}..{DISPATCH_HOOK + len(dh.code) - 1:#06X}")
+    print(f"  flush entries: control 1 -> {fl.labels['flush1']:#06X}, control 2 -> {fl.labels['flush2']:#06X}")
     if COMPOSE_BASE + len(co.code) > ADV_BASE:
         raise SystemExit(f"compose code ({len(co.code)} B) runs into the advance table")
-    if ADVANCE_BASE + len(ad.code) > 0x8000:
-        raise SystemExit(f"advance code ({len(ad.code)} B) runs past the end of bank 5")
+    if ADVANCE_BASE + len(ad.code) > PAGE_STUB:
+        raise SystemExit(f"advance code ({len(ad.code)} B) runs into the page-start hook")
+    if PAGE_STUB + len(ps.code) > DISPATCH_HOOK:
+        raise SystemExit(f"page-start hook ({len(ps.code)} B) runs into the dispatch hook")
+    if DISPATCH_HOOK + len(dh.code) > 0x8000:
+        raise SystemExit(f"dispatch hook ({len(dh.code)} B) runs past the end of bank 5")
+    if FLUSH_BASE + len(fl.code) > 0x4000:
+        raise SystemExit(f"flush ({len(fl.code)} B) runs past the end of bank 0")
     for addr, blob in stub():
         if addr + len(blob) > 0x4000:
             raise SystemExit(f"stub at {addr:#06X} runs past the free run")

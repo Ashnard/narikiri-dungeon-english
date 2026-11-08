@@ -253,26 +253,31 @@ def t_bank_headers():
 
 
 def t_no_word_splits():
-    """No translated page may break inside a word.
+    """No dialogue page may break inside a word at the renderer's real line width.
 
-    The box is 2 lines of 16 and the engine breaks **after** writing the 16th glyph, so a word is cut only when the glyph
-    before the boundary and the glyph after it are both non-spaces. `tools/page_check.py` measures this on the corpus;
-    this pins it for the build, because the defect is invisible to every byte-level guard (the text encodes and fits
-    perfectly) and can only be seen on screen.
+    The box draws 16 cells of 8 px = 128 px per line and the engine breaks as soon as the composed pen reaches cell
+    16 - about 30 characters with the variable-width font, not the old 16 glyphs. The engine does not word-wrap, so a
+    page must carry an explicit `{01}` break before a word that does not fit (`tools/reflow_controls.py` places them);
+    this pins the result for the build, because the defect is invisible to every byte-level guard (the text encodes and
+    fits its slot perfectly) and can only be seen on screen.
 
-    Note what this does *not* require: padding every line to 16. A page with a space at the boundary draws cleanly
-    without padding, and fully padded pages cost bytes that full slots do not have - chasing those was a false trail
-    (`page_check` now reports them separately, informationally).
+    `tools/page_check.py` measures the same rule with the renderer's own advance table. The costume encyclopedia's
+    description rows are excluded: they are printed into a separate 32-cell field of their own (D18/beta17), not the
+    dialogue box.
     """
+    import form_descriptions as fd
     import page_check as pc
+    descriptions = {off for _table_at, off in fd.entries(ins.ROM.read_bytes())}
     bad = []
     for name, lineno, addr, _, en in ins.load_translations():
+        if addr in descriptions:
+            continue
         for n, page in enumerate(en.split("|"), 1):
             if pc.splits(page):
-                bad.append(f"{addr:06X} page {n}: {page[:20]!r}")
+                bad.append(f"{addr:06X} page {n}: {page[:24]!r}")
     if bad:
-        raise RuntimeError(f"{len(bad)} page(s) break inside a word, first: {bad[0]}")
-    return "no page breaks inside a word"
+        raise RuntimeError(f"{len(bad)} page(s) break inside a word at {pc.LINE_PX} px, first: {bad[0]}")
+    return f"no page breaks inside a word at {pc.LINE_PX} px"
 
 
 def t_data_prefix():
