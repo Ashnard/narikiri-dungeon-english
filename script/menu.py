@@ -153,21 +153,25 @@ SKILLS = {
     "glyphs_at": 0x117AD,
     "glyph_slots": 32,
     "base": 0xA2,
-    # The shared generic UI list occupies tiles 0x9A..0xA7, so this list's slots 0..5 are unsafe. Slots 0..5 therefore
-    # hold six throwaway characters ("." "?" "!" "=" ":" "<") and the letters + the space glyph live from slot 6 up.
-    "glyphs": ".?!=:<>ACEGHIKLNOPRSTU ",
+    # The shared generic UI list occupies tiles 0x9A..0xA7, so this list's slots 0..5 (tiles 0xA2..0xA7) are unsafe.
+    # Slots 0..5 therefore hold six throwaway characters; the space glyph goes on slot 6 (tile 0xA8, the first safe
+    # tile) and only the letters this page actually draws follow it. That is the whole point of the redesign: the old
+    # list tried to carry the full alphabet plus a space (27 glyphs) in the 26 safe slots and could not, which is why
+    # the page was disabled. This page needs 15 letters, so 22 slots is plenty.
+    "glyphs": ".?!=:< SKLECTNOHIGUPAR",
     "runs_at": None,
     "frame_at": 0x1169E,
-    "frame": {0: "0E S K L 0E 00 00 00 00 0E 00 00 00 00 00 00 00 00 00 0E"},
+    # "SKL" tab; written as hex tiles because the raw/frame specs are resolved without the glyph table
+    "frame": {0: "0E A9 AA AB 0E 00 00 00 00 0E 00 00 00 00 00 00 00 00 00 0E"},
     "raw": [
-        (0x1174E, b"\x06\xa8\xa9\xaa\xab\xac\xad", "S E L E C T", "use-a-skill prompt"),
-        (0x11755, b"\x08\xae\xaf\xb0\xb1\xb2\xb3\xb4\xa6", "N O T H I N G A2", "nothing-here line"),
+        (0x1174E, b"\x06\xa8\xa9\xaa\xab\xac\xad", "A9 AC AB AC AD AE", "SELECT prompt"),
+        (0x11755, b"\x08\xae\xaf\xb0\xb1\xb2\xb3\xb4\xa6", "AF B0 AE B1 B2 AF B3 A8", "nothing-here line"),
         (0x11765, b"\x11\x00\x00\xb9\x00\xb9\x00\xaf\xa2\xad\xba\xa3\xbb\xbc\xa5\xa8\xa9\xf8",
-         "T O A2 U S E A2 A A2 S K I L L A2 A2 A2", "help line 1"),
+         "AE B0 A8 B4 A9 AC A8 B6 A8 A9 AA B2 AB AB A8 A8 A8", "help line 1 TO USE A SKILL"),
         (0x11777, b"\x10\x00\xbd\xbe\xbf\xc0\xad\xaf\x00\xf0\xc1\xc2\xab\xac\xfa\xb3\xc3",
-         "P I C K A2 O N E A2 T H E N A2 A2 A2", "help line 2"),
+         "B5 B2 AD AA A8 B0 AF AC A8 AE B1 AC AF A8 A8 A8", "help line 2 PICK ONE THEN"),
         (0x11788, b"\x0f\x00\x00\x00\xaf\xa2\xad\xba\xa3\xbb\xbc\xa5\xa8\xa9\xac\xc4",
-         "P R E S S A2 A A2 T O A2 U S E A2", "help line 3"),
+         "B5 B7 AC A9 A9 A8 B6 A8 AE B0 A8 B4 A9 AC A8", "help line 3 PRESS A TO USE"),
     ],
 }
 # The help rows also draw from the SHARED generic UI list at 0x12D87 (`+-○✕↑↓→←はいえHPT`), whose base tile is 0x9A, so
@@ -176,7 +180,9 @@ SKILLS = {
 # enabling this without accounting for the overlap gives "T? ?S? A SKILL". The fix is to keep the skills list's slots
 # 0..5 free and put the space + 26 letters on slots 6..31, but 26 letters + a space needs 27 slots and only 26 survive,
 # so the wording has to drop the space (or one letter) - a wording decision, not a code one.
-# SCREENS.append(SKILLS)  # DISABLED: see the note above - three attempts garbled it
+# The redesigned list above is superseded by SKILLS_PAGE (which relocates the list instead of fighting the overlap), so
+# this screen stays off. Keeping both on made menu_patch refuse the same frame row twice (0x1169F).
+# SCREENS.append(SKILLS)  # DISABLED: SKILLS_PAGE handles this page
 
 # The はい / いいえ pair is NOT a run and NOT a dialogue string. It is baked into screen rows as tile numbers, and it
 # kept escaping byte searches because the tile numbers belong to the SHARED generic UI list, which different screens
@@ -556,6 +562,14 @@ SKILLS_PAGE = {
          "00 00 B9 00 B9 00 D8 CB D2 D1 C8 CD CB D8 CB D6 D3", "help 1 (REGISTERED)"),
         (0x11777, b"\x10\x00\xbd\xbe\xbf\xc0\xad\xaf\x00\xf0\xc1\xc2\xab\xac\xfa\xb3\xc3",
          "00 D7 D8 CB C8 C8 D3 00 D4 D3 CD CF D3 D9 C8 CB", "help 2 (PRESS @ A TO USE)"),
+        # Runs 3 and 4 are the ones the SKILL POPUP draws (the page draws 1 and 2). They were left in Japanese on
+        # purpose - the note above says the popup copies its tiles rather than uploading this list - and that is exactly
+        # the Japanese the player still sees, so they are translated here too, in the same relocated letter slots and
+        # keeping their icon placeholders (0x00) at the head of the run.
+        (0x11788, b"\x0f\x00\x00\x00\xaf\xa2\xad\xba\xa3\xbb\xbc\xa5\xa8\xa9\xac\xc4",
+         "00 00 00 C8 CB CD D3 C8 C9 D1 CA CA C8 D3 D3", "help 3 popup (SET SKILLS)"),
+        (0x11798, b"\x11\x00\xb6\xc5\xad\xc2\xab\xac\xad\xa8\xa9\xc6\xfa\xc4\xc7\xbc\xb3\xc3",
+         "00 D4 D9 CD CF D3 D7 D1 CC C9 D3 C8 C9 D1 CA CA", "help 4 popup (AUTO PICK SKILL)"),
     ],
 }
 SCREENS.append(SKILLS_PAGE)

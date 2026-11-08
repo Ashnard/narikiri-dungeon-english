@@ -580,7 +580,12 @@
 
 # Bank 38's SECOND text block (0x9AC00-0x9E7FF). The recorded region stopped at 0x998D0, so everything here was never
 # extracted - which is why a player saw Martel's room and statue still in Japanese. Part 1 of 2.
-09AC0D	THE ROOM OF     MARTEL.
+#
+# 0x9AC0D is the line the room-name banner draws on the first visit. "THE ROOM OF     MARTEL." was 21 cells, longer
+# than the banner, so the box showed its tail (`RTEL。` in the beta17 play-test). The Japan text is
+# ここは、マーテルのへや です。("this is Martel's room"), so the line is now short enough to show whole. The full
+# `MARTEL'S ROOM` needs a repoint - there is no apostrophe glyph (0x27 is ♥) and the slot is 31 bytes, see status.md.
+09AC0D	MARTEL ROOM.
 09AC30	MARTEL, SPIRIT OF YGGDRASILL.   SHE SAVED DHAOS SOUL AND HIS    MOTHER STAR IN  THE DHAOS WAR.
 09AC9A	SEE SOMETHING?
 09ACB3	{04D9} WOKE UP.
