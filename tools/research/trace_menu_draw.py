@@ -54,6 +54,7 @@ def decode(pb, base: int, codes: list) -> list[str]:
 def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument('--pages', type=int, default=9)
+    ap.add_argument('--submenus', type=int, default=0, help='cursor positions to enter with A')
     ap.add_argument('--state', default=str(STATE))
     args = ap.parse_args()
 
@@ -94,18 +95,21 @@ def main() -> int:
                     print(f'   row {row:2d} |{line.rstrip()}|')
 
     screen('menu page 0')
-    for page in range(1, args.pages):
-        nd.press(pb, 'right')
-        nd.settle(pb)
-        pb.screen.image.save(ROOT / 'work' / f'menu_right_{page}.png')
-        screen(f'menu RIGHT x{page}')
-    nd.press(pb, 'b')       # close the menu again
-    nd.settle(pb)
-    for page in range(1, args.pages):
-        nd.press(pb, 'down')
-        nd.settle(pb)
-        pb.screen.image.save(ROOT / 'work' / f'menu_down_{page}.png')
-        screen(f'menu DOWN x{page}')
+    if args.submenus:
+        # Enter each list entry in turn: close the menu, reopen it, walk the cursor down n times, press A. The submenu
+        # that opens is what we want to decode, because that is where the bank-4 runs are expected to be drawn.
+        for offset in range(args.submenus):
+            nd.press(pb, 'b')       # close
+            nd.settle(pb)
+            nd.press(pb, 'b')       # reopen, cursor back at the top
+            nd.settle(pb)
+            for _ in range(offset):
+                nd.press(pb, 'down')
+                nd.settle(pb)
+            nd.press(pb, 'a')
+            nd.settle(pb)
+            pb.screen.image.save(ROOT / 'work' / f'submenu_{offset}.png')
+            screen(f'submenu at cursor {offset}')
     pb.stop(save=False)
     return 0
 
