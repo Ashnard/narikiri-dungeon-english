@@ -47,7 +47,23 @@ def layout_page(page: str) -> str:
             if best is None or score < best[0]:
                 best = (score, first, second)
     if best is None:
-        raise SystemExit(f"page does not fit two 15-glyph lines: {page!r}")
+        # Some rows are longer than the box on purpose: their page scrolls, and the corpus keeps them. Wrap greedily
+        # into as many lines as the words need, padding every line but the last, so the 16-glyph boundary still lands
+        # on a space - the engine scrolls, but it never cuts a word.
+        lines, cur = [], ""
+        for word in words:
+            trial = word if not cur else f"{cur} {word}"
+            if len(trial) <= WRAP:
+                cur = trial
+            else:
+                lines.append(cur)
+                cur = word
+        if cur:
+            lines.append(cur)
+        out = "".join(line.ljust(LINE) for line in lines[:-1]) + lines[-1]
+        if pc.splits(out):
+            raise SystemExit(f"laid-out page still breaks inside a word: {out!r}")
+        return out
     _score, first, second = best
 
     def pad(line: str) -> str:
