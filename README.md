@@ -13,13 +13,13 @@ helps most.
 ## Translation status
 
 _**Release candidate 1:** every dialogue line, the nine pause-menu screens, the title, the name screen, the battle
-vocabulary and the narikiri change menu are English. The cartridge title now reads `NARIKIRI DUNGEON`. This candidate
-closes the classic-font line: the full canonical-name sweep (`CLESS`, `CLAUS`, `ASELIA`, `ARCHE`), 48 terms shortened
-to fit the two-line box (`YGGDRA`, `TRITTEN`, `NIDAVELL`, `YOTSUN`, `SWORD`, `CRAFT`, `CURIOS`, `ACCESSORY`, …), and
-the rows that read tersely rewritten from the Japanese. What is left is verification, not translation: the skill
-popup's party-name tiles (needs a save with a registered skill), the costume encyclopedia's description line, the
-status page's HUNT **form icon** (a magenta silhouette that the JP dump has too), and the MARTEL page lock. See
-`docs/release-notes-rc1.md` for the candidate's known issues and `docs/status.md` for the working log._
+vocabulary and the narikiri change menu are English. This candidate closes the classic-font line: the full
+canonical-name sweep (`CLESS`, `CLAUS`, `ASELIA`, `ARCHE`), 48 terms shortened to fit the two-line box (`YGGDRA`,
+`TRITTEN`, `NIDAVELL`, `YOTSUN`, `SWORD`, `CRAFT`, `CURIOS`, `ACCESSORY`, …), and the rows that read tersely rewritten
+from the Japanese. Two known issues remain, neither blocking play: the costume encyclopedia's description line, and
+five rows that keep a long term because their surrounding words would have to change. See
+`docs/release-notes-rc1.md` for the details and what is deliberately out of scope, and `docs/status.md` for the working
+log._
 
 | Part | Status |
 |---|---|
