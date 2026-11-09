@@ -1,8 +1,8 @@
 """build.py: assemble build/topnd_en.gbc from the Japan dump plus script/translations.txt.
 
 Checks the dump against rom.sha1 first, then applies every translation with tools/insert.py's rules (verified
-character set, byte-count fit, ROM/script agreement), applies the code patches below, and rewrites both cartridge
-checksums.
+character set, byte-count fit, ROM/script agreement), applies the code patches below, sets the cartridge title and
+rewrites both cartridge checksums.
 
     python -X utf8 tools/build.py
 """
@@ -12,6 +12,10 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 PY = sys.executable
+
+# The cartridge title field is 16 bytes at 0x134. The Japan dump reads `TOPNARIKIRIAN6J`; the English release says what
+# it is, in capitals because that is all the field can hold. Anything shorter is padded with 0x00.
+ROM_TITLE = b"NARIKIRI DUNGEON"
 
 # Code patches, applied after the text: (file offset, expected byte, new byte, why).
 #
@@ -81,6 +85,9 @@ def main():
 
     image = bytearray(out.read_bytes())
     apply_code_patches(image)
+    # The cartridge title: 16 bytes at 0x134, zero padded. Setting it here keeps it inside the checksum recomputation
+    # below - the field is covered by the header checksum, so writing it after that would ship a stale one.
+    image[0x134:0x144] = ROM_TITLE.ljust(16, b"\x00")[:16]
     # insert.py fixes the header checksum for the text; the menu and code patches above change bytes after that, so the
     # checksum has to be recomputed last or the build ships with a stale one.
     sys.path.insert(0, str(ROOT / "tools"))
