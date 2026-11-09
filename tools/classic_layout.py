@@ -35,6 +35,10 @@ def layout_page(page: str) -> str:
         if len(word) > WRAP:
             raise SystemExit(f"word longer than a line: {word!r}")
 
+    # A page that fits on one line never wraps, so it needs no padding at all - padding it would waste slot bytes.
+    if len(" ".join(words)) <= LINE:
+        return " ".join(words)
+
     best = None
     for cut in range(1, len(words)):
         first, second = " ".join(words[:cut]), " ".join(words[cut:])
@@ -48,9 +52,10 @@ def layout_page(page: str) -> str:
 
     def pad(line: str) -> str:
         # The pad goes *after* the last word: a line that ends on a letter would put the 16-glyph wrap inside it.
+        # Only the first line needs it - the second ends the page, so trailing spaces there would waste slot bytes.
         return line.ljust(LINE)
 
-    out = pad(first) + pad(second)
+    out = pad(first) + second
     if pc.splits(out):
         raise SystemExit(f"laid-out page still breaks inside a word: {out!r}")
     return out

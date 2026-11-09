@@ -51,6 +51,9 @@
 # 0x04 is 2 bytes wide, so these keep the room the Japanese used for its noun suffix.
 # !イシュラント - the batch row was mis-shifted to 0x25A62 by a pointer false positive; the real
 # string starts here. English supplied by the item-name translator.
+# 0640AD: the trailing "..." is deliberate. The Japanese is `いけますが・・・` - it trails off, and the caveat follows
+# on the next page ("REGRET IT LATER."). A padding pass will offer to trim it to "BUT." to make the page canonical; the
+# reviewer rejected that in beta24 (it puts a hard stop on a conjunction and loses the trail-off). Leave it as is.
 00B432	EMPTY!
 00B43A	NEED TP!
 00B443	{05E8FD}:
@@ -1505,9 +1508,6 @@
 064055	{03D9}TOWER RULES?
 06406C	DEFEAT ALL FOES ON THE MAP...|
 06408D	A FLOOR ITEM    CHEST APPEARS.|
-# 0640AD: the trailing "..." is deliberate. The Japanese is `いけますが・・・` - it trails off, and the caveat follows
-# on the next page ("REGRET IT LATER."). A padding pass will offer to trim it to "BUT." to make the page canonical; the
-# reviewer rejected that in beta24 (it puts a hard stop on a conjunction and loses the trail-off). Leave it as is.
 0640AD	STEP ON THE     CHEST TO GET IT.|NO CHEST NEEDED TO GO UP, BUT...|REGRET IT LATER.|
 064103	OK, START!|
 06410F	SCENARIO ITEMS: {05C8ED}
@@ -2128,7 +2128,7 @@
 07B404	THAT IS ALL FOR NOW.|
 07B41D	AH! I FORGOT...|THE DOG STATUE|DOG OR ELEPHANT?|NOT AN          ELEPHANT...|THE DOG STATUE  IS...|...AH, AHEM.|TALK TO THE     DOGS AND CATS|FOR A TALK ON   BATTLES.|WHY NOT TALK TO THEM?|...STRANGE...
 07B4F1	HEAR DIRECT     INPUT 1?
-07B50D	THE LEADER HAS  DIRECT INPUT,|A SPECIAL WAY   TO COMMAND.|FIRST, THE      TARGET HAS AN|ARROW ABOVE ITS HEAD.|PRESS A ALONE   TO ATTACK.|HOLD LEFT AND   PRESS A...|YOU DEFEND.|HOLD UP, RIGHT  OR DOWN|PRESS A FOR     THAT SKILL.|IF NOTHING IS   SET THERE,|IT IS JUST A    NORMAL ATTACK.|SET SKILLS ON   THE MENU.|PICK TARGETS    WITH SELECT.|NOTE: NO ITEMS  HERE.|FOR ITEMS, USE  THE B MENU,|PICK ITEMS.     FLEE IS SAME.|
+07B50D	THE LEADER HAS|DIRECT INPUT,   A SPECIAL|WAY TO COMMAND.|FIRST, THE      TARGET GETS|AN ARROW OVER   ITS HEAD.|PRESS A ALONE   TO ATTACK.|HOLD LEFT       AND PRESS A|AND YOU DEFEND.|HOLD UP,        RIGHT OR DOWN|AND PRESS A     FOR THAT SKILL.|IF NOTHING      IS SET THERE,|IT IS A         NORMAL ATTACK.|SET SKILLS      FROM THE MENU.|PICK TARGETS    WITH SELECT.|NOTE: NO        ITEMS HERE.|FOR ITEMS USE   THE B MENU,|FLEEING WORKS   THE SAME WAY.
 07B6ED	HEAR DIRECT     INPUT 2?
 07B709	HEARD DIRECT    INPUT ONE?|ASSUME YOU      DID...|WITH DIRECT     INPUT...|THE LEADER      ATTACKS...|PRESS A WELL    TIMED...|DAMAGE MAY VARY|A CRITICAL HIT, OR...|AN ELEMENT IS   ADDED...|THATS THE       BENEFIT.|TRY VARIOUS     TIMINGS.|
 07B807	HEAR ENCOUNTER  RANGE?
