@@ -359,14 +359,11 @@ def t_menu_applied():
     build is made by insert.py alone and every menu screen silently reverts to Japanese.
     """
     import menu_patch
-    import build as build_mod
     data = ins.ROM.read_bytes()
     rows = ins.load_translations()
     expected = bytearray(data)
     buf, _ = ins.apply(data, rows)
     expected[:] = buf
-    # build.py sets the cartridge title in the same pass that fixes the checksum, so the reconstruction must too.
-    expected[0x134:0x144] = build_mod.ROM_TITLE.ljust(16, b"\x00")[:16]
     ins.fix_checksum(expected)
     for screen in menu_patch.menu.SCREENS:
         for offset, payload, _why in menu_patch.build_screen(screen):
