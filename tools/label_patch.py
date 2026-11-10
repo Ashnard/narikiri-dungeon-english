@@ -23,39 +23,19 @@ BUILD = ROOT / 'build' / 'topnd_en.gbc'
 #
 # The target slots are free: no other run in the list addresses them (work/free_slots.py). English length must equal the
 # run's count, and the expected run bytes are what the Japan dump holds, so the patch cannot land twice or drift.
-LABELS = [
-    ('food',     0x120ED, 0x1210F, 0x72, [21, 22, 23, 24], 'FOOD',
-     bytes([0x04, 0xA4, 0xA5, 0x7D, 0xA6])),
-    ('medicine', 0x120E0, 0x1210F, 0x72, [25, 26, 27], 'MED',
-     bytes([0x03, 0x86, 0x77, 0x7F])),
-    ('tools',    0x120F2, 0x1210F, 0x72, [28, 29, 30], 'ITM',
-     bytes([0x03, 0xA7, 0x73, 0xA8])),
-    # The category column is six glyphs wide, so an eight character label wraps mid-word (`TREASU` / `RE じ` on the
-    # play-test screenshot). GOODS fits one line and still reads.
-    ('collect',  0x120F6, 0x1210F, 0x72, [31, 32, 33, 34, 35, 36, 37, 38], 'GOODS   ',
-     bytes([0x08, 0x83, 0xA9, 0x73, 0x83, 0xA9, 0x73, 0xAA, 0x82])),
-    ('poss',     0x11890, 0x12B95, 0x92, [18, 19, 20], 'OWN',
-     bytes([0x03, 0x92, 0x93, 0x94])),
-]
+#
+# EMPTY ON PURPOSE (RC6). The slots this table used came from the census's run list, which does not include the shop's
+# category runs (0x120CE/0x120D5/0x120D9/0x120E4) - the census only reports runs it can tie to an upload site. So `ITM`
+# landed on ガルド's slots (the price line read `552 ITM`), `GOODS` on コスチューム's, and `BY`/`SL` on アクセサリー's
+# (`YSLサリS`). The list has to be re-lettered in one pass - one slot per distinct character, every run repointed - which
+# is the plan in docs/leftover-japanese.md. Until then the untouched Japanese labels are back, which draws consistently.
+LABELS = []
 
-# The buy/sell selector is one run that draws two words: `かう` at positions 1-2 and `うる` at 5-6, sharing the `う`
-# slot. English cannot share a slot there (`BUY`/`SELL` differ at the second letter), so each of the four positions is
-# repointed to its own slot. "BY" / "SL" is what the user asked for - the run gives each word only two glyphs.
-SELECTOR = {
-    'run': 0x12012,
-    'list': 0x1210F,
-    'base': 0x72,
-    'expect_run': bytes([0x0E, 0x00, 0x72, 0x73, 0x00, 0x00, 0x73, 0x74, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00]),
-    'positions': {2: (39, 'B'), 3: (40, 'Y'), 6: (41, 'S'), 7: (42, 'L')},
-}
+# The buy/sell selector: one run that draws two words (`かう` at positions 2-3, `うる` at 6-7, sharing the `う` slot).
+# Disabled with the table above for the same reason.
+SELECTOR = None
 
-EXPECT_SLOT = {
-    'food': bytes([0xC2, 0x3F, 0x28, 0x14]),
-    'medicine': bytes([0x29, 0x0F, 0x1D]),
-    'tools': bytes([0xE7, 0x9C, 0xF5]),
-    'collect': bytes([0x7D, 0x80, 0x84, 0x70, 0xB0, 0x94, 0xFB, 0x72]),
-    'poss': bytes([0xD9, 0x14, 0xB7]),
-}
+EXPECT_SLOT = {}
 
 
 def _dump():
@@ -89,6 +69,8 @@ def apply(image, check_only=False):
         changed += 2 * len(slots)
 
     # the buy/sell selector: four positions, each repointed to its own slot
+    if SELECTOR is None:
+        return changed
     run, lst, base = SELECTOR['run'], SELECTOR['list'], SELECTOR['base']
     got_run = bytes(image[run:run + len(SELECTOR['expect_run'])])
     if got_run != SELECTOR['expect_run']:
