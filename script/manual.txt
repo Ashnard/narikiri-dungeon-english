@@ -799,3 +799,12 @@
 00DBD8	SPIN SLASH
 00DBE9	FLAME STAR
 00DBFB	VACUUM SLASH
+# Status screen (STA tab) personality descriptions. Two entries carry a graphics prefix, so they start at
+# the text: 0x14A3B and 0x14AA8. One page each, two lines, {27} is the heart glyph the font has.
+014A3B	ODD, THEY SAY.  ONE OF A KIND.
+# Status screen (STA tab) personality descriptions. Two entries carry a graphics prefix, so they start at
+# the text: 0x14A3B and 0x14AA8. One page each, two lines, {27} is the heart glyph the font has.
+014A40	ODD, THEY SAY.  SO ODD.
+014AA8	GREAT ABSORB.   NOW FLEX.
+014AC9	LIVELY TOMBOY.  CALM DOWN?
+014AEB	FLIRTY...   BUT SMART {27}
