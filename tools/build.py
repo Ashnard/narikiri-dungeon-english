@@ -85,6 +85,8 @@ def main():
     run("insert.py")
     print("== applying menu screens")
     run("menu_patch.py")
+    print("== translating the glyph-run labels (shop, possession, GALD)")
+    run("label_patch.py", "--apply")
     print("== translating the battle vocabulary")
     run("name_patch.py")
     print("== translating the map screen's place names")

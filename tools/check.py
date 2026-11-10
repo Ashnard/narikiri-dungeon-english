@@ -372,6 +372,8 @@ def t_menu_applied():
     for screen in menu_patch.menu.SCREENS:
         for offset, payload, _why in menu_patch.build_screen(screen):
             expected[offset:offset + len(payload)] = payload
+    import label_patch
+    label_patch.apply(expected)
     for offset, old, text, _why in menu_patch.menu.LITERALS:
         expected[offset:offset + len(old)] = bytes(ins.ENGLISH[ch] for ch in text)
     for offset, old, new, _why in menu_patch.menu.BYTES:
@@ -494,6 +496,27 @@ def t_name_mode_page():
     return f"both pages draw the same 50 keys ({len(codes)} slots, base {base:#04x})"
 
 
+def t_glyph_labels():
+    """The shop and possession labels must draw English, decoded the way their screen reads them.
+
+    These labels are glyph runs indexing a glyph list: the run's tiles are `base + slot`, and the slot holds a character
+    code. `tools/label_patch.py` moves each label into slots nothing else addresses and repoints its tiles, so decoding
+    through the list base the screen uploads is exactly what the player sees. A build made without that step shows the
+    Japanese labels again, and no other guard would notice.
+    """
+    import label_patch
+    built = (ROOT / "build" / "topnd_en.gbc").read_bytes()
+    out = []
+    for label, run, lst, base, slots, english, _expect in label_patch.LABELS:
+        count = built[run]
+        tiles = built[run + 1:run + 1 + count]
+        text = ''.join(cs.CMAP.get(built[lst + 3 + (tile - base)], '?') for tile in tiles)
+        if text != english:
+            raise RuntimeError(f'{label}: draws {text!r}, expected {english!r}')
+        out.append(english)
+    return ' '.join(out)
+
+
 def t_map_names():
     """The map screen's place names must be English, followed the way the game addresses them.
 
@@ -526,6 +549,7 @@ def main():
     check("data-prefix record bytes are untouched", t_data_prefix)
     check("no page breaks inside a word", t_no_word_splits)
     check("menu screens are in the build", t_menu_applied)
+    check("glyph-run labels are English", t_glyph_labels)
     check("menu lists stay off the name field", t_name_field)
     check("form descriptions fill the text field", t_form_descriptions)
     check("item names are the full words", t_item_names)
