@@ -498,6 +498,33 @@ def t_name_mode_page():
     return f"both pages draw the same 50 keys ({len(codes)} slots, base {base:#04x})"
 
 
+def t_banner_pages():
+    """Entry boxes are ONE line of 16 glyphs, so no page in the banner block may be longer than that.
+
+    A longer page wraps and the box shows only its tail - the village intro came out as `VILLAGE.` because its first
+    page was 24 glyphs. Every page in this block also starts at the top of the box, so keeping the pages to one line is
+    both the fix and the invariant. The cost is more A presses for the few townspeople lines that share the block; the
+    alternative is unreadable tails, which is what the play-test saw.
+    """
+    import page_check
+    built = (ROOT / "build" / "topnd_en.gbc").read_bytes()
+    bad = []
+    for _name, _line, addr, _jp, en in ins.load_translations():
+        if not 0x08E800 <= addr < 0x08EC00:
+            continue
+        for i, page in enumerate(en.split('|'), 1):
+            n, pos = 0, 0
+            while pos < len(page):
+                m = page_check.TOKEN.match(page, pos)
+                pos = m.end() if m else pos + 1
+                n += 1
+            if n > 16:
+                bad.append(f'{addr:#06X} page {i} has {n} glyphs')
+    if bad:
+        raise RuntimeError(f'{len(bad)} banner page(s) over one line, first: {bad[0]}')
+    return 'no banner page exceeds one line'
+
+
 def t_glyph_labels():
     """The shop and possession labels must draw English, decoded the way their screen reads them.
 
@@ -566,6 +593,7 @@ def main():
     check("no page breaks inside a word", t_no_word_splits)
     check("menu screens are in the build", t_menu_applied)
     check("shop glyph list is English", t_shop_labels)
+    check("banner pages fit one line", t_banner_pages)
     check("menu lists stay off the name field", t_name_field)
     check("form descriptions fill the text field", t_form_descriptions)
     check("item names are the full words", t_item_names)

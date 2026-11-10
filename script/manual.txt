@@ -79,12 +79,10 @@
 08E90D	K FOR KIKI
 08E919	WELL. SAVE IT.
 08E93A	A DESK.
-08E942	NEVER OPEN      OTHER DRAWERS.
 08E97A	DONT PEEK... NO!|A BOX CANT TALK.|
 08E9A4	SLEEPY?
 08E9AC	A SACK. VARIOUS.
 08E9BE	A POUCH.
-08EBDF	UM... SHALL I|MAKE YOU        A COSTUME?|I AM GOOD       AT SEWING.|I LENT A        CORNER OF|THE TOOL SHOP.|I NEED          THE MONEY.|SO... HOW       ABOUT IT?
 08ECE7	TAKE REQUEST?
 08ED3E	PUCK GOT AN|OAKEN BOX.|
 08EE24	GOT THE CRYSTAL.
@@ -726,3 +724,17 @@
 07756D	TRY ONCE MORE,  OK?
 077581	YOU WIN! THE    HEART OF EARTH  IS GRATITUDE.   THANK THE       HARVEST, THE    WATER, THE      FIRE, THE WIND. NEVER FORGET    GRATITUDE AND   EVERY DAY WILL  BE WONDERFUL.   THANKS IS A     GOOD WORD. BYE  BYE!
 025E9A	LIGHT ARMOR.
+# ----------------------------------------------------------------------------------------------------------------
+# Entry boxes are ONE line of 16 glyphs, not two. Pages longer than that wrap and the box shows only the tail of the
+# page - which is how the village intro came out as "VILLAGE." (that one also had its text written in front of the
+# engine's pointer; see the note further up). Every row below was re-paged from the translator batch, whose pages had
+# been laid out for a 32-glyph two-line box. Each page now fits one line, which also means no word can straddle the
+# 16-glyph break (check.py's split guard enforces that).
+08E9C8	EUCLID VILLAGE.|HOW CALM.
+08E9E3	SOMEWHERE...|A GREAT TREE|MAKES MANA.|IT IS VITAL.|GUARD IT.
+08EA33	NO BOOK LEARNING|FOR ME. MAGITECH|WAS A WAR TOOL.|GOOD THAT DHAOS|BROKE IT!|WAR IS BAD ON|BOTH SIDES.
+08EAA7	GLAD THE WAR|ENDED.|VALHALLA PLAINS|SAW A FIERCE|BATTLE.|NOT YET REBUILT.
+08EAFB	THIS IS THE|CLAUS SCHOOL.|BUT I LIKE|MIRALDO CLASSES.|THEY ARE EASIER.
+08EB4D	WARS ALWAYS|HAPPEN ANYWHERE.|BUT WHEN DHAOS|CAME, OTHERS|STOPPED. ALL|UNITED. TO STOP|A WAR, USE A|BIGGER WAR.|HOW IRONIC.
+08E942	NEVER OPEN|OTHER DRAWERS.
+08EBDF	UM... SHALL I|MAKE YOU|A COSTUME?|I AM GOOD|AT SEWING.|I LENT A|CORNER OF THE|TOOL SHOP.|I NEED THE|MONEY.|SO... HOW|ABOUT IT?
