@@ -498,31 +498,62 @@ def t_name_mode_page():
     return f"both pages draw the same 50 keys ({len(codes)} slots, base {base:#04x})"
 
 
-def t_banner_pages():
-    """Entry boxes are ONE line of 16 glyphs, so no page in the banner block may be longer than that.
+# The banner block holds two box shapes. Entry boxes (walking into a village, shop or house) are one line of 16 glyphs;
+# NPC dialogue uses the normal two-line box. See `t_banner_pages` for why a page over the limit is a visible defect.
+ENTRY_LINE = 16
+NPC_LINE = 32
 
-    A longer page wraps and the box shows only its tail - the village intro came out as `VILLAGE.` because its first
-    page was 24 glyphs. Every page in this block also starts at the top of the box, so keeping the pages to one line is
-    both the fix and the invariant. The cost is more A presses for the few townspeople lines that share the block; the
-    alternative is unreadable tails, which is what the play-test saw.
+# The "examine" messages are too short to carry a box-setup prefix, so they are named here rather than detected.
+EXAMINE_MESSAGES = {
+    0x08E86B,   # THIS IS EUCLID VILLAGE. / …
+    0x08E90D,   # K FOR KIKI
+    0x08E919,   # A WELL
+    0x08E929,   # WELCOME
+    0x08E93A,   # A DESK
+    0x08E942,   # NEVER OPEN OTHER DRAWERS
+    0x08E9A4,   # SLEEPY?
+    0x08E9AC,   # A SACK. VARIOUS.
+    0x08E9BE,   # A POUCH
+}
+
+
+def t_banner_pages():
+    """Two box shapes share the banner block, so two rules: entry boxes are ONE line, NPC dialogue is TWO.
+
+    * **Entry / sign strings** are the box that appears when you walk into a village, shop or house, plus the "examine"
+      messages. It is one line of 16 glyphs; a longer page wraps and the box shows only its tail - the village intro came
+      out as `VILLAGE.` because its first page was 24 glyphs. Their pages must stay within `ENTRY_LINE`.
+    * **Townsperson strings** are ordinary NPC dialogue in the normal two-line box, so their pages may use
+      `NPC_LINE = 2 * 16` glyphs and keep the translator batch's own pagination (no need to chop them into 16s, which
+      cost the play-test unnecessary A presses).
+
+    A string counts as an entry box when its English opens with the `{03D9}` box-setup control, and the examine messages
+    are listed by address because they are too short to carry a prefix.
     """
     import page_check
-    built = (ROOT / "build" / "topnd_en.gbc").read_bytes()
+
+    def glyphs(text: str) -> int:
+        n, pos = 0, 0
+        while pos < len(text):
+            m = page_check.TOKEN.match(text, pos)
+            pos = m.end() if m else pos + 1
+            n += 1
+        return n
+
     bad = []
     for _name, _line, addr, _jp, en in ins.load_translations():
         if not 0x08E800 <= addr < 0x08EC00:
             continue
+        entry = en.startswith('{03D9}') or addr in EXAMINE_MESSAGES
+        limit = ENTRY_LINE if entry else NPC_LINE
         for i, page in enumerate(en.split('|'), 1):
-            n, pos = 0, 0
-            while pos < len(page):
-                m = page_check.TOKEN.match(page, pos)
-                pos = m.end() if m else pos + 1
-                n += 1
-            if n > 16:
-                bad.append(f'{addr:#06X} page {i} has {n} glyphs')
+            n = glyphs(page)
+            if n > limit:
+                kind = 'entry' if entry else 'npc'
+                bad.append(f'{addr:#06X} ({kind}) page {i} has {n} glyphs, limit {limit}')
     if bad:
-        raise RuntimeError(f'{len(bad)} banner page(s) over one line, first: {bad[0]}')
-    return 'no banner page exceeds one line'
+        raise RuntimeError(f'{len(bad)} banner page(s) too long, first: {bad[0]}')
+    return f'entry <= {ENTRY_LINE} glyphs, npc <= {NPC_LINE}'
 
 
 def t_glyph_labels():
@@ -593,7 +624,7 @@ def main():
     check("no page breaks inside a word", t_no_word_splits)
     check("menu screens are in the build", t_menu_applied)
     check("shop glyph list is English", t_shop_labels)
-    check("banner pages fit one line", t_banner_pages)
+    check("banner pages fit their box", t_banner_pages)
     check("menu lists stay off the name field", t_name_field)
     check("form descriptions fill the text field", t_form_descriptions)
     check("item names are the full words", t_item_names)

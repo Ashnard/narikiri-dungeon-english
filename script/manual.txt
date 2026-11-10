@@ -725,16 +725,15 @@
 077581	YOU WIN! THE    HEART OF EARTH  IS GRATITUDE.   THANK THE       HARVEST, THE    WATER, THE      FIRE, THE WIND. NEVER FORGET    GRATITUDE AND   EVERY DAY WILL  BE WONDERFUL.   THANKS IS A     GOOD WORD. BYE  BYE!
 025E9A	LIGHT ARMOR.
 # ----------------------------------------------------------------------------------------------------------------
-# Entry boxes are ONE line of 16 glyphs, not two. Pages longer than that wrap and the box shows only the tail of the
-# page - which is how the village intro came out as "VILLAGE." (that one also had its text written in front of the
-# engine's pointer; see the note further up). Every row below was re-paged from the translator batch, whose pages had
-# been laid out for a 32-glyph two-line box. Each page now fits one line, which also means no word can straddle the
-# 16-glyph break (check.py's split guard enforces that).
-08E9C8	EUCLID VILLAGE.|HOW CALM.
-08E9E3	SOMEWHERE...|A GREAT TREE|MAKES MANA.|IT IS VITAL.|GUARD IT.
-08EA33	NO BOOK LEARNING|FOR ME. MAGITECH|WAS A WAR TOOL.|GOOD THAT DHAOS|BROKE IT!|WAR IS BAD ON|BOTH SIDES.
-08EAA7	GLAD THE WAR|ENDED.|VALHALLA PLAINS|SAW A FIERCE|BATTLE.|NOT YET REBUILT.
-08EAFB	THIS IS THE|CLAUS SCHOOL.|BUT I LIKE|MIRALDO CLASSES.|THEY ARE EASIER.
-08EB4D	WARS ALWAYS|HAPPEN ANYWHERE.|BUT WHEN DHAOS|CAME, OTHERS|STOPPED. ALL|UNITED. TO STOP|A WAR, USE A|BIGGER WAR.|HOW IRONIC.
+# TWO box shapes share this block, so they get two rules:
+#   * ENTRY / SIGN strings - the box that appears when you walk into a village, shop or house, and the "examine"
+#     messages. It is ONE line of 16 glyphs: a longer page wraps and the box shows only its tail, which is how the
+#     village intro came out as "VILLAGE." (that one also had its text written in front of the engine's pointer; see the
+#     note further up). Their pages must stay <= 16.
+#   * TOWNSPERSON strings - ordinary NPC dialogue, drawn in the normal TWO-line box. Their pages may use up to 32 glyphs
+#     and keep the translator batch's original pagination, which is why the seven lines below are no longer overridden
+#     here: they are 08E9C8, 08E9E3, 08EA33, 08EAA7, 08EAFB, 08EB4D and 08EBDF.
 08E942	NEVER OPEN|OTHER DRAWERS.
-08EBDF	UM... SHALL I|MAKE YOU|A COSTUME?|I AM GOOD|AT SEWING.|I LENT A|CORNER OF THE|TOOL SHOP.|I NEED THE|MONEY.|SO... HOW|ABOUT IT?
+# 08EBDF was only ever translated here (it is a hand row, not batch output), so removing the one-line version above left
+# the costume-shop girl speaking Japanese. This is her original two-line pagination, restored.
+08EBDF	UM... SHALL I|MAKE YOU        A COSTUME?|I AM GOOD       AT SEWING.|I LENT A        CORNER OF|THE TOOL SHOP.|I NEED          THE MONEY.|SO... HOW       ABOUT IT?
