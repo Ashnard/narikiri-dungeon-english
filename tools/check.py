@@ -374,6 +374,8 @@ def t_menu_applied():
             expected[offset:offset + len(payload)] = payload
     import label_patch
     label_patch.apply(expected)
+    import shop_list
+    shop_list.apply(expected)
     for offset, old, text, _why in menu_patch.menu.LITERALS:
         expected[offset:offset + len(old)] = bytes(ins.ENGLISH[ch] for ch in text)
     for offset, old, new, _why in menu_patch.menu.BYTES:
@@ -517,6 +519,20 @@ def t_glyph_labels():
     return ' '.join(out)
 
 
+def t_shop_labels():
+    """Every run in the shop's glyph list must draw English, decoded the way its screen reads it.
+
+    The list is an alphabet: `tools/shop_list.py` writes one slot per distinct character and repoints all eleven runs plus
+    the buy/sell selector. A run left un-repointed would draw whatever letter now sits in the slot it still names, which
+    is how the earlier one-label-at-a-time pass produced `552 ITM` and `YSLサリS`. This decodes all twelve the same way
+    the screen does, so that regression fails here instead of on a play-test screenshot.
+    """
+    import shop_list
+    built = (ROOT / 'build' / 'topnd_en.gbc').read_bytes()
+    labels = shop_list.verify(built)
+    return ', '.join(text.strip() for text in labels.values())
+
+
 def t_map_names():
     """The map screen's place names must be English, followed the way the game addresses them.
 
@@ -549,7 +565,7 @@ def main():
     check("data-prefix record bytes are untouched", t_data_prefix)
     check("no page breaks inside a word", t_no_word_splits)
     check("menu screens are in the build", t_menu_applied)
-    check("glyph-run labels are English", t_glyph_labels)
+    check("shop glyph list is English", t_shop_labels)
     check("menu lists stay off the name field", t_name_field)
     check("form descriptions fill the text field", t_form_descriptions)
     check("item names are the full words", t_item_names)

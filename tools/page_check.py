@@ -152,9 +152,18 @@ def splits(page):
         else:
             glyphs_list.append(page[i])
             i += 1
-    for k in range(LINE, len(glyphs_list), LINE):
-        if glyphs_list[k - 1] != " " and glyphs_list[k] != " ":
-            return True
+    # `{01}` is the engine's own line break, so it ends a line unconditionally: each run of glyphs between breaks is
+    # checked on its own. Without this a forced break such as `{03D9}1,OLD WEAPON  {01}2,STRANGE BOX` reads as a split
+    # at the break itself, which is a false positive - the two-choice menus need exactly that layout.
+    segment = []
+    for glyph in glyphs_list + ['{01}']:
+        if glyph == '{01}':
+            for k in range(LINE, len(segment), LINE):
+                if segment[k - 1] != ' ' and segment[k] != ' ':
+                    return True
+            segment = []
+            continue
+        segment.append(glyph)
     return False
 
 
