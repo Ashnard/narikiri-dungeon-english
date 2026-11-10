@@ -108,7 +108,9 @@ ITEM_NAMES = {
     10: ("ホワイトグミ", "WHITE GEL"),
     11: ("ゴールドグミ", "GOLD GEL"),
     12: ("ブルーグミ", "BLUE GEL"),
-    13: ("グリーングミ", "GREEN GEL"),
+    # The play-test asked for this one to be PINE GEL instead of GREEN GEL: the slot is eight characters wide on the
+    # item rows, so "GREEN GEL" was being cut to "GREEN GE", and PINE GEL fits whole.
+    13: ("グリーングミ", "PINE GEL"),
     14: ("パープルグミ", "PURPLE GEL"),
     15: ("ブラックグミ", "BLACK GEL"),
     16: ("シルバーグミ", "SILVER GEL"),
