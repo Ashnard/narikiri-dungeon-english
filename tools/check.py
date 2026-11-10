@@ -359,11 +359,15 @@ def t_menu_applied():
     build is made by insert.py alone and every menu screen silently reverts to Japanese.
     """
     import menu_patch
+    import build as build_mod
     data = ins.ROM.read_bytes()
     rows = ins.load_translations()
     expected = bytearray(data)
     buf, _ = ins.apply(data, rows)
     expected[:] = buf
+    # build.py also replaces the 。 glyph with a period and fixes the checksum last; reproduce both or the comparison
+    # is off by those 16 bytes.
+    expected[build_mod.PERIOD_GLYPH:build_mod.PERIOD_GLYPH + 16] = build_mod.PERIOD_NEW
     ins.fix_checksum(expected)
     for screen in menu_patch.menu.SCREENS:
         for offset, payload, _why in menu_patch.build_screen(screen):

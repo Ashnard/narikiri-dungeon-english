@@ -45,13 +45,27 @@ CODE_PATCHES = [
 ] if WRAP18 else []
 
 
+# The full stop. The dialogue font has no ASCII period: the corpus writes "." and insert.ENGLISH maps it to 0xA1,
+# which is the Japanese 。 glyph (a small ring). Its tile is one 8x8 2bpp glyph at 0xAA31B, found by searching the ROM
+# for the ring's bitmap (it is the only copy), so replacing those 16 bytes turns every full stop the game draws - in
+# dialogue, in the menus and in item descriptions - into a period. Residual Japanese text that ends in 。 now ends in a
+# period, which reads correctly until those strings are translated (docs/playtest-rc1.md, class A).
+PERIOD_GLYPH = 0xAA31B
+PERIOD_OLD = bytes.fromhex("00000000000000000000606090906060")
+PERIOD_NEW = bytes.fromhex("00000000000000000000000030303030")   # a 2x2 dot on the baseline
+
+
 def apply_code_patches(image):
     for offset, old, new, why in CODE_PATCHES:
         got = image[offset]
         if got != old:
             raise SystemExit(f"code patch at {offset:#08x} expected {old:#04x}, found {got:#04x} ({why})")
         image[offset] = new
-    print(f"== applied {len(CODE_PATCHES)} code patch(es)")
+    got = bytes(image[PERIOD_GLYPH:PERIOD_GLYPH + 16])
+    if got != PERIOD_OLD:
+        raise SystemExit(f"period glyph at {PERIOD_GLYPH:#08x} expected the 。 ring, found {got.hex()}")
+    image[PERIOD_GLYPH:PERIOD_GLYPH + 16] = PERIOD_NEW
+    print(f"== applied {len(CODE_PATCHES)} code patch(es) and the period glyph")
 
 
 def run(script, *args):

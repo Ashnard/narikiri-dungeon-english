@@ -42,12 +42,15 @@ for _c in range(0x41, 0x5B):          # A-Z
 for _c in range(0x30, 0x3A):          # 0-9
     ENGLISH[chr(_c)] = _c
 ENGLISH.update({
-    "!": 0x21, "(": 0x28, ")": 0x29, "+": 0x2B, "=": 0x2D, "/": 0x2F,
+    "!": 0x21, "(": 0x28, ")": 0x29, "+": 0x2B, "=": 0x3D, "/": 0x2F,
     ":": 0x3A, "<": 0x3C, ">": 0x3E, "?": 0x3F,
     ",": 0x2E,      # verified by probe: 0x2E draws a comma (0x2C draws a caret)
-    ".": 0xA1,      # 。 - the font has no ASCII full stop; 0xA1 is the closest mark.
+    ".": 0xA1,      # the 。 code, whose glyph build.py now replaces with a period (PERIOD_GLYPH)
 })
 # Verified by rendering probes:
+#   "=" was mapped to 0x2D, which draws a hyphen; 0x3D is the font's own "=" glyph (30 uses in the corpus).
+#   "." stays on 0xA1 because the font has no ASCII full stop of its own - build.py redraws that one tile instead of
+#   remapping the character, so every 。 drawn anywhere (dialogue, menus, item text) becomes a period.
 #   0x02 ALONE is the page break (it is not a period) - the game's own pages are "text A1 02".
 #   "|" = page break, encoded as a single 0x02. Write "." before it when the page should end with a full stop.
 #   English glyphs are single width, so a line holds exactly 16 characters and the engine wraps automatically.
