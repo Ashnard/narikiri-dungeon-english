@@ -806,5 +806,8 @@
 # the text: 0x14A3B and 0x14AA8. One page each, two lines, {27} is the heart glyph the font has.
 014A40	ODD, THEY SAY.  SO ODD.
 014AA8	GREAT ABSORB.   NOW FLEX.
-014AC9	LIVELY TOMBOY.  CALM DOWN?
+014AC9	LIVELY TOMBOY   NEEDS TO CALM?
+# The tail of this string is also an ADVICE line: the status screen shows a personality blurb and then an advice phrase
+# that lives at 0x14AE1, which is 24 bytes into THIS record. Translating it as one sentence therefore has to keep a
+# usable phrase at offset 24 - "CALM?" starts there, and the whole line still reads as a sentence.
 014AEB	FLIRTY...   BUT SMART {27}
