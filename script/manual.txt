@@ -72,7 +72,9 @@
 # keeps the real block and the filters drop the graphics around it.
 # ここは、ユークリッド村です。時空戦士のひとり、がくしゃの、クラースがすむ村です。クラースがここにかえってきてから、1年がすぎています。
 # (the JP run has a graphics prefix that decodes as nonsense before ここは - only the sentence is translated)
-08E85D	THIS IS EUCLID  VILLAGE.|CLAUS  THE      SCHOLAR LIVES.|A YEAR SINCE HE CAME BACK.|
+# The engine's pointer reads from 0x08E86B, fourteen bytes into the run, so the English has to start there; writing it
+# at 0x08E85D put it in front of the pointer and the entry box showed only the tail of the first page ("VILLAGE.").
+08E86B	EUCLID VILLAGE.|THE SCHOLAR|CLAUS LIVES.|A YEAR HAS GONE.
 08E8FB	{03D9}SAVE MODE?
 08E90D	K FOR KIKI
 08E919	WELL. SAVE IT.
