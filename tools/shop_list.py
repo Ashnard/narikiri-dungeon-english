@@ -29,8 +29,12 @@ BASE = 0x72            # base = header[0] + header[2]; the runs index BASE + slo
 SLOTS = 57             # the runs reach slot 56, so the code array is 57 bytes
 CODES = LIST + 3
 
-# One slot per distinct character the shop labels need. Slot 0 is the blank/space.
-ALPHABET = ' ABCDEFGHILMNORSTUY'
+# One slot per distinct character the shop labels need. **Slot 8 must stay a space**: the item rows on these screens are
+# drawn with tile `0x7A` (= slot 8) as the padding run between the item name and the quantity, and in the Japan dump that
+# slot holds `0xA5`, the middle dot `・`. Writing `H` there - which is where a plain A..Z alphabet puts it - made every
+# shop row read `BLUE GELHHHHHH30`. The play-test screenshots caught it.
+ALPHABET = 'ABCDEFGH' + ' ' + 'ILMNORSTUY'
+PAD_SLOT = 8
 
 # (run, count, English) - the count is the run's width and cannot change; short words are padded with spaces.
 RUNS = [
@@ -64,6 +68,10 @@ def check_alphabet() -> None:
         raise SystemExit(f'alphabet is missing {missing}')
     if len(RUNS) != 11:
         raise SystemExit('RUNS must cover the whole shop block (11 labels)')
+    if ALPHABET[PAD_SLOT] != ' ':
+        raise SystemExit('slot 8 must hold a space: it is the item rows\' padding tile (0x7A)')
+    if len(set(ALPHABET)) != len(ALPHABET):
+        raise SystemExit('alphabet has duplicate characters')
     for run, count, english in RUNS:
         if len(english) != count:
             raise SystemExit(f'{run:#06X}: {len(english)} characters in a {count} wide run')
