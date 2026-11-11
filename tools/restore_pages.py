@@ -73,11 +73,15 @@ def main():
         end = dump.find(b"\x00", addr)
         if end < 0:
             continue
-        jp02 = dump[addr:end].count(0x02)
+        jp_pages = dump[addr:end].split(b"\x02")
+        while jp_pages and not jp_pages[-1]:
+            jp_pages.pop()          # a trailing 0x02 is a final wait, not a page to reproduce
+        jp02 = len(jp_pages)
+        target = jp02 - 1
         en02 = ins.encode(en).count(0x02)
-        if jp02 <= en02:
+        if target <= en02:
             continue
-        need = jp02 - en02
+        need = target - en02
         new = split_once(en, need)
         if new is None:
             skipped.append((addr, jp02, en02, "no sentence boundary"))
