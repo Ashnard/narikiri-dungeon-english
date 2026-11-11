@@ -916,3 +916,56 @@ BYTES += [
      bytes.fromhex("7cfe7ec2763f7dfe30c2763f7afe82c2763f7bfe40c2763fcd0c0721f07e114082014000cd730621707e118082014001cd7306c31907cd0c07cd7306c31907"),
      "girl face: 0x7EF0 face + 0x7E70 font page split copy"),
 ]
+
+# --- the four remaining UI runs (review queue 1) ---------------------------------------------------------
+# 1) The form/stats panel (0x12607, base 0x8D) has 23 unused slots. Seven of them become the letters and
+#    space the two costume-restriction labels need; the run counts are fixed at 9, so the labels are
+#    `B ONLY` and `G ONLY` padded with the new space slot.
+BYTES += [
+    (0x1260B, bytes.fromhex("D2 A6 BE DD C0 B8 BC C3 11 BB C5 C6 D9 B6 D7"),
+     bytes.fromhex("42 47 BE DD C0 B8 4F 4E 4C BB C5 C6 59 B6 20"),
+     "form panel: unused slots -> B G O N L Y space"),
+    (0x125F3, bytes.fromhex("09 CD CE B4 CF 90 91 C3 BC D0"),
+     bytes.fromhex("09 8E 9C 94 95 96 9A 9C 9C 9C"), "form panel: boy only -> B ONLY"),
+    (0x125FD, bytes.fromhex("09 CD D1 B4 CF 90 91 C3 BC D0"),
+     bytes.fromhex("09 8F 9C 94 95 96 9A 9C 9C 9C"), "form panel: girl only -> G ONLY"),
+    # 2) The Druaga floor banner list (0x12D72, base 0x30) moves to bank 4's free gap and gains
+    #    N O T H I G space at slots 17..23. NOTHING (8) fits the 0x12D69 run; FLOOR needs a five-tile
+    #    run, so it moves to 0x13D80 and the 0x12D65 immediate is re-pointed.
+    (0x13D80, bytes(6), bytes.fromhex("05 48 49 42 42 4A"), "Druaga floor run -> FLOOR"),
+    (0x36B09, bytes.fromhex("65 6D"), bytes.fromhex("80 7D"), "Druaga floor run pointer -> 0x7D80"),
+]
+
+# 2) order/possession panel: `オーダメイド` (6 tiles) -> CUSTOM, by appending C U S T O M to the list.
+ORDER_MADE = {
+    "name": "order/possession panel (order made)",
+    "relocate": (0x13C4D, 0x36BF9),
+    "base": 0x92,
+    "raw_glyphs": bytes.fromhex(
+        "20 01 72"
+        "BC AE 0D 78 B0 F1 95 75 F5 C0 BA C4 B1 D8 CF BE DD BD D9 14 B7"
+        "43 55 53 54 4F 4D"
+        "00"),
+    "raw": [
+        (0x11894, bytes.fromhex("06 95 96 97 98 99 9A"),
+         "A7 A8 A9 AA AB AC", "order made -> CUSTOM"),
+    ],
+}
+SCREENS.append(ORDER_MADE)
+
+# 3) Druaga floor banner list: `フロア` -> FLR (in place) and `なにもありません` -> NOTHING (8 tiles).
+DRUAGA_PANEL = {
+    "name": "Druaga floor banner panel",
+    "relocate": (0x13D59, 0x36965),
+    "base": 0x30,
+    "raw_glyphs": bytes.fromhex(
+        "20 01 10"
+        "F5 9C 74 B0 E7 C9 5F 8F 9E C5 C6 D3 B1 D8 CF BE DD"
+        "4E 4F 54 48 49 47 20 46 4C 52"
+        "00"),
+    "raw": [
+        (0x12D69, bytes.fromhex("08 39 3A 3B 3C 3D 3E 3F 40"),
+         "41 42 43 44 45 41 46 47", "Druaga empty line -> NOTHING"),
+    ],
+}
+SCREENS.append(DRUAGA_PANEL)

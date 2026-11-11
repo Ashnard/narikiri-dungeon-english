@@ -628,6 +628,41 @@ def t_battle_effects():
     return f"{len(BATTLE_EFFECT_LABELS)} effect label(s) fit the battle panel"
 
 
+def t_remaining_ui_runs():
+    """The four review-queue UI labels must draw their English and their uploader pointers must be live."""
+    import menu
+    import charmap_solved as cs
+    built = (ROOT / "build" / "topnd_en.gbc").read_bytes()
+
+    def decode(run, lst, base):
+        count = built[run]
+        return "".join(cs.CMAP.get(built[lst + 3 + (tile - base)], "?")
+                       for tile in built[run + 1:run + 1 + count])
+
+    by_name = {screen["name"]: screen for screen in menu.SCREENS}
+    order = by_name["order/possession panel (order made)"]
+    druaga = by_name["Druaga floor banner panel"]
+    checks = [
+        ("form panel B ONLY", 0x125F3, 0x12607, 0x8D, "B ONLY"),
+        ("form panel G ONLY", 0x125FD, 0x12607, 0x8D, "G ONLY"),
+        ("order made CUSTOM", 0x11894, order["relocate"][0], order["base"], "CUSTOM"),
+        ("Druaga NOTHING", 0x12D69, druaga["relocate"][0], druaga["base"], "NOTHING"),
+        ("Druaga FLOOR", 0x13D80, druaga["relocate"][0], druaga["base"], "FLOOR"),
+    ]
+    bad = []
+    for label, run, lst, base, want in checks:
+        got = decode(run, lst, base).strip()
+        if got != want:
+            bad.append(f"{label}: {got!r}, expected {want!r}")
+    for site, want, why in [(0x36BF9, bytes.fromhex("4D 7C"), "order list"),
+                            (0x36B09, bytes.fromhex("80 7D"), "Druaga floor run")]:
+        if built[site:site + 2] != want:
+            bad.append(f"{why} pointer at {site:#07X} is {built[site:site + 2].hex(' ')}, expected {want.hex(' ')}")
+    if bad:
+        raise RuntimeError("; ".join(bad[:4]))
+    return f"{len(checks)} UI run(s) draw English"
+
+
 def t_map_names():
     """The map screen's place names must be English, followed the way the game addresses them.
 
@@ -716,6 +751,7 @@ def main():
     check("shop glyph list is English", t_shop_labels)
     check("banner pages fit their box", t_banner_pages)
     check("battle effect labels fit the panel", t_battle_effects)
+    check("remaining UI runs draw English", t_remaining_ui_runs)
     check("menu lists stay off the name field", t_name_field)
     check("form descriptions fill the text field", t_form_descriptions)
     check("item names are the full words", t_item_names)
