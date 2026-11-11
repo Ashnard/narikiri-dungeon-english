@@ -172,7 +172,7 @@ nouns. The ones our text uses:
 | パレス・セダム | PALACE SEDAM | (not named in the article) | was PALESSEDAM; パレス = Palace |
 | ユグドラシル | YGGDRASILL | Yggdrasill | was YGGDRASIL (one L) |
 | カーラーンの大樹 | KHARLAN TREE | Kharlan Tree | |
-| ミッドガルズ | MIDGALDS | (not named in the article) | our translation's spelling |
+| ミッドガルズ | MIDGARD | (not named in the article) | was MIDGALDS; the user's ruling (D33) fixed the shared spelling |
 
 ## Wiki cross-check: characters, terms and what changed (2026-11-15)
 
@@ -186,7 +186,23 @@ Source: <https://aselia.fandom.com/wiki/Tales_of_Phantasia:_Narikiri_Dungeon>.
 | パレス・セダム / パレス・グドラ | PALACE SEDAM / PALACE GUDORA | Palace Gudora | **Changed** PALESSEDAM/PALESGUDRA; パレス is "Palace", not "Paless". |
 | ユグドラシル | YGGDRASILL | Yggdrasill | **Changed** the one-L spelling in the two dialogue lines and the manual note. |
 | 魔科学 | MAGITECH | magitechnology | **Changed** MAGIC SCIENCE -> MAGITECH; the wiki's full word does not fit the fixed columns, and MAGITECH is the recognised short form. |
-| ノルン / ディオス / メルティア / アーチェ / ミント / チェスター / クラース / すず / ダオス | NORN / DIOS / MELTIA / ARCHE / MINT / CHESTER / CLAUS / SUZU / DHAOS | same | Keep. |
+| ノルン / ディオス / メルティア / アーチェ / ミント / チェスター / クラース / すず / ダオス | NORN / DIOS / MELTIA / ARCHE / MINT / CHESTER / **KLARTH** / SUZU / DHAOS | same | **Changed** CLAUS -> KLARTH (D33). `08246E` uses `KLART` because the 29-byte slot cannot take the H; every other row spells KLARTH. |
+
+## Name-consistency sweep (review 2026-11-11, D33)
+
+One spelling per unique name. These were the variants the review found in the corpus:
+
+| JP | Canonical | Was | Where / note |
+|---|---|---|---|
+| クラース | KLARTH (KLART at `08246E`) | CLAUS | 17 rows; D33 |
+| ミッドガルズ | MIDGARD | MIDGALDS | `08609C`, `0861AF` |
+| アルカジーナ | ARKADINA | ARCAGINA | 6 rows; the Chekhov *Seagull* allusion (her son is TREPLEV) |
+| アリサ | ARISA | ALISA | `0269CB` (`GRANNY TO ARISA`) |
+| アルベイン流 | ALBANE | ALBAIN | `0831D1` (Cless's family style) |
+| ビリリンリン | BIRIRIN | BIRIN / BIRINRIN / BIRIRIN | 5 mascot lines; the longest form that fits every slot |
+| ヴァルハラ町 | VALHALLA TOWN | SKY ALHALA TOWN | `0987E2`; the JP is すずの時空、ヴァルハラ町 |
+| ロバート | ROBERT | AMROBERT | `075DE3`; "I AM ROBERT", not a name |
+| 防御 | DEFENSE | DEFENCE | `09CDFC`; the other two rows already use DEFENSE |
 
 The four gameplay terms in the article (Petit LMBS, magitechnology, mana, Parent) are lore/prose, not menu labels; the
 in-game text already uses MANA and MAGITECH.

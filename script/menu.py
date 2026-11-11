@@ -818,18 +818,24 @@ BYTES += [
     #   0x5E1E 0x11E1E  特技?ありません  -> NO SKILL
     #   0x5E02 0x11E02  ��んせ.け.けんが ひつよう  (untouched - still Japanese, see docs)
     #   0x5E12 0x11E12  ????????       (the '?' placeholder, kept)
-    # Slots 0..3 must stay N O , C because the NO, and CP runs address those exact tiles; the kana at slots
-    # 6/12..15/22..25 must stay because the untranslated 0x11E02 run still draws them. Everything else becomes letters.
+    # Slots 0..3 must stay N O , C because the NO, and CP runs address those exact tiles. The 0x11E02 run
+    # now spells <MASTER NEEDED>, so slot 6 (was じ) is D; the remaining kana slots stay because nothing
+    # else reads them and they cost nothing.
     (0x11E27,
      bytes.fromhex("20 01 8D 4E 4F 2E 43 BC AE 0D 92 80 83 B0 3C CB C2 D6 B3 C5 7D 84 70 94 3E DD BE B9 07 3F 5B 5C B1 D8 CF 00"),
      bytes.fromhex(
         "20 01 8D"
-        # 0:N 1:O 2:, 3:C 4:G 5:T 6:じ 7:M 8:S 9:R 10:E 11:A 12:ひ 13:つ 14:よ 15:う
-        "4E 4F 2E 43 47 54 0D 4D 53 52 45 41 CB C2 D6 B3"
+        # 0:N 1:O 2:, 3:C 4:G 5:T 6:D 7:M 8:S 9:R 10:E 11:A 12:ひ 13:つ 14:よ 15:う
+        "4E 4F 2E 43 47 54 44 4D 53 52 45 41 CB C2 D6 B3"
         # 16:U 17:K 18:I 19:L 20:< 21:> 22:ん 23:せ 24:け 25:が 26:? 27..31: space
         "55 4B 49 4C 3C 3E DD BE B9 07 3F 20 20 20 20 20"
         "00"),
      "costume encyclopedia list -> alphabet (30 of 32 slots)"),
+    # The requirement line the page draws under the frame: 15 tiles, rewritten in place to <MASTER NEEDED>.
+    # Tiles: < M A S T E R space N E E D E D >
+    (0x11E02, bytes.fromhex("0F B3 C3 C4 F9 C5 F9 C5 C3 C6 00 00 B9 BA BB BC"),
+     bytes.fromhex("0F C1 B4 B8 B5 B2 B7 B6 C8 AD B7 B7 B3 B7 B3 C2"),
+     "encyclopedia: requirement run -> <MASTER NEEDED>"),
     (0x11DE6, bytes.fromhex("03 B1 B2 B3"), bytes.fromhex("03 B1 AE B2"), "encyclopedia: しょじ -> GOT"),
     (0x11DEA, bytes.fromhex("05 B4 B5 B6 B7 00"), bytes.fromhex("05 B4 B5 B2 B6 00"), "encyclopedia: マスター -> MSTR"),
     (0x11DF0, bytes.fromhex("11 B8 B9 BA BB BC BD B4 B5 B6 B7 BE B5 BF C0 B7 C1 C2"),
