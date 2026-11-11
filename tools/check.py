@@ -609,6 +609,58 @@ def t_map_names():
         raise RuntimeError(str(exc))
 
 
+# A duplicate that is data, not text. 0x06D163 is the five-byte graphics/data prefix in front of the Bifrost
+# banner; it merely decodes as kana, and the banner that follows it is translated separately.
+DUPLICATE_WAIVE = {0x06D163}
+
+
+def t_duplicate_text():
+    """A Japanese string must not survive in a second copy the corpus already translated.
+
+    The extractor gates banks 26/27/28/35/42 on prose markers, so a casual line or a room banner without a
+    verb ending was skipped even when the same bytes were already translated elsewhere. That is how the
+    dungeon ENTRY/PREP/FINAL banners and nine DRESS/REST room names stayed Japanese through RC15. This guard
+    compares every corpus string's bytes against the rest of the text regions, so the next such copy fails
+    here rather than in a play-test screenshot.
+    """
+    dump = ins.ROM.read_bytes()
+    built = (ROOT / "build" / "topnd_en.gbc").read_bytes()
+    rows = ins.load_translations()
+    corpus = {r[2] for r in rows}
+    index = {}
+    for name, _line, addr, _jp, en in rows:
+        end = dump.find(b"\x00", addr)
+        if end < 0 or end - addr < 6:
+            continue
+        key = dump[addr:end]
+        text = cs.decode(key, 0)
+        kana = sum(1 for ch in text if "\u3040" <= ch <= "\u30ff" or "\u4e00" <= ch <= "\u9fff")
+        if kana >= 4:
+            index.setdefault(key, (addr, en, text))
+    bad = []
+    for key, (origin, en, text) in index.items():
+        pos = 0
+        while True:
+            i = dump.find(key, pos)
+            if i < 0:
+                break
+            pos = i + 1
+            if i in corpus or i in DUPLICATE_WAIVE:
+                continue
+            if i and dump[i - 1] != 0x00:
+                continue
+            if dump[i + len(key)] != 0x00:
+                continue
+            if not cs.in_text_region(i) or i // 0x4000 not in cs.TEXT_BANKS:
+                continue
+            if built[i:i + len(key)] != key:
+                continue
+            bad.append(f"{i:#07X} still has {text[:40]!r} (translated at {origin:#07X}, {en[:40]!r})")
+    if bad:
+        raise RuntimeError("; ".join(bad[:5]))
+    return f"{len(index)} corpus string(s) have no untranslated copy"
+
+
 def main():
     fast = "--fast" in sys.argv
     print("== checks")
@@ -621,6 +673,7 @@ def main():
     check("build touches only translated bytes", t_only_translated_bytes)
     check("bank id bytes are untouched", t_bank_headers)
     check("data-prefix record bytes are untouched", t_data_prefix)
+    check("no translated string survives in an untranslated copy", t_duplicate_text)
     check("no page breaks inside a word", t_no_word_splits)
     check("menu screens are in the build", t_menu_applied)
     check("shop glyph list is English", t_shop_labels)

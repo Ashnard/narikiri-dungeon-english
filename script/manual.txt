@@ -255,14 +255,17 @@
 0745FD	THIS IS         VALHALLA. POOR  |EXILED LIVE     HERE. AND WAR.
 # The sign ends with the shop name "EVER GREEN", not an adjective.
 07438C	EVER GREEN|PLANT CARE.
-# おもってほしかった - a wish, not a claim.
-07550D	I WANTED HER TO THINK ME A GOOD MOTHER.
+# おもってほしかった - a wish, not a claim. Keep the whole monologue: an earlier accuracy pass kept only
+# the wish sentence and dropped the drug, the herb-healer past and the confession that carry the scene.
+07550D	......, ......|THIS FLOWER...|IN A LIQUID...|BAD MEDICINE...|IT RUINS ALL. A DEVIL DRUG.|I WAS ONCE A    HERB HEALER...|I DID GOOD AND  BAD...|CRUEL WOMAN. I  DID ALL TO      LIVE.|BUT...|I WANTED HER   |TO THINK ME A  |GOOD MOTHER.|
 # とりもどせないから、うつくしい - beautiful *because* you cannot get them back.
 07569A	TIER FLOWER...|FLOWER OF TEARS.|ASK NO MORE...|SOME TRUTHS ARE HIDDEN.|KEEP THEM.|LOST, THEY STAY BEAUTIFUL.|
-# なにが いいたいのか、きいてやるよ - an offer to listen, not a rebuke.
-074E32	I WILL HEAR YOU OUT.
-# また、あそびたいなぁ - wistful, not a question to the player.
-075C53	MISS PLAYING.
+# なにが いいたいのか、きいてやるよ - an offer to listen, not a rebuke. The full translation stands; only
+# the last page changed, so the exchange about the father and the worries is not lost.
+074E32	{05E803} AND {05E806}?|HUH... YOU HAVE WORRIES TOO.|DAD ASKED ME,   RIGHT?|I WILL LISTEN.|
+# また、あそびたいなぁ - wistful, not a question to the player. Keep Francine's name and the place she
+# went; "MISS PLAYING" alone lost both.
+075C53	WHERE ARE YOU,  FRANCINE?|I MISS YOU...|
 
 # --- bank 30: ninja village ---
 # とうちゃんは とっくに あのよに - dad died long ago, which the next line depends on.
@@ -281,7 +284,7 @@
 
 # --- bank 33: shop and costume dialogue ---
 0840B7	EVER GREEN|PLANT CARE.
-084987	{03D9}{04D9} WEARS THE    FISH SUIT.
+084987	{03D9}{04D9} WEARS A      FISH SUIT.|PERFECT!|BUT SOME DAYS   NOTHING BITES.|PATIENCE...|
 # ゲイでは ないですよ - the げい/ゲイ pun: "it is not THAT kind", not "that way".
 0851BF	YEAH! NOW I AM   WARMED UP!      |NEXT, CUTE      ANIMAL TRICKS!  |GO, TRAINER!
 08482A	SO MANY ANGLERS PLEASES ME.
@@ -811,3 +814,90 @@
 # that lives at 0x14AE1, which is 24 bytes into THIS record. Translating it as one sentence therefore has to keep a
 # usable phrase at offset 24 - "CALM?" starts there, and the whole line still reads as a sentence.
 014AEB	FLIRTY...   BUT SMART {27}
+
+# === review 2026-11-11: the duplicate strings and dungeon banners the prose gate skipped ==================
+# These rows live in script/bank_extra.txt. Wording follows the copy the corpus already shipped, so a scene
+# that reaches either copy draws the same English. Dungeon banners use the same ENTRY / PREP / FINAL pattern
+# as MUSPEL, NIFLHEIM, NIDAVELL, HELL and BIFROST.
+069941	{03D9}DRESS
+069B86	{04D9}... AND {04DA}...|
+06CA6F	{03D9}DRESS
+06CA77	{03D9}REST
+06D453	{03D9}DRESS
+06D45B	{03D9}REST
+06D85D	{03D9}EEK, FOUND ME!|
+06D872	TAKE IT!|
+06D919	AAH! SO SCARY!  I RUN!
+06E475	{03D9}DRESS
+06E47D	{03D9}REST
+06EF94	REQUEST 26|OVER...|
+06EFAC	<REWARD> 0 GALD.|
+06FAAE	{03D9}DRESS
+06FAED	{03D9}REST
+06FE8F	{03D9}EEK, FOUND ME!|
+06FEA5	TAKE IT!|
+070E6E	{03D9}DRESS
+070E76	{03D9}REST
+07137F	{03D9}EEK, FOUND ME!|
+071394	TAKE IT!|
+07143B	AAH! SO SCARY!  I RUN!
+07202B	{03D9}DRESS
+072033	{03D9}REST
+073620	{03D9}DRESS
+073628	{03D9}REST
+08E961	EVER GREEN|PLANT CARE.
+08EC8E	{03D9}...WHAT KIND OF COSTUME?|
+08EE59	REQUEST 12 DONE!
+08EE6C	<REWARD> 400    GALD.|
+08F395	REQUEST 16 DONE!
+08F5ED	REQUEST 17 DONE!
+08FB07	<HOW TO MAKE A  SPECIAL JOB>|
+08FB27	{05C032} = {05C01D} + ?|
+08FB3F	{05C04E} = ? + {05C049}|
+08FB57	{05C04F} = ? + {05C028}|
+08FB6F	{05C033} = ? + {05C00F}|
+08FB87	{05C034} = ? + {05C042}|
+08FB9F	{05C050} = ? + {05C027}|
+0AB5AD	STG.|
+0AB5C3	STG.|
+0AB5D8	STG.|
+0AB5ED	STG.|
+0AB600	STG.|
+0ABCF5	{03D9}DRESS
+0ABCFD	{03D9}REST
+0698F2	{03D9}CHAOS ENTRY
+06992F	{03D9}CHAOS PREP
+069949	{03D9}CHAOS FINAL
+06CA42	{03D9}ELEC ENTRY
+06CA5D	{03D9}ELEC PREP
+06CA81	{03D9}ELEC FINAL
+06D433	{03D9}DARK ENTRY
+06D442	{03D9}DARK PREP
+06D465	{03D9}DARK FINAL
+06E453	{03D9}DEMON ENTRY
+06E463	{03D9}DEMON PREP
+06E487	{03D9}DEMON FINAL
+06FA8E	{03D9}SPIRIT ENTRY
+06FA9D	{03D9}SPIRIT PREP
+06FAF7	{03D9}SPIRIT FINAL
+070E52	{03D9}MYSTIC TWR
+070E5F	{03D9}MYSTIC PREP
+070E80	{03D9}MYSTIC FINAL
+07200D	{03D9}RUINS ENTRY
+07201B	{03D9}RUINS PREP
+07203D	{03D9}RUINS FINAL
+0735F4	{03D9}ZODIAC ENTRY
+07360F	{03D9}ZODIAC PREP
+073632	{03D9}ZODIAC FINAL
+0ABCD3	{03D9}FIRE ENTRY
+0ABCE3	{03D9}FIRE PREP
+0ABD07	{03D9}FIRE FINAL
+
+# === review 2026-11-11: typography and a currency term ===================================================
+# "ISNO" was a missing space; "DAY.I" and "TOO.PLEASE" fused a sentence boundary. GLD -> GALD in the two
+# Silver reward rows, matching every other reward line (the item names keep GLD where the 3-4 byte slot needs it).
+075F05	ME? A PICTURE   IS NO USE.|WORTH NOTHING!  HA HA!|FINE, DRAW      QUICKLY!|
+075C87	DAD WONT PLAY   WITH ME.|HE DIGS ALL     DAY. I AM BORED.
+076735	WHY A DOG DAD?|EVEN MARRIED    ONES...|THERE ARE       THINGS UNSAID!|I AM MOST       UNHAPPY!|..., ...|...YOU TWO,     TOO. PLEASE.|FIND FRANCINE.|SHE WILL NOT    COME BACK.
+08F3A8	<REWARD>, 1000  GALD.|
+08F600	<REWARD>, 6000  GALD.|
