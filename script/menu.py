@@ -127,6 +127,28 @@ ITEMS = {
 }
 SCREENS.append(ITEMS)
 
+# The panel behind the item rows' empty-list line. Its list at 0x12701 already carries S A R U W I N at
+# slots 31..37 (the earlier label work), and the run 0x126B6 still draws `なにもありません`. O T H G and a
+# space are appended at slots 38..42 (tiles 0xD8..0xDC, still below the name field at 0xE0), the list moves
+# into bank 4's free gap, and the one uploader immediate is re-pointed. The run is 8 tiles, so NOTHING fits
+# exactly.
+EMPTY_LINE = {
+    "name": "item/label panel empty line",
+    "relocate": (0x13FC5, 0x2DA2A),
+    "base": 0xB2,
+    "raw_glyphs": bytes.fromhex(
+        "20 01 92"
+        "0D 1D DD B1 C3 C5 C6 D3 D8 CF BE BC AE DC C0 BD 7D 80 84 70 B0 94 A6 B8 11 BB C2 92 83 9D FD"
+        "53 41 52 55 57 49 4E"
+        "4F 54 48 47 20"
+        "00"),
+    "raw": [
+        (0x126B6, bytes.fromhex("08 B7 B8 B9 B5 BA BB BC B4"),
+         "D7 D8 D9 DA D6 D7 DB DC", "empty line -> NOTHING "),
+    ],
+}
+SCREENS.append(EMPTY_LINE)
+
 # Formation page. Its tab and its "formation leader" header are one frame row at 0x11A18, and both words come from a
 # six-glyph list at 0x11A93: prefix `20 01 24`, then た れ つ リ ー ダ, base tile 0x44. The い of たいれつ is drawn from
 # another upload (tile 0xF9), so the row is た[い]れつ. Six slots only fit six distinct letters, so the wording is
@@ -580,7 +602,7 @@ SCREENS.append(SKILLS_PAGE)
 # the tab (cols 1..3) and the header (cols 12..14) plus the trailing 3 cells at 16..18 that read ha-zu-su.
 EQUIP_PAGE = {
     "name": "equipment page (header remove label)",
-    "relocate": (0x13C00, 0x227A3),
+    "relocate": (0x13C80, 0x227A3),
     "base": 0x8D,
     "raw_glyphs": bytes([
         0x20, 0x01, 0x6D,                                  # prefix
@@ -591,9 +613,15 @@ EQUIP_PAGE = {
         0x7D, 0x80, 0x84, 0x70, 0x94, 0xBA, 0x0A, 0xB7, 0x1F, 0x08, 0xAE, 0xC1, 0xD8, 0xB8,
         0x1B, 0xD4, 0xBB, 0xBC, 0x0D, 0xC5, 0xC6, 0xD3, 0xB1, 0xCF, 0xBE, 0xDD, 0x14,
         0x4F, 0x46,                                        # slots 41..42 O F  -> tiles 0xB6,0xB7
+        0x4E, 0x20, 0x55, 0x49,                            # slots 43..46 N space U I -> tiles 0xB8..0xBB
     ]),
     "frame_at": 0x117E9,
     "frame": {0: "0E 8D 8E 8F 0E 00 00 00 00 00 0E 00 8D 8E 8F 00 B6 B7 B7 0E"},
+    "raw": [
+        # EQPできません -> NO EQUIP (the run is 8 tiles; N/space/U/I are the four appended slots)
+        (0x118C4, bytes.fromhex("08 8D 8E 8F B5 A2 B2 B3 B4"),
+         "B8 B6 B9 8D 8E BA BB 8F", "equipment: EQPできません -> NO EQUIP"),
+    ],
 }
 SCREENS.append(EQUIP_PAGE)
 
