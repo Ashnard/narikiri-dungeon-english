@@ -936,6 +936,27 @@ BYTES += [
     (0x36B09, bytes.fromhex("65 6D"), bytes.fromhex("80 7D"), "Druaga floor run pointer -> 0x7D80"),
 ]
 
+# --- the battle item window's stale header row (window map 0x9C40) ---
+# The item page is copied as one block from the WRAM page buffer C35B to the window map at 9C40
+# (call site 483E, copy routine 0673). The first five source tiles are the stale `LTPHE` header; the
+# row above is filled with the blank tile 03 by the setup at 482A, so skipping the first five bytes of
+# THIS copy leaves the row blank and shifts the rest of the page by five, unchanged. The condition
+# checks source C35B and destination 9C40, so no other page copy is touched.
+BYTES += [
+    (0x483E, bytes.fromhex("CD 73 06"), bytes.fromhex("CD A3 20"),
+     "battle item: page copy -> skip the LTPHE row"),
+    (0x20A3, bytes(42),
+     bytes.fromhex("7C FE C3 20 22 7D FE 5B 20 1D 7A FE 9C 20 18 7B FE 40 20 13 "
+                   "7D C6 05 6F 7B C6 05 5F 79 D6 05 4F 78 DE 00 47 C3 73 06 C3 73 06"),
+     "battle item: blank row 9C40 by skipping 5 bytes of the page copy (0673)"),
+    (0x4843, bytes.fromhex("CD 16 0E"), bytes.fromhex("CD D0 20"),
+     "battle item: page copy (0E16 path) -> skip the LTPHE row"),
+    (0x20D0, bytes(42),
+     bytes.fromhex("7C FE C3 20 22 7D FE 5B 20 1D 7A FE 9C 20 18 7B FE 40 20 13 "
+                   "7D C6 05 6F 7B C6 05 5F 79 D6 05 4F 78 DE 00 47 C3 16 0E C3 16 0E"),
+     "battle item: blank row 9C40 by skipping 5 bytes of the page copy (0E16)"),
+]
+
 # 2) order/possession panel: `オーダメイド` (6 tiles) -> CUSTOM, by appending C U S T O M to the list.
 ORDER_MADE = {
     "name": "order/possession panel (order made)",

@@ -663,6 +663,25 @@ def t_remaining_ui_runs():
     return f"{len(checks)} UI run(s) draw English"
 
 
+def t_ltphe_header():
+    """The battle item page must skip the stale five-tile LTPHE header row."""
+    built = (ROOT / "build" / "topnd_en.gbc").read_bytes()
+    checks = [
+        (0x483E, bytes.fromhex("CD A3 20"), "page copy call"),
+        (0x4843, bytes.fromhex("CD D0 20"), "0E16 copy call"),
+        (0x20A3, bytes.fromhex("7C FE C3 20 22"), "cave 0673"),
+        (0x20D0, bytes.fromhex("7C FE C3 20 22"), "cave 0E16"),
+    ]
+    bad = []
+    for site, want, why in checks:
+        got = built[site:site + len(want)]
+        if got != want:
+            bad.append(f"{why} at {site:#07X} is {got.hex(' ')}, expected {want.hex(' ')}")
+    if bad:
+        raise RuntimeError("; ".join(bad))
+    return "battle item header row is skipped"
+
+
 def t_map_names():
     """The map screen's place names must be English, followed the way the game addresses them.
 
@@ -752,6 +771,7 @@ def main():
     check("banner pages fit their box", t_banner_pages)
     check("battle effect labels fit the panel", t_battle_effects)
     check("remaining UI runs draw English", t_remaining_ui_runs)
+    check("battle item header row is skipped", t_ltphe_header)
     check("menu lists stay off the name field", t_name_field)
     check("form descriptions fill the text field", t_form_descriptions)
     check("item names are the full words", t_item_names)
