@@ -32,8 +32,14 @@ def candidates(page):
     return [m.end() for m in SENTENCE.finditer(page)]
 
 
-def split_once(en, need):
-    """Insert up to `need` page breaks at sentence boundaries. Returns the new string or None."""
+def split_once(en, need, slot=None):
+    """Insert up to `need` page breaks at sentence boundaries. Returns the new string, or None if none fit.
+
+    The right-hand page is re-flowed with `page_check.wrap_page`: a page always starts at column 0, so a
+    simple prefix cut shifts every 16-column boundary and can split a word. Re-flowing restores a space at
+    each boundary; if the resulting text no longer fits the slot, that candidate is skipped.
+    """
+    added = 0
     for _ in range(need):
         pages = en.split("|")
         best = None
@@ -41,8 +47,15 @@ def split_once(en, need):
             if pc.glyphs(page) < 8:
                 continue
             for pos in candidates(page):
-                left, right = page[:pos], page[pos:]
-                if pc.glyphs(left) < 3 or pc.glyphs(right.strip()) < 1:
+                left, right = page[:pos].rstrip(), pc.wrap_page(page[pos:].lstrip())
+                if pc.glyphs(left) < 3 or pc.glyphs(right) < 1:
+                    continue
+                if pc.splits(left) or pc.splits(right):
+                    continue
+                trial = pages[:]
+                trial[idx:idx + 1] = [left, right]
+                candidate = "|".join(trial)
+                if slot is not None and len(ins.encode(candidate)) > slot:
                     continue
                 # Prefer a split near the 32-glyph page size, then the longest page.
                 score = (abs(pc.glyphs(left) - 32), -pc.glyphs(page))
@@ -50,20 +63,20 @@ def split_once(en, need):
                 if best is None or cand[0] < best[0]:
                     best = cand
         if best is None:
-            return None
+            break
         _, idx, pos = best
         page = pages[idx]
-        left, right = page[:pos].rstrip(), page[pos:].lstrip()
-        if pc.glyphs(left) < 3 or pc.glyphs(right) < 1:
-            return None
+        left, right = page[:pos].rstrip(), pc.wrap_page(page[pos:].lstrip())
         pages[idx:idx + 1] = [left, right]
         en = "|".join(pages)
-    return en
+        added += 1
+    return en if added else None
 
 
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--apply", action="store_true", help="write script/page_breaks.txt")
+    ap.add_argument("--verbose", action="store_true", help="print every skipped row and why")
     args = ap.parse_args()
 
     dump = ins.ROM.read_bytes()
@@ -82,7 +95,7 @@ def main():
         if target <= en02:
             continue
         need = target - en02
-        new = split_once(en, need)
+        new = split_once(en, need, end - addr)
         if new is None:
             skipped.append((addr, jp02, en02, "no sentence boundary"))
             continue
@@ -98,8 +111,8 @@ def main():
     for addr, jp02, en02, new in applied[:10]:
         print(f"  {addr:06X} jp02={jp02} en02={en02} -> {new[:90]!r}")
     if skipped:
-        print("skipped examples:")
-        for addr, jp02, en02, why in skipped[:10]:
+        print("skipped:")
+        for addr, jp02, en02, why in (skipped if args.verbose else skipped[:10]):
             print(f"  {addr:06X} jp02={jp02} en02={en02} {why}")
 
     if args.apply:

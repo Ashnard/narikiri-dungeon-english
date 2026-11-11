@@ -2,7 +2,7 @@
 
 Unofficial English fan translation of **Tales of Phantasia: Narikiri Dungeon** (Game Boy Color, Namco, 2000): the
 source text and tools that build the patch. Japan-only release; the English game never existed, so every menu and
-line is a translation. Release candidate 21 is `dist/Narikiri Dungeon GBC English RC21.bps`.
+line is a translation. Release candidate 22 is `dist/Narikiri Dungeon GBC English RC22.bps`.
 
 **Just want to play?** Download the patch from [Releases](../../releases) and follow its README. This repository holds
 no game data you can play; you need your own dump of the Japanese game.
@@ -12,7 +12,7 @@ helps most.
 
 ## Translation status
 
-_**Release candidate 21:** every dialogue line, the nine pause-menu screens, the title, the name screen, the battle
+_**Release candidate 22:** every dialogue line, the nine pause-menu screens, the title, the name screen, the battle
 vocabulary and the narikiri change menu are English. The 2026-11-11 review closed the **duplicate-text** hole
 (46 strings the prose gate skipped), translated the **27 post-game dungeon banners**, added the remaining unique
 bank 26/27/28 prose, and reflowed **all 52 truncated costume-form descriptions** to two lines (the encyclopedia now
@@ -41,9 +41,9 @@ equipment page's `NO EQUIP` now draw English). See `docs/review-2026-11-11.md` f
 
 **Note for translators:** the game's font is uppercase only - there are no lowercase glyphs.
 
-Play release candidate 20: apply `dist/Narikiri Dungeon GBC English RC21.bps` to your own 2 MB dump (a BPS patcher, or a
+Play release candidate 22: apply `dist/Narikiri Dungeon GBC English RC22.bps` to your own 2 MB dump (a BPS patcher, or a
 web applier - the patch carries the source and target CRCs and checks both). The same build is also shipped as
-`dist/Narikiri Dungeon GBC English RC21.ips` for IPS-only tools. The rebuilt ROM is `build/topnd_en.gbc`. Open work and
+`dist/Narikiri Dungeon GBC English RC22.ips` for IPS-only tools. The rebuilt ROM is `build/topnd_en.gbc`. Open work and
 how to continue: **`docs/handoff.md`**; battle-name detail: **`docs/handoff-battle-names.md`**; known issues:
 **`docs/review-2026-11-11.md`** (plus `docs/release-notes-rc1.md` for the earlier candidate's history);
 detailed log: `docs/status.md`.
@@ -59,7 +59,7 @@ detailed log: `docs/status.md`.
 | `docs/re/` | Reverse-engineering notes: ROM layout, text engine, font/screen, headless emulator harness. |
 | `docs/decisions.md`, `docs/status.md` | Rulings with their reasons; current progress and open bugs. |
 | `docs/fonts.md` | Fonts used and their licences. |
-| `docs/review-2026-11-11.md` | The full translation review behind RC16-RC21: what was fixed and what is left. |
+| `docs/review-2026-11-11.md` | The full translation review behind RC16-RC22: what was fixed and what is left. |
 | `docs/release-notes-rc1.md` | What release candidate 1 contained, how it was verified, and its known issues. |
 | `AGENTS.md` | Instructions for coding agents (`CLAUDE.md` points to it). |
 | `.claude/agents/` | Subagent types (translator, reviewer, visual QA, playtester) with only the tools each needs. |
