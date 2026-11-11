@@ -591,6 +591,43 @@ def t_shop_labels():
     return ', '.join(text.strip() for text in labels.values())
 
 
+# The battle item window's left panel is 8 cells wide. These effect labels are text strings with a
+# `0x01` line break in Japanese; the translation must keep the break, or the one-line English runs under
+# the item list (the reported RC18 bug). Each line must also fit the 8-cell panel.
+BATTLE_EFFECT_LABELS = {
+    0x13E0F0: ("HP", "HEALED"),
+    0x13E0FB: ("TP", "HEALED"),
+    0x13E106: ("HP/TP", "HEAL"),
+    0x13E11C: ("STATS", "HEAL"),
+    0x13E12D: ("TP", "SINGLE"),
+    0x13E137: ("TP", "ALL"),
+    0x13E155: ("TP", "ENEMY"),
+    0x13E15F: ("TP", "ALL"),
+    0x13E169: ("TP", "NEARBY"),
+    0x13E173: ("TP", "FAR"),
+}
+
+
+def t_battle_effects():
+    """The battle item effect labels must keep their line break and fit the 8-cell panel."""
+    rows = {r[2]: r[4] for r in ins.load_translations()}
+    bad = []
+    for addr, lines in BATTLE_EFFECT_LABELS.items():
+        en = rows.get(addr)
+        if en is None:
+            bad.append(f"{addr:#07X} missing")
+            continue
+        parts = en.split("{01}")
+        if parts != list(lines):
+            bad.append(f"{addr:#07X} is {parts!r}, expected {list(lines)!r}")
+            continue
+        if any(len(part) > 8 for part in parts):
+            bad.append(f"{addr:#07X} has a line over 8 cells: {parts!r}")
+    if bad:
+        raise RuntimeError("; ".join(bad[:4]))
+    return f"{len(BATTLE_EFFECT_LABELS)} effect label(s) fit the battle panel"
+
+
 def t_map_names():
     """The map screen's place names must be English, followed the way the game addresses them.
 
@@ -678,6 +715,7 @@ def main():
     check("menu screens are in the build", t_menu_applied)
     check("shop glyph list is English", t_shop_labels)
     check("banner pages fit their box", t_banner_pages)
+    check("battle effect labels fit the panel", t_battle_effects)
     check("menu lists stay off the name field", t_name_field)
     check("form descriptions fill the text field", t_form_descriptions)
     check("item names are the full words", t_item_names)
