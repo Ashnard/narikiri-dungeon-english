@@ -992,10 +992,17 @@ BYTES += [
 BYTES += [
     (0x314BA, bytes.fromhex("CD 27 5B"), bytes.fromhex("CD C6 78"),
      "status page: blank stale tile 00 at entry"),
-    (0x338C6, bytes(20),
-     bytes.fromhex("3E 42 21 E0 78 11 00 90 01 10 00 CD DD 09 "
-                   "CD 27 5B C3 BD 54"),
-     "status page: blank VRAM 9000 (tile 00), run 5B27, resume 54BD"),
+    (0x338C6, bytes(51),
+     bytes.fromhex("3E 42 21 20 79 11 00 90 01 10 00 CD DD 09 "
+                   "3E 42 21 20 79 11 20 90 01 10 00 CD DD 09 "
+                   "21 40 79 11 B0 8F 01 30 00 2A 12 13 0B "
+                   "78 B1 20 F8 CD 27 5B C3 BD 54"),
+     "status page: blank tiles 00/02, restore H/P/T, run 5B27, resume 54BD"),
+    (0x33940, bytes(48), bytes.fromhex(
+        "00 00 62 62 62 62 62 62 7E 7E 62 62 62 62 62 62 "
+        "00 00 FC FC 66 66 66 66 64 64 78 78 60 60 F0 F0 "
+        "00 00 7E 7E D8 D8 18 18 18 18 18 18 18 18 10 10"),
+     "status page: H/P/T font tiles (0x48/0x50/0x54)"),
 ]
 
 # 2) order/possession panel: `オーダメイド` (6 tiles) -> CUSTOM, by appending C U S T O M to the list.

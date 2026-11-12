@@ -714,8 +714,15 @@ def t_encyclopedia_row14():
 
 
 STATUS_CAVE = bytes.fromhex(
-    "3E 42 21 E0 78 11 00 90 01 10 00 CD DD 09 "
-    "CD 27 5B C3 BD 54"
+    "3E 42 21 20 79 11 00 90 01 10 00 CD DD 09 "
+    "3E 42 21 20 79 11 20 90 01 10 00 CD DD 09 "
+    "21 40 79 11 B0 8F 01 30 00 2A 12 13 0B "
+    "78 B1 20 F8 CD 27 5B C3 BD 54"
+)
+STATUS_HPT = bytes.fromhex(
+    "00 00 62 62 62 62 62 62 7E 7E 62 62 62 62 62 62 "
+    "00 00 FC FC 66 66 66 66 64 64 78 78 60 60 F0 F0 "
+    "00 00 7E 7E D8 D8 18 18 18 18 18 18 18 18 10 10"
 )
 
 
@@ -727,12 +734,14 @@ def t_status_blank():
         bad.append(f"status entry is {built[0x314BA:0x314BD].hex(' ')}, expected CD C6 78")
     if built[0x338C6:0x338C6 + len(STATUS_CAVE)] != STATUS_CAVE:
         bad.append("status cave at 0x338C6 is missing or changed")
-    zero = built[0x338E0:0x338F0]
+    if built[0x33940:0x33940 + len(STATUS_HPT)] != STATUS_HPT:
+        bad.append("status H/P/T tile data at 0x33940 is missing or changed")
+    zero = built[0x33920:0x33930]
     if zero != bytes(len(zero)):
-        bad.append(f"zero source 0x338E0 holds {zero.hex(' ')}, expected 16 zero bytes")
+        bad.append(f"zero source 0x33920 holds {zero.hex(' ')}, expected 16 zero bytes")
     if bad:
         raise RuntimeError("; ".join(bad))
-    return "status page blanks tile 00 before it draws"
+    return "status page blanks tile 00 and restores H/P/T before it draws"
 
 
 TRIAL_ROOMS = [
