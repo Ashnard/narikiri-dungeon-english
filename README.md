@@ -83,7 +83,8 @@ cd <repo>
 #   (2097152 bytes, SHA-1 ef322f4160ceebd8da67758ebd73225190af6d23; the build refuses any other dump, see rom.sha1)
 python -X utf8 tools/check_rom.py                     # verifies the dump
 python -X utf8 tools/build.py                         # -> build/topnd_en.gbc
-python -X utf8 tools/check.py                         # 24 guards: text, slots, boot, menus, title art, battle names, name keys
+python -X utf8 tools/check.py                         # 29 guards: text, slots, boot, menus, title art, battle names, name keys, menu baseline
+python -X utf8 tools/snapshot_build.py 31             # -> build/topnd_en_rc31.gbc (per-RC immutable copy)
 python -X utf8 tools/make_ips.py --out dist/topnd_en_beta12.ips   # verified by applying it back
 ```
 
