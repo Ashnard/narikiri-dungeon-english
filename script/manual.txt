@@ -1027,3 +1027,13 @@
 00D5A6	ENTERTAIN.      PICTURE BOOKS.
 00D5EF	WEAK. STRONG.   LADIES.
 # (The two {04D9} name inserts restored by the review are the rows above, at 0699E8 and 0851BF.)
+
+# --- the six named trial rooms in Chaos Cave -----------------------------------------------
+# Room names, not dialogue. Each is the {03D9} control followed by the label; the longest fits exactly
+# (INSULATE/CARELESS are 8 bytes in a 10-byte slot).
+069902	{03D9}WISH RM
+06990D	{03D9}INSULATE
+069918	{03D9}CARELESS
+069923	{03D9}MIRROR
+06CA52	{03D9}FORTUNE
+073603	{03D9}FLATTERY

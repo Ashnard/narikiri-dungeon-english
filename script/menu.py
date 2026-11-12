@@ -957,6 +957,25 @@ BYTES += [
      "battle item: blank row 9C40 by skipping 5 bytes of the page copy (0E16)"),
 ]
 
+# --- the encyclopedia's stale third line (row 14) ---
+# The page entry at 0x10A00 is the costume encyclopedia. Its frame only writes borders and its own
+# rows; the row that keeps the change menu detail page's leftovers is made of the fixed tiles
+# 0x8D..0x9C (VRAM 0x88D0..0x89CF under both tile-addressing modes). The page itself never uses that
+# range - its glyph list starts at 0xAD and its frame tiles are 0x28..0x3C - so blanking the 16 tiles
+# at page entry removes the leftovers without touching a label. The uploader is the page's own
+# `CALL 09DD` (A=0x42, source in the current bank 4); the zero source is the 96-byte ROM run at
+# 0x13661 (bank 4 CPU 0x7661), copied 3 times as 96+96+64 bytes.
+BYTES += [
+    (0x10A00, bytes.fromhex("21 27 5E"), bytes.fromhex("CD 61 00"),
+     "encyclopedia: page entry -> blank the stale row-14 tiles"),
+    (0x61, bytes(48),
+     bytes.fromhex("3E 42 21 61 76 11 D0 88 01 60 00 CD DD 09 "
+                   "3E 42 21 61 76 11 30 89 01 60 00 CD DD 09 "
+                   "3E 42 21 61 76 11 90 89 01 40 00 CD DD 09 "
+                   "21 27 5E C3 03 4A"),
+     "encyclopedia: blank VRAM 88D0..89CF (tiles 8D..9C) then run the page entry"),
+]
+
 # 2) order/possession panel: `オーダメイド` (6 tiles) -> CUSTOM, by appending C U S T O M to the list.
 ORDER_MADE = {
     "name": "order/possession panel (order made)",

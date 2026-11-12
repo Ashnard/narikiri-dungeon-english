@@ -682,6 +682,63 @@ def t_ltphe_header():
     return "battle item header row is skipped"
 
 
+ROW14_CAVE = bytes.fromhex(
+    "3E 42 21 61 76 11 D0 88 01 60 00 CD DD 09 "
+    "3E 42 21 61 76 11 30 89 01 60 00 CD DD 09 "
+    "3E 42 21 61 76 11 90 89 01 40 00 CD DD 09 "
+    "21 27 5E C3 03 4A"
+)
+
+
+def t_encyclopedia_row14():
+    """The encyclopedia's stale row-14 tiles must be blanked at page entry.
+
+    The page never writes that row; it keeps the change-menu detail page's tiles 0x8D..0x9C. The
+    cave at 0x61 calls the page's own uploader three times, copying the 96-byte zero run at file
+    0x13661 (bank 4 CPU 0x7661) over VRAM 0x88D0..0x89CF, then runs the original `LD HL,5E27`.
+    """
+    built = (ROOT / "build" / "topnd_en.gbc").read_bytes()
+    bad = []
+    if built[0x10A00:0x10A03] != bytes.fromhex("CD 61 00"):
+        bad.append(f"page entry is {built[0x10A00:0x10A03].hex(' ')}, expected CD 61 00")
+    if built[0x61:0x61 + len(ROW14_CAVE)] != ROW14_CAVE:
+        bad.append("row-14 cave at 0x61 is missing or changed")
+    zero = built[0x13661:0x136C1]
+    if zero != bytes(len(zero)):
+        bad.append(f"zero source 0x13661 holds {zero[:8].hex(' ')}..., expected 96 zero bytes")
+    if bad:
+        raise RuntimeError("; ".join(bad))
+    return "encyclopedia row 14 is blanked through the page's uploader"
+
+
+TRIAL_ROOMS = [
+    (0x069902, "{03D9}WISH RM"),
+    (0x06990D, "{03D9}INSULATE"),
+    (0x069918, "{03D9}CARELESS"),
+    (0x069923, "{03D9}MIRROR"),
+    (0x06CA52, "{03D9}FORTUNE"),
+    (0x073603, "{03D9}FLATTERY"),
+]
+
+
+def t_trial_rooms():
+    """The six named trial rooms in Chaos Cave must be English.
+
+    They are room labels, not dialogue: the prose gate never extracted them, so they were the last pure
+    Japanese prose in the game after RC24. Their slots are 10/11 bytes; the {03D9} box control takes two.
+    """
+    built = (ROOT / "build" / "topnd_en.gbc").read_bytes()
+    bad = []
+    for addr, en in TRIAL_ROOMS:
+        want = ins.encode(en)
+        got = built[addr:addr + len(want)]
+        if got != want:
+            bad.append(f"{addr:#07X} is {got!r}, expected {want!r}")
+    if bad:
+        raise RuntimeError("; ".join(bad))
+    return f"{len(TRIAL_ROOMS)} trial-room labels are English"
+
+
 def t_map_names():
     """The map screen's place names must be English, followed the way the game addresses them.
 
@@ -771,7 +828,9 @@ def main():
     check("banner pages fit their box", t_banner_pages)
     check("battle effect labels fit the panel", t_battle_effects)
     check("remaining UI runs draw English", t_remaining_ui_runs)
+    check("trial-room labels are English", t_trial_rooms)
     check("battle item header row is skipped", t_ltphe_header)
+    check("encyclopedia row 14 is blanked", t_encyclopedia_row14)
     check("menu lists stay off the name field", t_name_field)
     check("form descriptions fill the text field", t_form_descriptions)
     check("item names are the full words", t_item_names)

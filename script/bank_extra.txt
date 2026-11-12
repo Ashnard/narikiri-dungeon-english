@@ -416,3 +416,13 @@
 06ACC8	(きるのだ!)。(しのびは、つねに ひじょうで、 なくては ならない!)。
 06D547	おまえら、<04C0>がを、しってんのか?。
 06E709	1,<04C0>がを、なぐる、2,ここは、ガマンする
+# --- review 2026-11-11, batch 3: the six named trial rooms in Chaos Cave ---------------------------------
+# These sit in the Chaos Cave room-name table between the entry and prep labels, so they were never in a
+# dialogue corpus. Meanings from the Japanese walkthrough: wish, insulation, carelessness, magical mirror,
+# vicissitudes, ingratiation.
+069902	<03D9>「ねがい」の ま
+06990D	<03D9>「ひふく」の ま
+069918	<03D9>「うかつ」の ま
+069923	<03D9>「まきょう」の ま
+06CA52	<03D9>「るてん」の ま
+073603	<03D9>「げいごう」の ま
