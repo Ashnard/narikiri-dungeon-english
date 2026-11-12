@@ -682,6 +682,68 @@ def t_ltphe_header():
     return "battle item header row is skipped"
 
 
+ROW14_CAVE = bytes.fromhex(
+    "3E 42 21 61 76 11 D0 88 01 60 00 CD DD 09 "
+    "3E 42 21 61 76 11 30 89 01 60 00 CD DD 09 "
+    "3E 42 21 61 76 11 90 89 01 40 00 CD DD 09 "
+    "21 27 5E C3 03 4A"
+)
+
+
+def t_encyclopedia_row14():
+    """The change-menu blank tile and the encyclopedia's stale row 14 must be cleared.
+
+    Tile 0x00 is the empty cell on the change menu list, detail and encyclopedia. Its source tile at
+    file 0xAA3AB is blanked, so the page's own upload writes a blank tile. The page entry also copies
+    a zero run over tiles 0x8D..0x9C (VRAM 0x88D0..0x89CF), which is the row the page never writes.
+    """
+    built = (ROOT / "build" / "topnd_en.gbc").read_bytes()
+    bad = []
+    if built[0x10A00:0x10A03] != bytes.fromhex("CD 61 00"):
+        bad.append(f"page entry is {built[0x10A00:0x10A03].hex(' ')}, expected CD 61 00")
+    if built[0x61:0x61 + len(ROW14_CAVE)] != ROW14_CAVE:
+        bad.append("row-14 cave at 0x61 is missing or changed")
+    if built[0xAA3AB:0xAA3AB + 16] != bytes(16):
+        bad.append("tile-00 source at 0xAA3AB is not blank")
+    zero = built[0x13661:0x136C1]
+    if zero != bytes(len(zero)):
+        bad.append(f"zero source 0x13661 holds {zero[:8].hex(' ')}..., expected 96 zero bytes")
+    if bad:
+        raise RuntimeError("; ".join(bad))
+    return "tile 00 source is blank and encyclopedia row 14 is cleared"
+
+
+STATUS_CAVE = bytes.fromhex(
+    "3E 42 21 20 79 11 00 90 01 10 00 CD DD 09 "
+    "3E 42 21 20 79 11 20 90 01 10 00 CD DD 09 "
+    "21 40 79 11 B0 8F 01 30 00 2A 12 13 0B "
+    "78 B1 20 F8 CD 27 5B C3 BD 54"
+)
+STATUS_HPT = bytes.fromhex(
+    "00 00 62 62 62 62 62 62 7E 7E 62 62 62 62 62 62 "
+    "00 00 FC FC 66 66 66 66 64 64 78 78 60 60 F0 F0 "
+    "00 00 7E 7E D8 D8 18 18 18 18 18 18 18 18 10 10"
+)
+
+
+def t_status_blank():
+    """The status-detail page's empty cells must be a blank tile, not the pause menu's glyph."""
+    built = (ROOT / "build" / "topnd_en.gbc").read_bytes()
+    bad = []
+    if built[0x314BA:0x314BD] != bytes.fromhex("CD C6 78"):
+        bad.append(f"status entry is {built[0x314BA:0x314BD].hex(' ')}, expected CD C6 78")
+    if built[0x338C6:0x338C6 + len(STATUS_CAVE)] != STATUS_CAVE:
+        bad.append("status cave at 0x338C6 is missing or changed")
+    if built[0x33940:0x33940 + len(STATUS_HPT)] != STATUS_HPT:
+        bad.append("status H/P/T tile data at 0x33940 is missing or changed")
+    zero = built[0x33920:0x33930]
+    if zero != bytes(len(zero)):
+        bad.append(f"zero source 0x33920 holds {zero.hex(' ')}, expected 16 zero bytes")
+    if bad:
+        raise RuntimeError("; ".join(bad))
+    return "status page blanks tile 00 and restores H/P/T before it draws"
+
+
 TRIAL_ROOMS = [
     (0x069902, "{03D9}WISH RM"),
     (0x06990D, "{03D9}INSULATE"),
@@ -695,8 +757,8 @@ TRIAL_ROOMS = [
 def t_trial_rooms():
     """The six named trial rooms in Chaos Cave must be English.
 
-    They are room labels, not dialogue: the prose gate never extracted them. This is the only text
-    change this baseline carries from RC25; it has no menu or tile-cave code.
+    They are room labels, not dialogue: the prose gate never extracted them, so they were the last pure
+    Japanese prose in the game after RC24. Their slots are 10/11 bytes; the {03D9} box control takes two.
     """
     built = (ROOT / "build" / "topnd_en.gbc").read_bytes()
     bad = []
@@ -708,37 +770,6 @@ def t_trial_rooms():
     if bad:
         raise RuntimeError("; ".join(bad))
     return f"{len(TRIAL_ROOMS)} trial-room labels are English"
-
-
-# The stable baseline deliberately keeps RC24's menu code. These are the entry points the later
-# releases patched; a future cherry-pick that touches one of them must fail here first.
-BASELINE_MENU = [
-    (0x10A00, bytes.fromhex("21 27 5E"), "costume-info page entry"),
-    (0x10A57, bytes.fromhex("CD 43 51"), "costume-info B branch"),
-    (0x314BA, bytes.fromhex("CD 27 5B"), "status page setup"),
-    (0x0673, bytes.fromhex("0B 04 0C"), "map copy entry"),
-    (0xAA3AB, bytes.fromhex("00 00 00 00 30 30 00 00 78 78 10 10 28 28 44 44"),
-     "costume-info tile source"),
-]
-
-
-def t_baseline_menu():
-    """The RC24 menu code must stay RC24.
-
-    RC25-RC29 added tile/cave patches at these sites; several of them changed menu navigation.
-    This baseline intentionally does not carry them, so pin the original bytes.
-    """
-    built = (ROOT / "build" / "topnd_en.gbc").read_bytes()
-    bad = []
-    for addr, want, why in BASELINE_MENU:
-        got = built[addr:addr + len(want)]
-        if got != want:
-            bad.append(f"{why} at {addr:#07X} is {got.hex(' ')}, expected {want.hex(' ')}")
-    if built[0x3F1F:0x3F40] != bytes(0x21):
-        bad.append("the 0x3F1F cave area is no longer zero")
-    if bad:
-        raise RuntimeError("; ".join(bad))
-    return "menu code is the RC24 baseline"
 
 
 def t_map_names():
@@ -811,6 +842,36 @@ def t_duplicate_text():
     return f"{len(index)} corpus string(s) have no untranslated copy"
 
 
+def t_baseline_menu():
+    """The unsafe RC26/B-return menu changes must not come back.
+
+    RC31 keeps RC24's navigation and the three screen-specific rescue patches (row 14 at 0x10A00,
+    the costume-info tile source at 0xAA3AB, and the status page at 0x314BA). The RC26 list-entry
+    caves and every attempted B-return/copy cave were navigation changes and stay out.
+    """
+    built = (ROOT / "build" / "topnd_en.gbc").read_bytes()
+    bad = []
+    unsafe = [
+        (0x35A15, bytes.fromhex("3E 01"), "change-menu list entry"),
+        (0x35A7D, bytes.fromhex("CD 5C 61"), "change-menu list blit call"),
+        (0x10A57, bytes.fromhex("CD 43 51"), "costume-info B branch"),
+        (0x0673, bytes.fromhex("0B 04 0C"), "map copy entry"),
+    ]
+    for addr, want, why in unsafe:
+        got = built[addr:addr + len(want)]
+        if got != want:
+            bad.append(f"{why} at {addr:#07X} is {got.hex(' ')}, expected {want.hex(' ')}")
+    if built[0x37625:0x37640] != bytes(0x1B):
+        bad.append("the RC26 bank-13 list cave area is no longer zero")
+    if built[0x3F1F:0x3F40] != bytes(0x21):
+        bad.append("the 0x3F1F B-return/header cave area is no longer zero")
+    if built[0x3F40] != 0x7C:
+        bad.append("girl-face hook at 0x3F40 is not intact")
+    if bad:
+        raise RuntimeError("; ".join(bad))
+    return "unsafe RC26/B-return menu changes are absent"
+
+
 def main():
     fast = "--fast" in sys.argv
     print("== checks")
@@ -830,9 +891,11 @@ def main():
     check("banner pages fit their box", t_banner_pages)
     check("battle effect labels fit the panel", t_battle_effects)
     check("remaining UI runs draw English", t_remaining_ui_runs)
-    check("battle item header row is skipped", t_ltphe_header)
     check("trial-room labels are English", t_trial_rooms)
-    check("menu code is the RC24 baseline", t_baseline_menu)
+    check("battle item header row is skipped", t_ltphe_header)
+    check("encyclopedia row 14 is blanked", t_encyclopedia_row14)
+    check("status page tile 00 is blanked", t_status_blank)
+    check("unsafe RC26/B-return menu changes are absent", t_baseline_menu)
     check("menu lists stay off the name field", t_name_field)
     check("form descriptions fill the text field", t_form_descriptions)
     check("item names are the full words", t_item_names)

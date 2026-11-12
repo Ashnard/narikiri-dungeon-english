@@ -957,6 +957,54 @@ BYTES += [
      "battle item: blank row 9C40 by skipping 5 bytes of the page copy (0E16)"),
 ]
 
+# --- the encyclopedia's stale third line (row 14) ---
+# The page entry at 0x10A00 is the costume encyclopedia. Its frame only writes borders and its own
+# rows; the row that keeps the change menu detail page's leftovers is made of the fixed tiles
+# 0x8D..0x9C (VRAM 0x88D0..0x89CF under both tile-addressing modes). The page itself never uses that
+# range - its glyph list starts at 0xAD and its frame tiles are 0x28..0x3C - so blanking the 16 tiles
+# at page entry removes the leftovers without touching a label. The uploader is the page's own
+# `CALL 09DD` (A=0x42, source in the current bank 4); the zero source is the 96-byte ROM run at
+# 0x13661 (bank 4 CPU 0x7661), copied 3 times as 96+96+64 bytes.
+BYTES += [
+    (0x10A00, bytes.fromhex("21 27 5E"), bytes.fromhex("CD 61 00"),
+     "encyclopedia: page entry -> blank the stale row-14 tiles"),
+    (0x61, bytes(48),
+     bytes.fromhex("3E 42 21 61 76 11 D0 88 01 60 00 CD DD 09 "
+                   "3E 42 21 61 76 11 30 89 01 60 00 CD DD 09 "
+                   "3E 42 21 61 76 11 90 89 01 40 00 CD DD 09 "
+                   "21 27 5E C3 03 4A"),
+     "encyclopedia: blank VRAM 88D0..89CF (tiles 8D..9C) then run the page entry"),
+]
+
+# The costume-info page's graphics upload writes the change menu's first font tile over VRAM 0x9000,
+# where every empty cell points. The exact 16-byte tile is at file 0xAA3AB; blanking the source stops
+# the grid of `x` at the upload, independently of the page-entry cave above.
+BYTES += [
+    (0xAA3AB, bytes.fromhex("00 00 00 00 30 30 00 00 78 78 10 10 28 28 44 44"),
+     bytes(16), "costume info: blank the tile-00 glyph source"),
+]
+
+# The status-detail page has the same blank-tile contract: every empty cell is tile 0x00, but the
+# pause-menu graphics leave a diagonal glyph there. Its setup at file 0x314A7 uploads graphics and the
+# status glyph list, then calls 0x5B27; that call is replaced by a cave which blanks VRAM 0x9000 through
+# the game's own 0x09DD uploader, runs 0x5B27, and resumes at 0x54BD. The cave and its zero source sit
+# in bank 12's zero tail.
+BYTES += [
+    (0x314BA, bytes.fromhex("CD 27 5B"), bytes.fromhex("CD C6 78"),
+     "status page: blank stale tile 00 at entry"),
+    (0x338C6, bytes(51),
+     bytes.fromhex("3E 42 21 20 79 11 00 90 01 10 00 CD DD 09 "
+                   "3E 42 21 20 79 11 20 90 01 10 00 CD DD 09 "
+                   "21 40 79 11 B0 8F 01 30 00 2A 12 13 0B "
+                   "78 B1 20 F8 CD 27 5B C3 BD 54"),
+     "status page: blank tiles 00/02, restore H/P/T, run 5B27, resume 54BD"),
+    (0x33940, bytes(48), bytes.fromhex(
+        "00 00 62 62 62 62 62 62 7E 7E 62 62 62 62 62 62 "
+        "00 00 FC FC 66 66 66 66 64 64 78 78 60 60 F0 F0 "
+        "00 00 7E 7E D8 D8 18 18 18 18 18 18 18 18 10 10"),
+     "status page: H/P/T font tiles (0x48/0x50/0x54)"),
+]
+
 # 2) order/possession panel: `オーダメイド` (6 tiles) -> CUSTOM, by appending C U S T O M to the list.
 ORDER_MADE = {
     "name": "order/possession panel (order made)",
