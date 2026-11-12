@@ -682,6 +682,65 @@ def t_ltphe_header():
     return "battle item header row is skipped"
 
 
+TRIAL_ROOMS = [
+    (0x069902, "{03D9}WISH RM"),
+    (0x06990D, "{03D9}INSULATE"),
+    (0x069918, "{03D9}CARELESS"),
+    (0x069923, "{03D9}MIRROR"),
+    (0x06CA52, "{03D9}FORTUNE"),
+    (0x073603, "{03D9}FLATTERY"),
+]
+
+
+def t_trial_rooms():
+    """The six named trial rooms in Chaos Cave must be English.
+
+    They are room labels, not dialogue: the prose gate never extracted them. This is the only text
+    change this baseline carries from RC25; it has no menu or tile-cave code.
+    """
+    built = (ROOT / "build" / "topnd_en.gbc").read_bytes()
+    bad = []
+    for addr, en in TRIAL_ROOMS:
+        want = ins.encode(en)
+        got = built[addr:addr + len(want)]
+        if got != want:
+            bad.append(f"{addr:#07X} is {got!r}, expected {want!r}")
+    if bad:
+        raise RuntimeError("; ".join(bad))
+    return f"{len(TRIAL_ROOMS)} trial-room labels are English"
+
+
+# The stable baseline deliberately keeps RC24's menu code. These are the entry points the later
+# releases patched; a future cherry-pick that touches one of them must fail here first.
+BASELINE_MENU = [
+    (0x10A00, bytes.fromhex("21 27 5E"), "costume-info page entry"),
+    (0x10A57, bytes.fromhex("CD 43 51"), "costume-info B branch"),
+    (0x314BA, bytes.fromhex("CD 27 5B"), "status page setup"),
+    (0x0673, bytes.fromhex("0B 04 0C"), "map copy entry"),
+    (0xAA3AB, bytes.fromhex("00 00 00 00 30 30 00 00 78 78 10 10 28 28 44 44"),
+     "costume-info tile source"),
+]
+
+
+def t_baseline_menu():
+    """The RC24 menu code must stay RC24.
+
+    RC25-RC29 added tile/cave patches at these sites; several of them changed menu navigation.
+    This baseline intentionally does not carry them, so pin the original bytes.
+    """
+    built = (ROOT / "build" / "topnd_en.gbc").read_bytes()
+    bad = []
+    for addr, want, why in BASELINE_MENU:
+        got = built[addr:addr + len(want)]
+        if got != want:
+            bad.append(f"{why} at {addr:#07X} is {got.hex(' ')}, expected {want.hex(' ')}")
+    if built[0x3F1F:0x3F40] != bytes(0x21):
+        bad.append("the 0x3F1F cave area is no longer zero")
+    if bad:
+        raise RuntimeError("; ".join(bad))
+    return "menu code is the RC24 baseline"
+
+
 def t_map_names():
     """The map screen's place names must be English, followed the way the game addresses them.
 
@@ -772,6 +831,8 @@ def main():
     check("battle effect labels fit the panel", t_battle_effects)
     check("remaining UI runs draw English", t_remaining_ui_runs)
     check("battle item header row is skipped", t_ltphe_header)
+    check("trial-room labels are English", t_trial_rooms)
+    check("menu code is the RC24 baseline", t_baseline_menu)
     check("menu lists stay off the name field", t_name_field)
     check("form descriptions fill the text field", t_form_descriptions)
     check("item names are the full words", t_item_names)
