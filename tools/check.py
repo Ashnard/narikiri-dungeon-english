@@ -713,6 +713,28 @@ def t_encyclopedia_row14():
     return "tile 00 source is blank and encyclopedia row 14 is cleared"
 
 
+STATUS_CAVE = bytes.fromhex(
+    "3E 42 21 E0 78 11 00 90 01 10 00 CD DD 09 "
+    "CD 27 5B C3 BD 54"
+)
+
+
+def t_status_blank():
+    """The status-detail page's empty cells must be a blank tile, not the pause menu's glyph."""
+    built = (ROOT / "build" / "topnd_en.gbc").read_bytes()
+    bad = []
+    if built[0x314BA:0x314BD] != bytes.fromhex("CD C6 78"):
+        bad.append(f"status entry is {built[0x314BA:0x314BD].hex(' ')}, expected CD C6 78")
+    if built[0x338C6:0x338C6 + len(STATUS_CAVE)] != STATUS_CAVE:
+        bad.append("status cave at 0x338C6 is missing or changed")
+    zero = built[0x338E0:0x338F0]
+    if zero != bytes(len(zero)):
+        bad.append(f"zero source 0x338E0 holds {zero.hex(' ')}, expected 16 zero bytes")
+    if bad:
+        raise RuntimeError("; ".join(bad))
+    return "status page blanks tile 00 before it draws"
+
+
 TRIAL_ROOMS = [
     (0x069902, "{03D9}WISH RM"),
     (0x06990D, "{03D9}INSULATE"),
@@ -833,6 +855,7 @@ def main():
     check("trial-room labels are English", t_trial_rooms)
     check("battle item header row is skipped", t_ltphe_header)
     check("encyclopedia row 14 is blanked", t_encyclopedia_row14)
+    check("status page tile 00 is blanked", t_status_blank)
     check("menu lists stay off the name field", t_name_field)
     check("form descriptions fill the text field", t_form_descriptions)
     check("item names are the full words", t_item_names)

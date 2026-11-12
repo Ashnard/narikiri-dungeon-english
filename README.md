@@ -2,7 +2,7 @@
 
 Unofficial English fan translation of **Tales of Phantasia: Narikiri Dungeon** (Game Boy Color, Namco, 2000): the
 source text and tools that build the patch. Japan-only release; the English game never existed, so every menu and
-line is a translation. Release candidate 27 is `dist/Narikiri Dungeon GBC English RC27.bps`.
+line is a translation. Release candidate 28 is `dist/Narikiri Dungeon GBC English RC28.bps`.
 
 **Just want to play?** Download the patch from [Releases](../../releases) and follow its README. This repository holds
 no game data you can play; you need your own dump of the Japanese game.
@@ -12,18 +12,19 @@ helps most.
 
 ## Translation status
 
-_**Release candidate 27:** every dialogue line, the nine pause-menu screens, the title, the name screen, the battle
+_**Release candidate 28:** every dialogue line, the nine pause-menu screens, the title, the name screen, the battle
 vocabulary and the narikiri change menu are English. The 2026-11-11 review closed the **duplicate-text** hole
 (46 strings the prose gate skipped), translated the **27 post-game dungeon banners**, added the remaining unique
 bank 26/27/28 prose, and reflowed **all 52 truncated costume-form descriptions** to two lines (the encyclopedia now
 has 0 truncated entries). Names are consistent: **KLARTH** (KLART only where the slot forces it), **MIDGARD**,
 ARKADINA, ARISA, ALBANE, BIRIRIN. The battle item panel's 8-cell effect labels keep their two-line layout
 (`HP` / `HEALED`, `TP` / `HEALED`, …), so they no longer run under the item list. Corpus 4,410 rows;
-`check.py` 27/27. The last four UI labels (`B ONLY`/`G ONLY`, `CUSTOM`, `NOTHING`, `FLOOR`) are English,
+`check.py` 28/28. The last four UI labels (`B ONLY`/`G ONLY`, `CUSTOM`, `NOTHING`, `FLOOR`) are English,
 the battle item panel's stale `LTPHE` header row is gone, the six named trial rooms in Chaos Cave are English
 (`WISH RM`, `INSULATE`, `CARELESS`, `MIRROR`, `FORTUNE`, `FLATTERY`), the costume encyclopedia's stale third
 line is blanked, the dresskit -> costume-info `x` grid is fixed at its source (the tile at `0xAA3AB`),
-and `tools/qa_routes.py` drives the pause, items and battle-item screens headlessly. Known
+the status-detail page's stale background tile is blanked at its entry, and `tools/qa_routes.py` drives
+the pause, items and battle-item screens headlessly. Known
 issues still open: the five rows that keep a long term because their surrounding words would have to change,
 and a short list of glyph-run candidates that still need a screen check (the Druaga `なにもありません` copy,
 `BOY ONLY` / `GIRL ONLY`, the order-made label and the floor label; the item-panel `なにもありません` and the
@@ -44,9 +45,9 @@ equipment page's `NO EQUIP` now draw English). See `docs/review-2026-11-11.md` f
 
 **Note for translators:** the game's font is uppercase only - there are no lowercase glyphs.
 
-Play release candidate 27: apply `dist/Narikiri Dungeon GBC English RC27.bps` to your own 2 MB dump (a BPS patcher, or a
+Play release candidate 28: apply `dist/Narikiri Dungeon GBC English RC28.bps` to your own 2 MB dump (a BPS patcher, or a
 web applier - the patch carries the source and target CRCs and checks both). The same build is also shipped as
-`dist/Narikiri Dungeon GBC English RC27.ips` for IPS-only tools. The rebuilt ROM is `build/topnd_en.gbc`. Open work and
+`dist/Narikiri Dungeon GBC English RC28.ips` for IPS-only tools. The rebuilt ROM is `build/topnd_en.gbc`. Open work and
 how to continue: **`docs/handoff.md`**; battle-name detail: **`docs/handoff-battle-names.md`**; known issues:
 **`docs/review-2026-11-11.md`** (plus `docs/release-notes-rc1.md` for the earlier candidate's history);
 detailed log: `docs/status.md`.
@@ -62,7 +63,7 @@ detailed log: `docs/status.md`.
 | `docs/re/` | Reverse-engineering notes: ROM layout, text engine, font/screen, headless emulator harness. |
 | `docs/decisions.md`, `docs/status.md` | Rulings with their reasons; current progress and open bugs. |
 | `docs/fonts.md` | Fonts used and their licences. |
-| `docs/review-2026-11-11.md` | The full translation review behind RC16-RC27: what was fixed and what is left. |
+| `docs/review-2026-11-11.md` | The full translation review behind RC16-RC28: what was fixed and what is left. |
 | `docs/release-notes-rc1.md` | What release candidate 1 contained, how it was verified, and its known issues. |
 | `AGENTS.md` | Instructions for coding agents (`CLAUDE.md` points to it). |
 | `.claude/agents/` | Subagent types (translator, reviewer, visual QA, playtester) with only the tools each needs. |

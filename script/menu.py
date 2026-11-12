@@ -984,6 +984,20 @@ BYTES += [
      bytes(16), "costume info: blank the tile-00 glyph source"),
 ]
 
+# The status-detail page has the same blank-tile contract: every empty cell is tile 0x00, but the
+# pause-menu graphics leave a diagonal glyph there. Its setup at file 0x314A7 uploads graphics and the
+# status glyph list, then calls 0x5B27; that call is replaced by a cave which blanks VRAM 0x9000 through
+# the game's own 0x09DD uploader, runs 0x5B27, and resumes at 0x54BD. The cave and its zero source sit
+# in bank 12's zero tail.
+BYTES += [
+    (0x314BA, bytes.fromhex("CD 27 5B"), bytes.fromhex("CD C6 78"),
+     "status page: blank stale tile 00 at entry"),
+    (0x338C6, bytes(20),
+     bytes.fromhex("3E 42 21 E0 78 11 00 90 01 10 00 CD DD 09 "
+                   "CD 27 5B C3 BD 54"),
+     "status page: blank VRAM 9000 (tile 00), run 5B27, resume 54BD"),
+]
+
 # 2) order/possession panel: `オーダメイド` (6 tiles) -> CUSTOM, by appending C U S T O M to the list.
 ORDER_MADE = {
     "name": "order/possession panel (order made)",
