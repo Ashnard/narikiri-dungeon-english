@@ -683,25 +683,19 @@ def t_ltphe_header():
 
 
 ROW14_CAVE = bytes.fromhex(
-    "3E 42 21 61 76 11 00 90 01 10 00 CD DD 09 "
     "3E 42 21 61 76 11 D0 88 01 60 00 CD DD 09 "
     "3E 42 21 61 76 11 30 89 01 60 00 CD DD 09 "
     "3E 42 21 61 76 11 90 89 01 40 00 CD DD 09 "
     "21 27 5E C3 03 4A"
 )
-CHG_CAVE = bytes.fromhex(
-    "3E 42 21 40 76 11 00 90 01 10 00 CD DD 09 "
-    "CD 5C 61 C3 80 5A"
-)
 
 
 def t_encyclopedia_row14():
-    """The change menu's blank tile and the encyclopedia's stale row 14 must be cleared.
+    """The change-menu blank tile and the encyclopedia's stale row 14 must be cleared.
 
-    Tile 0x00 is the empty cell on the change menu list, detail and encyclopedia; the dresskit item
-    leaves a glyph in it. Both entry points blank VRAM 0x9000 through the game's uploader. The
-    encyclopedia entry also copies a zero run over tiles 0x8D..0x9C (VRAM 0x88D0..0x89CF), which is
-    the row the page never writes.
+    Tile 0x00 is the empty cell on the change menu list, detail and encyclopedia. Its source tile at
+    file 0xAA3AB is blanked, so the page's own upload writes a blank tile. The page entry also copies
+    a zero run over tiles 0x8D..0x9C (VRAM 0x88D0..0x89CF), which is the row the page never writes.
     """
     built = (ROOT / "build" / "topnd_en.gbc").read_bytes()
     bad = []
@@ -709,19 +703,14 @@ def t_encyclopedia_row14():
         bad.append(f"page entry is {built[0x10A00:0x10A03].hex(' ')}, expected CD 61 00")
     if built[0x61:0x61 + len(ROW14_CAVE)] != ROW14_CAVE:
         bad.append("row-14 cave at 0x61 is missing or changed")
-    if built[0x35A7D:0x35A80] != bytes.fromhex("CD 25 76"):
-        bad.append(f"change menu entry is {built[0x35A7D:0x35A80].hex(' ')}, expected CD 25 76")
-    if built[0x37625:0x37625 + len(CHG_CAVE)] != CHG_CAVE:
-        bad.append("change menu cave at 0x37625 is missing or changed")
+    if built[0xAA3AB:0xAA3AB + 16] != bytes(16):
+        bad.append("tile-00 source at 0xAA3AB is not blank")
     zero = built[0x13661:0x136C1]
     if zero != bytes(len(zero)):
         bad.append(f"zero source 0x13661 holds {zero[:8].hex(' ')}..., expected 96 zero bytes")
-    zero = built[0x37640:0x37650]
-    if zero != bytes(len(zero)):
-        bad.append(f"zero source 0x37640 holds {zero.hex(' ')}, expected 16 zero bytes")
     if bad:
         raise RuntimeError("; ".join(bad))
-    return "change menu blank tile and encyclopedia row 14 are cleared"
+    return "tile 00 source is blank and encyclopedia row 14 is cleared"
 
 
 TRIAL_ROOMS = [

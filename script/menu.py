@@ -968,28 +968,20 @@ BYTES += [
 BYTES += [
     (0x10A00, bytes.fromhex("21 27 5E"), bytes.fromhex("CD 61 00"),
      "encyclopedia: page entry -> blank the stale row-14 tiles"),
-    (0x61, bytes(62),
-     bytes.fromhex("3E 42 21 61 76 11 00 90 01 10 00 CD DD 09 "
-                   "3E 42 21 61 76 11 D0 88 01 60 00 CD DD 09 "
+    (0x61, bytes(48),
+     bytes.fromhex("3E 42 21 61 76 11 D0 88 01 60 00 CD DD 09 "
                    "3E 42 21 61 76 11 30 89 01 60 00 CD DD 09 "
                    "3E 42 21 61 76 11 90 89 01 40 00 CD DD 09 "
                    "21 27 5E C3 03 4A"),
-     "encyclopedia: blank tile 00 and VRAM 88D0..89CF (tiles 8D..9C) then run the page entry"),
+     "encyclopedia: blank VRAM 88D0..89CF (tiles 8D..9C) then run the page entry"),
 ]
 
-# The change menu list has the same stale-blank-tile problem: the dresskit item leaves a glyph in
-# tile 0x00, but every empty cell on the list (and the detail page it opens) uses tile 0x00. The list
-# setup at file 0x35A7D calls `0x615C` just before the final blit; that call is replaced by a cave in
-# bank 13's zero tail which blanks VRAM 0x9000 through the game's own uploader, runs the saved
-# `CALL 0x615C`, and resumes at 0x5A80. Doing it after the list's graphics uploads means they cannot
-# put the glyph back. The cave's zero source is 0x7640 in the same bank.
+# The costume-info page's graphics upload writes the change menu's first font tile over VRAM 0x9000,
+# where every empty cell points. The exact 16-byte tile is at file 0xAA3AB; blanking the source stops
+# the grid of `x` at the upload, independently of the page-entry cave above.
 BYTES += [
-    (0x35A7D, bytes.fromhex("CD 5C 61"), bytes.fromhex("CD 25 76"),
-     "change menu list: blank stale tile 00 before the final blit"),
-    (0x37625, bytes(20),
-     bytes.fromhex("3E 42 21 40 76 11 00 90 01 10 00 CD DD 09 "
-                   "CD 5C 61 C3 80 5A"),
-     "change menu list: blank VRAM 9000 (tile 00), run 615C, resume at 5A80"),
+    (0xAA3AB, bytes.fromhex("00 00 00 00 30 30 00 00 78 78 10 10 28 28 44 44"),
+     bytes(16), "costume info: blank the tile-00 glyph source"),
 ]
 
 # 2) order/possession panel: `オーダメイド` (6 tiles) -> CUSTOM, by appending C U S T O M to the list.
