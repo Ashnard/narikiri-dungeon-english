@@ -686,6 +686,13 @@ STATS_DETAIL = {
     "name": "status detail labels",
     "relocate": (0x13D00, 0x314AE),
     "base": 0x89,
+    # The appended P/space/R/M glyphs used to land on tiles 0xDB..0xDE, which the pause menu uses for
+    # its party-name/border tiles (MONA is 0xDB..0xDF). Opening stats overwrote them, so returning to
+    # any menu showed the status letters as a broken border/name row. Move those four glyphs onto the
+    # unused kana slots 0xA3..0xA6 and stop the list at 0xDA; menu_patch rewrites the list and every
+    # run's tiles from these two keys, and check.py applies the same transform.
+    "glyph_remap": {0xDB: 0xA3, 0xDC: 0xA4, 0xDD: 0xA5, 0xDE: 0xA6},
+    "glyph_end": 0xDA,
     "raw_glyphs": bytes([
         # slots 0..2 were つ よ さ - the tab's three glyphs, and nothing else on this screen uses them once the labels
         # moved to the appended slots, so they can carry the tab's English directly (hypothesis under test).

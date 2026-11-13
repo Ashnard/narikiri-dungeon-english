@@ -101,8 +101,42 @@ def _extra_writes(screen, base):
     return out
 
 
+def _apply_glyph_remap(screen):
+    """Move selected glyphs to other tiles and trim the relocated list.
+
+    `glyph_remap` maps old tile -> new tile; the glyph byte at the old list slot is copied to the new
+    slot, and every run's tile bytes are remapped. `glyph_end` truncates the list at that tile. The
+    status-detail page uses this to keep its appended letters off the party-name tiles 0xDB..0xDF.
+    """
+    remap = screen.get("glyph_remap")
+    if not remap:
+        return screen
+    s = dict(screen)
+    base = s["base"]
+    raw = bytearray(s["raw_glyphs"])
+    for old, new in remap.items():
+        oi = old - base + 3
+        ni = new - base + 3
+        if 0 <= oi < len(raw) and 0 <= ni < len(raw):
+            raw[ni] = raw[oi]
+    end = s.get("glyph_end")
+    if end is not None:
+        raw = raw[:end - base + 4]
+    s["raw_glyphs"] = bytes(raw)
+    remapped = []
+    for addr, old, spec, why in s.get("raw", []):
+        parts = []
+        for tok in spec.split():
+            value = int(tok, 16)
+            parts.append(f"{remap.get(value, value):02X}")
+        remapped.append((addr, old, " ".join(parts), why))
+    s["raw"] = remapped
+    return s
+
+
 def build_screen(screen):
     """Return [(offset, bytes, why)] for one screen, fully validated."""
+    screen = _apply_glyph_remap(screen)
     base = screen.get("base", GLYPH_BASE)
 
     # A relocated screen: the glyph list is copied to free space with extra slots appended, and the single immediate

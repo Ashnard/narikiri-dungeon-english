@@ -872,6 +872,23 @@ def t_baseline_menu():
     return "unsafe RC26/B-return menu changes are absent"
 
 
+def t_status_name_field():
+    """The status glyph list must stop before the pause menu's party-name tiles 0xDB..0xDF.
+
+    The list is 82 glyphs from base 0x89, so it ends at tile 0xDA and its terminator is at
+    0x13D00 + 85. The P/space/R/M glyphs were moved to 0xA3..0xA6; the TRN run proves the remap.
+    """
+    built = (ROOT / "build" / "topnd_en.gbc").read_bytes()
+    bad = []
+    if built[0x13D00 + 85] != 0:
+        bad.append(f"status list still runs past 0xDA: byte at 0x13D55 is {built[0x13D55]:#04x}")
+    if built[0x11C77:0x11C7B] != bytes.fromhex("03 D0 A5 D2"):
+        bad.append(f"TRN run is {built[0x11C77:0x11C7B].hex(' ')}, expected 03 D0 A5 D2")
+    if bad:
+        raise RuntimeError("; ".join(bad))
+    return "status list stops before the party-name tiles 0xDB..0xDF"
+
+
 def main():
     fast = "--fast" in sys.argv
     print("== checks")
@@ -895,6 +912,7 @@ def main():
     check("battle item header row is skipped", t_ltphe_header)
     check("encyclopedia row 14 is blanked", t_encyclopedia_row14)
     check("status page tile 00 is blanked", t_status_blank)
+    check("status list stops before the name field", t_status_name_field)
     check("unsafe RC26/B-return menu changes are absent", t_baseline_menu)
     check("menu lists stay off the name field", t_name_field)
     check("form descriptions fill the text field", t_form_descriptions)
