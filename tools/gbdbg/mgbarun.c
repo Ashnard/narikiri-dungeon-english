@@ -183,6 +183,13 @@ int main(int argc, char** argv) {
     if (f == 0) { fprintf(stderr, "first frame...\n"); fflush(stderr); }
     core->runFrame(core);
     if (f == 0) { fprintf(stderr, "first frame ok\n"); fflush(stderr); }
+    if (getenv("PC_EVERY")) {
+      static unsigned char pbuf[0x11800];
+      if (core->saveState(core, pbuf)) {
+        unsigned pc = pbuf[32 + 10] | (pbuf[32 + 11] << 8);
+        fprintf(stderr, "F%d pc=%04X\n", f, pc);
+      }
+    }
     if (f % 10 == 0 || f == frames - 1) {
       /* Let the core write its own PNG. Copying my own video buffer produced frames that were byte-identical across two
        * different ROMs, i.e. it was not the buffer the core renders into. */
