@@ -2,10 +2,11 @@
 
 Unofficial English fan translation of **Tales of Phantasia: Narikiri Dungeon** (Game Boy Color, Namco, 2000): the
 source text and tools that build the patch. Japan-only release; the English game never existed, so every menu and
-line is a translation. Release candidate 32 is the stable baseline plus safe rescues and the status
-name-field fix: `dist/Narikiri Dungeon GBC English RC32.bps` (RC24 menu code, six Chaos Cave room names,
-row 14, costume-info tile source, the status page, and the status list moved off the pause menu's
-party-name tiles; the RC26 list caves and B-return attempts are excluded).
+line is a translation. Release candidate 33 is the stable baseline plus safe rescues and the
+costume-info compromise: `dist/Narikiri Dungeon GBC English RC33.bps` (RC24 menu code, six Chaos Cave
+room names, row 14, costume-info tile source, the status page, the status list moved off the pause
+menu's party-name tiles, and the costume-info Japanese name block blanked so the list return has no
+kana; the selected-name header is blank until the map Start refresh).
 
 **Just want to play?** Download the patch from [Releases](../../releases) and follow its README. This repository holds
 no game data you can play; you need your own dump of the Japanese game.
@@ -15,19 +16,20 @@ helps most.
 
 ## Translation status
 
-_**Release candidate 32 (stable baseline + safe rescues):** every dialogue line, the nine pause-menu screens, the title, the name screen, the battle
+_**Release candidate 33 (stable baseline + safe rescues):** every dialogue line, the nine pause-menu screens, the title, the name screen, the battle
 vocabulary and the narikiri change menu are English. The 2026-11-11 review closed the **duplicate-text** hole
 (46 strings the prose gate skipped), translated the **27 post-game dungeon banners**, added the remaining unique
 bank 26/27/28 prose, and reflowed **all 52 truncated costume-form descriptions** to two lines (the encyclopedia now
 has 0 truncated entries). Names are consistent: **KLARTH** (KLART only where the slot forces it), **MIDGARD**,
 ARKADINA, ARISA, ALBANE, BIRIRIN. The battle item panel's 8-cell effect labels keep their two-line layout
 (`HP` / `HEALED`, `TP` / `HEALED`, …), so they no longer run under the item list. Corpus 4,404 rows;
-`check.py` 30/30. The last four UI labels (`B ONLY`/`G ONLY`, `CUSTOM`, `NOTHING`, `FLOOR`) are English,
+`check.py` 31/31. The last four UI labels (`B ONLY`/`G ONLY`, `CUSTOM`, `NOTHING`, `FLOOR`) are English,
 the battle item panel's stale `LTPHE` header row is gone, the six Chaos Cave trial rooms are named,
-row 14 is blanked, the costume-info `x` grid is fixed, the status page's labels/cursor are fixed, and
-the status glyph list no longer overwrites the pause menu's party-name tiles. This keeps RC24's menu
-navigation; the RC26 list caves and every attempted B-return/copy cave are excluded, so the recent
-navigation regressions cannot occur. `tools/qa_routes.py` drives the pause,
+row 14 is blanked, the costume-info `x` grid is fixed, the costume-info return no longer draws kana
+over the list header (the selected-name area is blank until the map refresh), the status page's
+labels/cursor are fixed, and the status glyph list no longer overwrites the pause menu's party-name
+tiles. This keeps RC24's menu navigation; the RC26 list caves and every attempted B-return/copy cave
+are excluded, so the recent navigation regressions cannot occur. `tools/qa_routes.py` drives the pause,
 items and battle-item screens headlessly. Known issues still open: the five rows that
 keep a long term because their surrounding words would have to change, the costume encyclopedia's stale row 14,
 and a short list of glyph-run candidates that still need a screen check (the Druaga `なにもありません` copy,
@@ -49,11 +51,11 @@ equipment page's `NO EQUIP` now draw English). See `docs/review-2026-11-11.md` f
 
 **Note for translators:** the game's font is uppercase only - there are no lowercase glyphs.
 
-Play release candidate 32: apply `dist/Narikiri Dungeon GBC English RC32.bps` to your own 2 MB dump (a BPS patcher, or a
+Play release candidate 33: apply `dist/Narikiri Dungeon GBC English RC33.bps` to your own 2 MB dump (a BPS patcher, or a
 web applier - the patch carries the source and target CRCs and checks both). The same build is also shipped as
-`dist/Narikiri Dungeon GBC English RC32.ips` for IPS-only tools. This is the stable RC24 baseline plus the six
-room names, the three screen-specific rescues and the status name-field fix; the RC26 list caves and B-return
-attempts are not included. Per-RC builds are kept as `build/topnd_en_rcNN.gbc`; the rebuilt latest is
+`dist/Narikiri Dungeon GBC English RC33.ips` for IPS-only tools. This is the stable RC24 baseline plus the six
+room names, the screen-specific rescues and the costume-info name-block compromise; the RC26 list caves and
+B-return attempts are not included. Per-RC builds are kept as `build/topnd_en_rcNN.gbc`; the rebuilt latest is
 `build/topnd_en.gbc`. Open work and
 how to continue: **`docs/handoff.md`**; battle-name detail: **`docs/handoff-battle-names.md`**; known issues:
 **`docs/review-2026-11-11.md`** (plus `docs/release-notes-rc1.md` for the earlier candidate's history);
@@ -70,7 +72,7 @@ detailed log: `docs/status.md`.
 | `docs/re/` | Reverse-engineering notes: ROM layout, text engine, font/screen, headless emulator harness. |
 | `docs/decisions.md`, `docs/status.md` | Rulings with their reasons; current progress and open bugs. |
 | `docs/fonts.md` | Fonts used and their licences. |
-| `docs/review-2026-11-11.md` | The full translation review behind RC16-RC24 and the RC30-RC32 stable baseline. |
+| `docs/review-2026-11-11.md` | The full translation review behind RC16-RC24 and the RC30-RC33 stable baseline. |
 | `docs/release-notes-rc1.md` | What release candidate 1 contained, how it was verified, and its known issues. |
 | `AGENTS.md` | Instructions for coding agents (`CLAUDE.md` points to it). |
 | `.claude/agents/` | Subagent types (translator, reviewer, visual QA, playtester) with only the tools each needs. |
@@ -87,7 +89,7 @@ cd <repo>
 python -X utf8 tools/check_rom.py                     # verifies the dump
 python -X utf8 tools/build.py                         # -> build/topnd_en.gbc
 python -X utf8 tools/check.py                         # 29 guards: text, slots, boot, menus, title art, battle names, name keys, menu baseline
-python -X utf8 tools/snapshot_build.py 32             # -> build/topnd_en_rc32.gbc (per-RC immutable copy)
+python -X utf8 tools/snapshot_build.py 33             # -> build/topnd_en_rc33.gbc (per-RC immutable copy)
 python -X utf8 tools/make_ips.py --out dist/topnd_en_beta12.ips   # verified by applying it back
 ```
 

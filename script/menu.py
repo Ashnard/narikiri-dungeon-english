@@ -989,6 +989,12 @@ BYTES += [
 BYTES += [
     (0xAA3AB, bytes.fromhex("00 00 00 00 30 30 00 00 78 78 10 10 28 28 44 44"),
      bytes(16), "costume info: blank the tile-00 glyph source"),
+    (0xAA13B, bytes.fromhex(
+        "00 00 7c 7c 44 44 64 64 9c 9c 04 04 08 08 70 70 "
+        "00 00 18 18 70 70 10 10 fc fc 10 10 20 20 c0 c0 "
+        "00 00 a2 a2 52 52 52 52 04 04 08 08 10 10 60 60 "
+        "00 00 7c 7c 00 00 fe fe 10 10 10 10 20 20 c0 c0"), bytes(64),
+     "test: blank the costume-info E4..E7 font block"),
 ]
 
 # The status-detail page has the same blank-tile contract: every empty cell is tile 0x00, but the

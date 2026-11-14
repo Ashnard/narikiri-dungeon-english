@@ -872,6 +872,19 @@ def t_baseline_menu():
     return "unsafe RC26/B-return menu changes are absent"
 
 
+def t_costume_name_block():
+    """The costume-info page's Japanese name block at 0xAA13B must stay blank.
+
+    It is uploaded into tiles E4..E7, the list header's selected-name tiles. The page does not use
+    those tiles; blanking the block stops the kana/border glitch on return. The trade-off is a blank
+    list-header name until the map refresh (RC33 compromise).
+    """
+    built = (ROOT / "build" / "topnd_en.gbc").read_bytes()
+    if built[0xAA13B:0xAA17B] != bytes(64):
+        raise RuntimeError("costume-info name block at 0xAA13B is not blank")
+    return "costume-info name block is blank (list header name blank until map refresh)"
+
+
 def t_status_name_field():
     """The status glyph list must stop before the pause menu's party-name tiles 0xDB..0xDF.
 
@@ -912,6 +925,7 @@ def main():
     check("battle item header row is skipped", t_ltphe_header)
     check("encyclopedia row 14 is blanked", t_encyclopedia_row14)
     check("status page tile 00 is blanked", t_status_blank)
+    check("costume-info name block is blank", t_costume_name_block)
     check("status list stops before the name field", t_status_name_field)
     check("unsafe RC26/B-return menu changes are absent", t_baseline_menu)
     check("menu lists stay off the name field", t_name_field)
