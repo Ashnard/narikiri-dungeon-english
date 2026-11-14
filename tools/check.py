@@ -744,6 +744,34 @@ def t_status_blank():
     return "status page blanks tile 00 and restores H/P/T before it draws"
 
 
+CURSOR_CAVE = bytes.fromhex(
+    "F5 E5 D5 C5 FA 22 98 FE 50 20 27 FA 23 98 FE 48 20 20 "
+    "FA C5 D1 5F FA C6 D1 57 7A D6 98 FE 04 30 03 3E 02 12 "
+    "21 C0 3F 11 20 90 06 10 2A 12 13 05 20 FA C1 D1 E1 F1 C3 D6 C8"
+)
+CURSOR_ARROW = bytes.fromhex("00 00 C0 C0 F0 F0 FC FC FF FF FC FC F0 F0 C0 C0")
+
+
+def t_cursor_restore():
+    """The pause-menu cursor arrow must survive the status page.
+
+    The status page blanks VRAM 0x9020 (tile 02 in the 0x8800 window), which is the pause cursor's
+    arrow, and the menu does not re-upload it after the stats pop. The VBlank cave restores the tile and
+    repaints the cursor cell whenever the SKILL column is on screen.
+    """
+    built = (ROOT / "build" / "topnd_en.gbc").read_bytes()
+    bad = []
+    if built[0x0040:0x0043] != bytes.fromhex("C3 7F 3F"):
+        bad.append(f"VBlank vector is {built[0x0040:0x0043].hex(' ')}, expected C3 7F 3F")
+    if built[0x3F7F:0x3F7F + len(CURSOR_CAVE)] != CURSOR_CAVE:
+        bad.append("cursor VBlank cave at 0x3F7F is missing or changed")
+    if built[0x3FC0:0x3FC0 + len(CURSOR_ARROW)] != CURSOR_ARROW:
+        bad.append("cursor arrow tile at 0x3FC0 is missing or changed")
+    if bad:
+        raise RuntimeError("; ".join(bad))
+    return "pause-menu cursor arrow and cell are restored every VBlank"
+
+
 TRIAL_ROOMS = [
     (0x069902, "{03D9}WISH RM"),
     (0x06990D, "{03D9}INSULATE"),
@@ -925,6 +953,7 @@ def main():
     check("battle item header row is skipped", t_ltphe_header)
     check("encyclopedia row 14 is blanked", t_encyclopedia_row14)
     check("status page tile 00 is blanked", t_status_blank)
+    check("pause-menu cursor arrow is restored", t_cursor_restore)
     check("costume-info name block is blank", t_costume_name_block)
     check("status list stops before the name field", t_status_name_field)
     check("unsafe RC26/B-return menu changes are absent", t_baseline_menu)

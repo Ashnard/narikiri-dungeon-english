@@ -170,6 +170,11 @@ int main(int argc, char** argv) {
   int stateEvery = 10;
   if (getenv("STATE_EVERY")) stateEvery = atoi(getenv("STATE_EVERY"));
   if (stateEvery < 1) stateEvery = 1;
+  /* SHOT_EVERY=1 captures every frame, for blink/cursor-phase work where a 10-frame sample misses the
+   * visible phase entirely. */
+  int shotEvery = 10;
+  if (getenv("SHOT_EVERY")) shotEvery = atoi(getenv("SHOT_EVERY"));
+  if (shotEvery < 1) shotEvery = 1;
   for (int f = 0; f < frames; f++) {
     uint32_t keys = 0;
     for (int a = 5; a < argc; a++) {
@@ -190,7 +195,7 @@ int main(int argc, char** argv) {
         fprintf(stderr, "F%d pc=%04X\n", f, pc);
       }
     }
-    if (f % 10 == 0 || f == frames - 1) {
+    if (f % shotEvery == 0 || f == frames - 1) {
       /* Let the core write its own PNG. Copying my own video buffer produced frames that were byte-identical across two
        * different ROMs, i.e. it was not the buffer the core renders into. */
       char path[512];
