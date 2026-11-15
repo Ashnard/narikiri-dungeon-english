@@ -96,6 +96,16 @@ int main(int argc, char** argv) {
   /* The GB model (DMG vs CGB) is settled by reset, and GBMemoryDeserialize copies VRAM/WRAM according to it. Without
    * this the deserialize memcpy ran with the wrong buffer sizes and segfaulted. */
   core->reset(core);
+  const char* save = getenv("SAVE");
+  if (save && *save) {
+    struct VFile* sv = VFileOpen(save, O_RDONLY);
+    if (sv) {
+      if (!core->loadSave(core, sv)) fprintf(stderr, "save load failed: %s\n", save);
+      sv->close(sv);
+    } else {
+      fprintf(stderr, "cannot open save: %s\n", save);
+    }
+  }
   /* The frontends apply a savestate to an already-running core. Loading one straight after mCoreLoadFile froze this
    * build (LY pinned, no frames advanced), so run a couple of frames first. */
   for (int i = 0; i < 2; i++) core->runFrame(core);
