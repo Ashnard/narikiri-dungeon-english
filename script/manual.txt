@@ -376,6 +376,7 @@
 # so the English keeps it and reads "PWRERNGF GOT IT.".
 04D26	GOT {05E8FD}.
 04D34	GOT {06E8FD} GALD.
+04D90	{04D9}+{04DA}...| YOU FAILED THE{01}TRIAL...|
 
 # Bank 27 (added to TEXT_BANKS in goal round 3). Switch/save prompts, door lines, Arcana card pickups, the scroll recipes
 # and the Ulysses subplot. Sizes checked against every slot; "cant" avoids the missing apostrophe.
