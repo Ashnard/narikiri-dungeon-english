@@ -746,15 +746,8 @@ def t_status_blank():
 
 CURSOR_CAVE = bytes.fromhex(
     "F5 E5 D5 C5 FA 20 98 FE 0E 20 27 FA 28 98 FE 0E 20 20 "
-    "FA 22 98 FE AA 28 0D FE AD 28 02 18 22 "
-    "3E 08 EA 40 C3 18 38 "
-    "FA 40 C3 B7 28 11 "
-    "3E E4 EA 00 C7 3E 20 E0 D0 11 18 CA 3E 04 CD 3F 12 "
-    "3D EA 40 C3 "
-    "FA C5 D1 5F FA C6 D1 57 3E 02 12 "
-    "21 E4 3F 11 20 90 06 10 CD DD 3F "
-    "C1 D1 E1 F1 C3 D6 C8 "
-    "2A 12 13 05 20 FA C9"
+    "FA C5 D1 5F FA C6 D1 57 7A D6 98 FE 04 30 03 3E 02 12 "
+    "21 C0 3F 11 20 90 06 10 2A 12 13 05 20 FA C1 D1 E1 F1 C3 D6 C8"
 )
 CURSOR_ARROW = bytes.fromhex("00 00 C0 C0 F0 F0 FC FC FF FF FC FC F0 F0 C0 C0")
 
@@ -772,11 +765,11 @@ def t_cursor_restore():
         bad.append(f"VBlank vector is {built[0x0040:0x0043].hex(' ')}, expected C3 7F 3F")
     if built[0x3F7F:0x3F7F + len(CURSOR_CAVE)] != CURSOR_CAVE:
         bad.append("cursor VBlank cave at 0x3F7F is missing or changed")
-    if built[0x3FE4:0x3FE4 + len(CURSOR_ARROW)] != CURSOR_ARROW:
-        bad.append("cursor arrow tile at 0x3FE4 is missing or changed")
+    if built[0x3FC0:0x3FC0 + len(CURSOR_ARROW)] != CURSOR_ARROW:
+        bad.append("cursor arrow tile at 0x3FC0 is missing or changed")
     if bad:
         raise RuntimeError("; ".join(bad))
-    return "pause-menu cursor and CHG name are restored every VBlank"
+    return "pause-menu cursor arrow and cell are restored every VBlank"
 
 
 TRIAL_ROOMS = [
