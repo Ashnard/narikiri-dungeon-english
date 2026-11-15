@@ -1020,18 +1020,28 @@ BYTES += [
 
 # The pause-menu cursor arrow is tile 02 in the 0x8800 tile-data window (VRAM 0x9020). The status page
 # blanks 0x9020 on entry (it uses tile 02 as a blank cell), and the menu's redraw after the stats pop
-# never re-uploads it, so the cursor disappears until the map refresh. Restore it from a VBlank hook
-# whenever the pause menu's left-column border is on screen (0x9820=0x0E, 0x9828=0x0E; this matches the
-# pause menu and the CHG/costume list but not the status page), and repaint 02 at the current cursor cell (D1C5/D1C6) so a lost cell comes back on the next frame instead of the next blink.
+# never re-uploads it, so the cursor disappears until the map refresh. The CHG/costume list also loses
+# its header name: the info page wipes the E4..E7 tiles, and the list never reprints them. Restore both
+# from a VBlank hook when the menu's left-column border is on screen (0x9820=0x0E, 0x9828=0x0E; this
+# matches the pause menu and the CHG list but not the status page or the info page). On the info page
+# (0x9822=0xAD) it arms a counter; on the list (0x9822=0xAA) it reprints the four name glyphs from the
+# CA18 buffer at base 0xE4 for eight frames, then repaints tile 02 and the cursor cell as before.
 BYTES += [
     (0x0040, bytes.fromhex("C3 D6 C8"), bytes.fromhex("C3 7F 3F"),
-     "menu cursor: VBlank hook restores the arrow tile and cursor cell"),
-    (0x3F7F, bytes(57), bytes.fromhex(
+     "menu cursor: VBlank hook restores the arrow tile, cursor cell and CHG name"),
+    (0x3F7F, bytes(101), bytes.fromhex(
         "F5 E5 D5 C5 FA 20 98 FE 0E 20 27 FA 28 98 FE 0E 20 20 "
-        "FA C5 D1 5F FA C6 D1 57 7A D6 98 FE 04 30 03 3E 02 12 "
-        "21 C0 3F 11 20 90 06 10 2A 12 13 05 20 FA C1 D1 E1 F1 C3 D6 C8"),
-     "menu cursor: VBlank cave (guard menu border, repaint cursor cell, restore tile 02)"),
-    (0x3FC0, bytes(16), bytes.fromhex(
+        "FA 22 98 FE AA 28 0D FE AD 28 02 18 22 "
+        "3E 08 EA 40 C3 18 38 "
+        "FA 40 C3 B7 28 11 "
+        "3E E4 EA 00 C7 3E 20 E0 D0 11 18 CA 3E 04 CD 3F 12 "
+        "3D EA 40 C3 "
+        "FA C5 D1 5F FA C6 D1 57 3E 02 12 "
+        "21 E4 3F 11 20 90 06 10 CD DD 3F "
+        "C1 D1 E1 F1 C3 D6 C8 "
+        "2A 12 13 05 20 FA C9"),
+     "menu cursor: VBlank cave (reprint CHG name, cursor cell, arrow tile)"),
+    (0x3FE4, bytes(16), bytes.fromhex(
         "00 00 C0 C0 F0 F0 FC FC FF FF FC FC F0 F0 C0 C0"),
      "menu cursor: arrow tile 02 source"),
 ]
