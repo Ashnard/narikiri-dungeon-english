@@ -34,6 +34,22 @@ CASES = {
                        "THAT IS WHY I CANNOT", "GO TO MY GRANDCHILD.",
                        "AT LEAST I WANT TO", "DELIVER A BIRTHDAY GIFT...",
                        "WOULD YOU DELIVER IT", "IN MY PLACE?"]),
+    # The request's state-1 choice accepts and continues into the expanded
+    # follow-up. The last page, "TOOK DELIVERY.", is still a native bank-36
+    # string; the four before it are expanded and live in bank 0x91.
+    "eliza_quest_yes": {
+        "state": "elizabeth_house/24_4AB7_08_entry.state",
+        "pages": ["MY GRANDCHILDS BIRTHDAY", "IS COMING SOON...",
+                  "BUT MY LEGS ARE BAD...",
+                  "AND I AM AFRAID OF HEIGHTS,", "SO I CANNOT FLY.",
+                  "THAT IS WHY I CANNOT", "GO TO MY GRANDCHILD.",
+                  "AT LEAST I WANT TO", "DELIVER A BIRTHDAY GIFT...",
+                  "WOULD YOU DELIVER IT", "IN MY PLACE?",
+                  "THANK YOU.", "MY GRANDCHILD LIVES", "IN OLIVE VILLAGE.",
+                  "HER NAME IS ARISA...", "TOOK DELIVERY."],
+        "choice_after": 11,
+        "banks": {15: 0x24},
+    },
 }
 
 # Cases that deliberately keep their short original-slot translation.
@@ -70,7 +86,14 @@ def main():
     out = ROOT / "work/vwf/valhalla_shops_check"
     out.mkdir(parents=True, exist_ok=True)
     reports = []
-    for name, (state_name, pages) in CASES.items():
+    for name, case in CASES.items():
+        if isinstance(case, tuple):
+            state_name, pages = case
+            choice_after, bank_overrides = None, {}
+        else:
+            state_name, pages = case["state"], case["pages"]
+            choice_after = case.get("choice_after")
+            bank_overrides = case.get("banks", {})
         pb = nd.new_emulator(args.rom)
         events = []
         try:
@@ -79,6 +102,11 @@ def main():
             nd.press(pb, "a", wait=12)
             baseline = None
             for index, text in enumerate(pages):
+                if choice_after is not None and index == choice_after:
+                    wait_for_state(pb, 1)
+                    pb.tick(30, True)
+                    pb.screen.image.save(out / f"{name}_choice.png")
+                    nd.press(pb, "a", wait=12)
                 wait_for_state(pb, 8)
                 pb.tick(30, True)
                 frame = border_cells(pb, False)
@@ -86,6 +114,7 @@ def main():
                 if baseline is None:
                     baseline = (frame, f0)
                 events.append({
+                    "index": index,
                     "expected": text,
                     "bank": int(pb.memory[0xC706]),
                     "golden": tile_bytes(pb) == b"".join(h.golden_tiles(text)[:31]),
@@ -101,7 +130,7 @@ def main():
         finally:
             pb.stop(save=False)
         failures = [event for event in events
-                    if event["bank"] != BANKS.get(name, 0x91) or
+                    if event["bank"] != bank_overrides.get(event["index"], BANKS.get(name, 0x91)) or
                     not all(event[key] for key in ("golden", "frame", "f0"))]
         reports.append({"case": name, "pages": len(events), "failures": failures,
                         "following_state": following_state})

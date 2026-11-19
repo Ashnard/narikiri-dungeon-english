@@ -156,7 +156,7 @@ ITEM_NAMES = {
 
 # Every region this step owns. Declared after the values above so each name is bound before it is listed.
 BANK13_TAIL = Region("bank 13 floor-item labels", bank=13, start=0x37640, end=0x38000)
-BANK5_TAIL = Region("bank 5 personality labels", bank=5, start=0x17E00, end=0x18000)
+BANK5_TAIL = Region("bank 5 personality labels", bank=5, start=0x17F80, end=0x18000)
 REGIONS = [BANK1_TAIL, BANK9_TAIL, BANK13_TAIL, BANK5_TAIL]
 
 

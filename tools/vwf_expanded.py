@@ -9,9 +9,13 @@ from dialogue_stream import tokens
 
 ROOT = Path(__file__).resolve().parents[1]
 BANK = h.EXPANDED_DIALOGUE_BANK
-HELPER = 0x7D40
-TABLE = 0x7E80
-TABLE_END = 0x8000
+# Bank 5 free space: the VWF dispatch routine ends at 0x7D1B, the redirect
+# helper sits at 0x7D20. The personality labels moved up to 0x17F80, so the
+# whole 0x7D90..0x7F80 stretch is free for the redirect table: 496 bytes, or
+# 99 five-byte slots (91 entries at present).
+HELPER = 0x7D20
+TABLE = 0x7D90
+TABLE_END = 0x7F80
 FETCH_CALL = 0x14086
 
 
