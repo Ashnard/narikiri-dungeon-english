@@ -2,11 +2,8 @@
 
 Unofficial English fan translation of **Tales of Phantasia: Narikiri Dungeon** (Game Boy Color, Namco, 2000): the
 source text and tools that build the patch. Japan-only release; the English game never existed, so every menu and
-line is a translation. Release candidate 39 is the stable baseline plus safe rescues and the
-costume-info compromise: `dist/Narikiri Dungeon GBC English RC39.bps` (RC24 menu code, six Chaos Cave
-room names, row 14, costume-info tile source, the status page, the status list moved off the pause
-menu's party-name tiles, the costume-info Japanese name block blanked, and a VBlank hook that restores
-the pause-menu and costume-list cursor; the selected-name header is blank until the map Start refresh).
+line is a translation. Release candidate 41 fixes the costume-info return: the child's name stays visible and the
+header borders are restored after returning from the info page.
 
 **Just want to play?** Download the patch from [Releases](../../releases) and follow its README. This repository holds
 no game data you can play; you need your own dump of the Japanese game.
@@ -14,7 +11,21 @@ no game data you can play; you need your own dump of the Japanese game.
 **Found a bug?** [Report it](../../issues/new/choose): untranslated text, typos, overflow, crashes. Attaching a savestate
 helps most.
 
-## Translation status
+## Current status
+
+**RC41** is the current build (`build/topnd_en_rc41.gbc`, SHA-1
+`35F9B82B0DBA81C9552430E441C72D5F1D08BF7B`). `tools/check.py` passes **32/32 guards**, including a cold boot. The
+supplied costume-menu route returns with the child name `KILU` visible and the header border art restored. RC41 includes
+the translated dialogue and major screens, battle vocabulary, map and costume names, the six Chaos Cave trial-room
+labels, and the failed-trial message discovered in a user state.
+
+**Known limitation:** remaining Japanese-looking glyph-run scans are candidates, not confirmed defects: stale pointers
+and graphics data create false positives. A prior redraw-hook attempt was reverted after it crashed on a real save.
+See
+[`docs/review-2026-11-14.md`](docs/review-2026-11-14.md)
+for the current audit and next steps, and [`docs/status.md`](docs/status.md) for build history.
+
+## Historical RC33 status (superseded)
 
 _**Release candidate 33 (stable baseline + safe rescues):** every dialogue line, the nine pause-menu screens, the title, the name screen, the battle
 vocabulary and the narikiri change menu are English. The 2026-11-11 review closed the **duplicate-text** hole
@@ -36,6 +47,8 @@ and a short list of glyph-run candidates that still need a screen check (the Dru
 `BOY ONLY` / `GIRL ONLY`, the order-made label and the floor label; the item-panel `なにもありません` and the
 equipment page's `NO EQUIP` now draw English). See `docs/review-2026-11-11.md` for the full review and
 `docs/status.md` for the log._
+
+## Historical status by area (RC33; superseded)
 
 | Part | Status |
 |---|---|
@@ -72,7 +85,8 @@ detailed log: `docs/status.md`.
 | `docs/re/` | Reverse-engineering notes: ROM layout, text engine, font/screen, headless emulator harness. |
 | `docs/decisions.md`, `docs/status.md` | Rulings with their reasons; current progress and open bugs. |
 | `docs/fonts.md` | Fonts used and their licences. |
-| `docs/review-2026-11-11.md` | The full translation review behind RC16-RC24 and the RC30-RC39 stable baseline. |
+| `docs/review-2026-11-14.md` | Current translation coverage review and outstanding verification work. |
+| `docs/review-2026-11-11.md` | Historical review behind RC16-RC24 and subsequent fixes. |
 | `docs/release-notes-rc1.md` | What release candidate 1 contained, how it was verified, and its known issues. |
 | `AGENTS.md` | Instructions for coding agents (`CLAUDE.md` points to it). |
 | `.claude/agents/` | Subagent types (translator, reviewer, visual QA, playtester) with only the tools each needs. |

@@ -7,10 +7,12 @@
 # Format is the same as translations.txt: ADDR <TAB> ENGLISH, '|' = page break, {XXXX} = preserved control code.
 
 # --- the prologue (bank 40) ---
-# Five pages matching the Japanese structure. No name inserts: the Japanese says 男の子/女の子 (boy and girl), and a
-# {04DA}/{04D9} insert renders as a placeholder letter because names are not set yet. Each page is padded so the
-# 16-character wrap lands on a word break.
-0A1B0B	A CHILD HOLDS   GREAT PROMISE.|CHILDREN LEARN  FROM PARENTS.|ALL ARE BORN    WITH PURE       HEARTS|HERE ARE TWO    BABIES.|GIRL AND BOY    TWINS.|
+# Six concise pages preserve the prologue's ideas: children learn from their parents and grow by their example;
+# everyone begins life innocent, and the babies are boy-and-girl twins. No name inserts: the children's names are
+# chosen later. Explicit line breaks keep each page safe for the original 16-character renderer and let VWF use
+# natural single spaces.
+0A1B0B	EVERY CHILD HAS{01}GREAT POTENTIAL.|CHILDREN LEARN{01}FROM PARENTS|AND GROW BY{01}THEIR EXAMPLE.|ALL ARE BORN{01}ANGELS, PURE|OF HEART.|TWINS: A GIRL{01}AND A BOY.|
+
 
 # --- the witch's tower (bank 33) ---
 # まじょっこの塔に いたのは、どんな 女の子だったの?  - superseded: see the accuracy-review block at the end of this
@@ -95,12 +97,15 @@
 08F47B	SLAB RETURNED.|
 08F4D5	{04D9} TRIED TO SAY|THE WEAPON FELL.|{04DA} SAID NO.|
 08F507	{04D9} TOLD     ME OF A|STRANGE DEVICE.|TOO BIG TO CARRY|HOME, NOT       USABLE.|I TOLD          SILVER OF IT.
-08F5D4	{05C894}.|
+08F5D4	 GOT ONE.|{05C894}
 08F5E2	 GOT ONE.|
 08F7FA	ACCEPT REQUEST?
-08F9D9	GALD.|
+08F9D9	 GALD.|
 08F9E1	NEED 2 MASTERED COSTUMES.
-08F9FE	1, TWO SAME     MARKS MAKE A|HIGHER RANK ONE.|<CASE 1 EXAMPLE>|{05DA2B}{05DA01}<{05C004}|2, USE A HIGH   RANK MARK TO    GET|A LOWER ONE.|<CASE 2 EXAMPLE>|{05DA2B}(A MARK)<{05D902}|3, A CERTAIN    MARK AS         MATERIAL|MAY GO BEYOND   THE USUAL TYPE.|<CASE 3 EXAMPLE>|{05D92B}{05C009}<{05C02D}
+08F9FE	1, COMBINE TWO|OF ONE COSTUME.|THE RESULT IS A|HIGHER RANK ONE.|{05DA} + {05DA} = {05C004}.|2, HIGHER RANK|COSTUMES MAKE|LOWER RANK ONES.|{05DA} + ANY = {05D9}.|3, SOME PAIRS|CAN MAKE A NEW|COSTUME TYPE.|{05D9} + {05C009} = {05C02D}.|
+076944	1, COMBINE TWO|OF ONE COSTUME.|THE RESULT IS A|HIGHER RANK ONE.|{05DA} + {05DA} = {05C004}.|2, HIGHER RANK|COSTUMES MAKE|LOWER RANK ONES.|{05DA} + ANY = {05D9}.|3, SOME PAIRS|CAN MAKE A NEW|COSTUME TYPE.|{05D9} + {05C009} = {05C02D}.|
+08BC77	1, COMBINE TWO|OF ONE COSTUME.|THE RESULT IS A|HIGHER RANK ONE.|{05DA} + {05DA} = {05C004}.|2, HIGHER RANK|COSTUMES MAKE|LOWER RANK ONES.|{05DA} + ANY = {05D9}.|3, SOME PAIRS|CAN MAKE A NEW|COSTUME TYPE.|{05D9} + {05C009} = {05C02D}.|
+093BAA	1, COMBINE TWO|OF ONE COSTUME.|THE RESULT IS A|HIGHER RANK ONE.|{05DA} + {05DA} = {05C004}.|2, HIGHER RANK|COSTUMES MAKE|LOWER RANK ONES.|{05DA} + ANY = {05D9}.|3, SOME PAIRS|CAN MAKE A NEW|COSTUME TYPE.|{05D9} + {05C009} = {05C02D}.|
 0AB47C	CLESS.|
 0AB4A8	TO TITLE?
 0AB4FF	SUZU.|
@@ -109,9 +114,9 @@
 0AB884	{04DB} REJOINED.
 0ABA5D	{03D9}MASTER ALL     SUITS?
 0ABA75	{03D9}ALL MASTERED!|SKILLS DONT|GROW.|
-0ABB59	{04E8}{03CA}{05E806}.|
-0ABB6C	{04E8}{03CA}{05E806}.|
-0ABB7F	{04E8}{03CA} FORM CHANGED.|
+0ABB59	{04E803} IS NOW|{05E806}!|
+0ABB6C	{04E803} IS NOW|{05E806}!|
+0ABB7F	{04E803} CHANGED FORM.|
 0ABC09	OK.|
 0ABC0E	{03D9}CANCELLED.
 0ABC1B	NEED 2 SUITS    MASTERED.
@@ -152,7 +157,7 @@
 
 # --- mid-word wraps seen on screen while testing the opening (the box breaks at 16 with no regard for words) ---
 # "SAVE WHAT YOU WANT TO KEEP" broke as "SAVE WHAT YOU WA" / "NT TO KEEP".
-09C367	REMEMBER THIS   MARK.|IT IS A MEMORY  STONE.|STAND ON IT TO  SAVE.|SAVE AND QUIT   DATA GONE.|WHEN YOU RESUME THE GAME.|SAVE WHAT YOU   WANT KEPT.|AT THE MEMORY   STONE.|
+09C367	REMEMBER MARK.|MEMORY STONE.|STAND TO SAVE.|TEMPORARY SAVE.|WIPED ON RESUME.|SAVE DATA HERE.|AT THIS STONE.|
 # NOT fixed: 0x9C215 "3: FRIEND, LOYAL, WILD." breaks as "3: FRIEND, LOYAL" / ", WILD.". A clean break needs
 # "3: FRIEND," + 6 spaces + "LOYAL, WILD." = 28 bytes against a 141-byte string that is already full, so padding it
 # would mean cutting 4 bytes from another page. Left as-is until the condensed font gives the space to re-flow it.
@@ -319,11 +324,9 @@
 # "a fighting swordsman who saves Celia" - the swordsman was missing entirely, leaving only the errand.
 00D330	SAVE CELIA.     FIGHTING SWDMN
 
-# The old rendering broke the word in the middle: "THE DIO ROOM FUL" / "L OF STUFF." The engine wraps after 16 columns,
-# and {04D9} costs 3 of them (0x04 is width 2, 0xD9 is width 1), so "THE {04D9} ROOM" is 12 and the old text put F-U-L in
-# columns 14-16. Rewording to "... ROOM IS FULL OF STUFF." puts column 16 on the space before FULL, so the break is clean.
-# 30 bytes in a 31-byte slot.
-09C57C	THE {04D9} ROOM IS   FULL OF STUFF.
+# The fixed-width version forced an awkward gap to protect the word FULL from a mid-word break.
+# The VWF line can address the child directly while retaining the meaning and fitting the 31-byte source slot.
+09C57C	{04D9}! SO MUCH STUFF IN HERE!
 
 # These three had an EXTRA {03xx} control injected that the Japanese never contained. 0x03-0x06 are unidentified 2-byte
 # controls (docs/re/text.md), and ruling D8 says preserve them verbatim - inventing one is not safe: the engine consumes
@@ -355,9 +358,9 @@
 00C5E0	PEN{04DB}
 00E4B4	1 DASH AND PUNCH
 00E863	PBDAY
-00F8BF	WANTS SEE.
-00F931	USE MOVE
-00F96D	POWER MOVES, NO COST SPARED.
+00F8B9	WANTS A READING
+00F931	USE ARTS
+00F96D	POWER MOVES! NO COST! WHAM!
 014666	SHY
 014715	SHY
 064696	GOT ARCANA CARD.|2: THE PRIEST|
@@ -372,8 +375,8 @@
 # read as a continuation. Matches the copy at 0x0768AB that was already translated as " GOT IT.|".
 06F154	 GOT IT.|
 
-# Bank 1 message island (see script/bank001.txt). The chest message the user reported: the control prints the item name,
-# so the English keeps it and reads "PWRERNGF GOT IT.".
+# Bank 1 message island (see script/bank001.txt). The control prints the shared item-table name; equipment tiers use
+# their expanded names from script/repoints.py.
 04D26	GOT {05E8FD}.
 04D34	GOT {06E8FD} GALD.
 04D90	{04D9}+{04DA}...| YOU FAILED THE{01}TRIAL...|
@@ -393,6 +396,7 @@
 06CD66	 GOT ONE.
 06CDC6	{04D9},{04DA}...|BEATEN BY|USAPYON...|
 06D55A	{04DA} THINKS,|THEN TELLS HIM|OF THE SHOP.
+06D596	THAT {04C007} JERK|AS HE SAID|I WILL BETRAY   HIM!
 06D67D	GOT THE OLD|LOAN DOC.
 06D698	{03D9}SAVE MODE?
 06D6AA	{03D9}EXIT DUNGEON?
@@ -409,23 +413,23 @@
 06E840	ACCEPT REQUEST?
 06E8F4	{04D9} MOVED TO HIT.|{04DA} STOPPED IT.
 06E916	{04D9} HELD IT IN.
-06E929	{04DA} THOUGHT OF {04C0}.
+06E929	{04DA} THOUGHT OF {04C007}.
 06E940	{04DA} FELT SAD.
 06E955	MY BAG IS BACK!|IT HOLDS PAPERS|AND TOOLS... ALL|FOR CHEATING!|WITH THIS I EARN|BIG! FIRST I    TAKE|A BUILDING FOR|A CASINO! THEN  YOU|PLAY A CHEATER!|OH HO HO... A|PERFECT PLAN!
 06EA25	{04D9} MOVED TO HIT.|{04DA} STOPPED IT.
 06EA47	{04D9} GROANED...
 06EA5B	NOW {04DA} BURST OUT!
-06EAE5	{04DA} CRIED IN|FRONT OF {04C0}...|CRIED...
-06EEF0	{04C0} THREW {04DA}|SOMETHING.
+06EAE5	{04DA} CRIED IN|FRONT OF {04C007}...|CRIED...
+06EEF0	{04C007} THREW {04DA}|SOMETHING.
 06EF0A	{05C071} GOT.
-06EF1D	{04C0} CLOSED HIS|EYES... A YEAR|LATER HE STILL|SAVED AND SAVED|AND SAVED, THEN|HE DIED. NO ONE|KNOWS WHERE|MONEY WENT
+06EF1D	{04C007} CLOSED HIS|EYES... A YEAR|LATER HE STILL|SAVED AND SAVED|AND SAVED, THEN|HE DIED. NO ONE|KNOWS WHERE|MONEY WENT
 06EFC1	STATUE OF A|GARGOYLE DEMON.
 06EFDE	DOOR IS SHUT.
 06F11F	A SCROLL WAS    HERE.|RECIPE: THIEF +|SWORDSMAN.
 06F164	NO MORE ROOM.
 06F19A	 GOT ONE.
 06F1F1	{04D9},{04DA}...|BEATEN BY|USAPYON...|
-06FAB6	URUSIZU LEFT    TOWN... HE      CANNOT MOVE AT  ALL.
+06FAB6	ULYSSES LEFT...|HE CANNOT MOVE.
 06FBA2	{03D9}SAVE MODE?
 06FBB4	{03D9}EXIT DUNGEON?
 06FCE8	GOT ARCANA CARD.|21: THE WORLD|
@@ -439,7 +443,7 @@
 06FDE1	GIVE {05C06B}?
 06FDEE	GAVE {05C06B}.
 06FE00	SORRY... GO ON|AHEAD OF ME.
-06FE1D	DID URUSIZU GET|HOME? CHECK IN|VALHALLA LATER.
+06FE1D	DID ULYSSES GET|HOME? CHECK IN|VALHALLA LATER.
 06FE4C	NO {05C06B}.
 06FE5B	SCROLL:|FORTUNER +|FLARE MAGE.
 06FEB7	 GOT ONE.
@@ -511,7 +515,7 @@
 069B68	DARK SELF AND   YOU ARE ONE.
 069B9F	{04D9}... {04DA}... THE   FINAL TRIAL.    CARVE YOUR OWN  FATE.
 069BE1	NORN HEALED     BOTH OF YOU.
-069C02	PEOPLE ARE MADE TO ERR. THAT IS FATE. CAN WE    FIX IT? NOW     LETS GO.
+069C02	WE ALL ERR. THAT IS FATE. BUT CAN WE MAKE THINGS RIGHT? COME, LET US GO.
 069CF1	SOLVED: {06E806}.
 069D08	DOOR OPENED.
 069D15	{06E806} SOLVED.
@@ -527,7 +531,7 @@
 # The last untranslated extract row. "<05>ね" is a 2-byte fragment: a control plus one glyph. {053F} is the same 0x05
 # control followed by "?", two bytes exactly like the original, so the byte layout is unchanged whether the control is
 # read as one byte or three (see script/skip.txt).
-06449D	{053F}
+06449D	{05C8}
 
 # Bank 79: the MENU and battle text. Added after a player screenshot showed the status screen still in Japanese
 # (とくぎ / そうび / どうぐ / たいれつ / さくせん / つよさ / ちゅうだん). Slots here are tiny - 2 to 30 bytes - so the
@@ -593,7 +597,7 @@
 # record (`2f` + 17 bytes) that a graphics walker reads. Writing from 0x9AC0D destroyed it and crashed the chest event
 # (charmap_solved.DATA_PREFIX, and "the chest crash" in status.md). 0x9AC1F gives 16 glyph cells.
 09AC1F	MARTEL ROOM.
-09AC30	MARTEL, SPIRIT  OF YGGDRA. SHE  SAVED DHAOS     SOUL AND HIS    MOTHER STAR IN  THE DHAOS WAR.
+09AC30	MARTEL STATUE. SPIRIT OF       YGGDRASIL. SHE SAVED THE   SOUL OF DHAOS AND HIS WORLD   DURING THE WAR.
 09AC9A	SEE SOMETHING?
 09ACB3	{04D9} WOKE UP.
 09ACC4	FIRE CAVE AND|WATER CAVE ARE  OPEN.
@@ -659,7 +663,7 @@
 09B5E5	YAHOO, YOU!
 09B5F5	YOU REALLY BEAT|THE SPIRIT      TRIALS, HUH!
 09B628	CONGRATS! A     GIFT. I MADE    {04C0}{04A3}!
-09B651	SO... DID YOU   FIND ANSWERS IN THE TRIALS? DO  YOU KNOW WHY    YOU EXIST, AND  WHAT YOU AIM    FOR? YES...     THERE ARE       TRIALS YOU MUST STILL OVERCOME.
+09B651	{04D9}... {04DA}...|THE SPIRITS|GAVE YOU HEARTS|IN THEIR TRIALS.|HAVE YOU FOUND|ANY ANSWERS?|DO YOU KNOW WHY|YOU EXIST, AND|WHAT YOU SEEK?|I SEE...|YOU STILL HAVE|TRIALS TO FACE.|
 09B71C	THE CHAOS CAVE  APPEARED. WHAT  WAITS THERE...  SEE IT WITH     YOUR OWN        EYES...
 09B77B	HOW WAS MEETING ANOTHER YOU?    YOUR HEART IS   DIVIDED. THEY   CALLED          THEMSELVES THE  TRUE SELF, BUT  NO SUCH THING   EXISTS. IT      CHANGES BY      WHERE AND HOW   YOU LIVE. VAGUE AND FRAGILE,    THAT IS THE     SELF. PEOPLE    LIVE TRAPPED BY IT. ALL IS TRUE AND ALL IS      FLEETING.
 09B8A6	CLOUD PAINTING:|GATE TO DARK    TIME...
@@ -710,7 +714,7 @@
 014CF1	TORN BY         CONTRADICTIONS.
 014D13	A BAD GIRL, YET SOMEHOW LOVED.
 014D34	FULL OF LOVE,   IT OVERDOES.
-014D53	{5F4D}{7D4D}{9F4D}{C04D}{C24D}{C44D}MY TRUSTY PAL. OBEYS!
+014D5F	MY TRUSTY PAL.  OBEYS!
 014D7D	HELP AND BE     HELPED.
 014D9F	WILD EYES. A    LONE WOLF!
 077437	{03D9}ROUND
@@ -803,12 +807,11 @@
 00DBD8	SPIN SLASH
 00DBE9	FLAME STAR
 00DBFB	VACUUM SLASH
-# Status screen (STA tab) personality descriptions. Two entries carry a graphics prefix, so they start at
-# the text: 0x14A3B and 0x14AA8. One page each, two lines, {27} is the heart glyph the font has.
-014A3B	ODD, THEY SAY.  ONE OF A KIND.
-# Status screen (STA tab) personality descriptions. Two entries carry a graphics prefix, so they start at
-# the text: 0x14A3B and 0x14AA8. One page each, two lines, {27} is the heart glyph the font has.
-014A40	ODD, THEY SAY.  SO ODD.
+# Status screen personality text. 0x14A40 is a second pointer five bytes into the string at 0x14A3B,
+# so the first five bytes must leave a natural complete English suffix at that address. These strings are
+# "MANY " + "A GENIUS IS ODD.". Both complete sentences also fit the stock 16-column layout.
+014A3B	MANY A GENIUS IS ODD.
+014A40	A GENIUS IS ODD.
 014AA8	GREAT ABSORB.   NOW FLEX.
 014AC9	LIVELY TOMBOY   NEEDS TO CALM?
 # The tail of this string is also an ADVICE line: the status screen shows a personality blurb and then an advice phrase
@@ -911,8 +914,8 @@
 069C8B	{03D9}WAY BACK?|
 069C9A	{03D9}DETOUR.|
 06ACC8	(CUT!) A NINJA |IS ALWAYS READY!|
-06D547	YOU KNOW {04C0}?
-06E709	1:PUNCH {04C0}|2:HOLD ON|
+06D547	YOU KNOW {04C007}?
+06E709	1:PUNCH {04C007}|2:HOLD ON|
 
 # === review 2026-11-11: typography and a currency term ===================================================
 # "ISNO" was a missing space; "DAY.I" and "TOO.PLEASE" fused a sentence boundary. GLD -> GALD in the two
@@ -1038,3 +1041,14 @@
 069923	{03D9}MIRROR
 06CA52	{03D9}FORTUNE
 073603	{03D9}FLATTERY
+
+# --- revised Origin/casino dialogue and omitted coughs ------------------------
+06FBCB	I AM ORIGIN...|I RULE THE ROOT|OF ALL THINGS.|WHAT DID YOU|LEARN FROM YOUR|JOURNEY?|SHOW ME!|PROVE YOURSELF!
+06FC4A	I SEE... YOU{01}EACH FOUND|SOMETHING.|MY WORD TO YOU:|MUSHIN.{01}NO MIND...|NO THOUGHTS...{01}EMPTY FEELING.|MU MAY SURPRISE.|THINK IT OVER.
+06FD08	DO YOU KNOW     MUSHIN?|EMPTY MIND...|NO THOUGHT...|JUST FEEL.|CLOSE YOUR EYES
+06CBA7	BZZ BZZ...|YOU BEAT ME!|YOU ARE THE      WINNER!|BZZ BZZ...|I GIVE YOU VOLT!|REMEMBER THIS    IDEA!|THE JOY OF       CREATION!
+06CC90	SWORD OPENS.|TIME TURNS.|DEATH.
+06E75D	COUGH! COUGH!
+06EB4D	.......|COUGH! COUGH!|COUGH! COUGH!|COUGH! COUGH!
+06EC53	TO A CHILD, I AM|A VILE, CUNNING|ADULT. BUT TO|ADULTS, PURE|KIDS CAN BE|ANNOYING.|IS ANYONE PURE?|CAN A PURE HEART|MOVE SOMEONE?|MAKE THEM CRY?|NO WAY!|CAN TEARS LIKE|THOSE CHANGE|ANYONE?!
+06ED7A	YOUNG LADY...|ONE LAST LESSON.|I WILL NOT LIVE LONG.|MY SINS HAVE     CAUGHT UP.|THIS BODY WILL   NOT|LAST. NO CURE.|NO HOPE.|YOUNG LADY...|MONEY CANNOT BUY|YOUR LIFE.|GOLD CANNOT      BRING|YOU BACK FROM    DEATH.|I SPENT MY LIFE|CHASING MONEY.|I WILL DO SO|UNTIL THE END...|FOOLISH WORDS...|ZAMASU. WE WILL|NEVER MEET       AGAIN...

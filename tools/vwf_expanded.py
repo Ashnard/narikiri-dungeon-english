@@ -1,0 +1,120 @@
+"""Allocate and redirect selected VWF dialogue into a dedicated ROM bank."""
+import json
+from collections import Counter
+from pathlib import Path
+
+import insert
+import vwf_rom_harness as h
+from dialogue_stream import tokens
+
+ROOT = Path(__file__).resolve().parents[1]
+BANK = h.EXPANDED_DIALOGUE_BANK
+HELPER = 0x7D40
+TABLE = 0x7E80
+TABLE_END = 0x8000
+FETCH_CALL = 0x14086
+
+
+def fetch_helper(source_banks):
+    """Match (bank, pointer) against bank-5 records without changing registers."""
+    a = h.Asm(HELPER)
+    a.emit(0xFA, 0x06, 0xC7)
+    for bank in sorted(source_banks):
+        a.emit(0xFE, bank)
+        a.jr(0x28, "search")
+    a.abs(0xC3, "fetch")
+    a.label("search")
+    a.emit(0xC5, 0xD5, 0xE5, 0xFA, 0x06, 0xC7, 0x47,
+           0xFA, 0x07, 0xC7, 0x4F, 0xFA, 0x08, 0xC7, 0x57,
+           0x21, TABLE & 0xFF, TABLE >> 8)
+    a.label("next")
+    a.emit(0x2A, 0xB7)
+    a.jr(0x28, "done")
+    a.emit(0xB8)
+    a.jr(0x20, "skip4")
+    a.emit(0x2A, 0xB9)
+    a.jr(0x20, "skip3")
+    a.emit(0x2A, 0xBA)
+    a.jr(0x20, "skip2")
+    a.emit(0x2A, 0xEA, 0x07, 0xC7, 0x7E, 0xEA, 0x08, 0xC7,
+           0x3E, BANK, 0xEA, 0x06, 0xC7)
+    a.jr(0x18, "done")
+    a.label("skip4")
+    a.emit(0x23)
+    a.label("skip3")
+    a.emit(0x23)
+    a.label("skip2")
+    a.emit(0x23, 0x23)
+    a.jr(0x18, "next")
+    a.label("done")
+    a.emit(0xE1, 0xD1, 0xC1)
+    a.label("fetch")
+    # 163D temporarily maps the source bank and then reads its byte. VBlank
+    # can otherwise remap the ROM between those operations, yielding a glyph
+    # from the wrong bank. Restore bank 5 before re-enabling interrupts.
+    a.emit(0xF3, 0xCD, 0x3D, 0x16, 0xFB, 0xC9)
+    return a.resolve()
+
+
+def apply(rom, source):
+    import sys
+    sys.path.insert(0, str(ROOT / "script"))
+    from vwf_expanded_text import ENTRIES
+
+    if not ENTRIES:
+        return []
+    rows = {row[2]: row for row in insert.load_translations()}
+    meta = json.loads((h.OUT / "font.json").read_text(encoding="utf-8"))
+    widths = dict(zip(meta["charset"], (h.OUT / "widths.bin").read_bytes()))
+    glyphs = h.glyph_for_encoded_code()
+    dynamic = h.dynamic_label_strings(rom, glyphs, widths)
+    bank_start = BANK * 0x4000
+    if any(rom[bank_start:bank_start + 0x4000]):
+        raise ValueError("expanded-dialogue bank is occupied")
+    offset = 0
+    records = bytearray()
+    report = []
+    for address, english in sorted(ENTRIES.items()):
+        if address not in rows or not 0x4000 <= address < 0x200000:
+            raise ValueError(f"unknown original dialogue entry {address:06X}")
+        for page in english.split("|"):
+            if page and not h.page_fits_vwf(page, glyphs, widths, dynamic):
+                raise ValueError(f"unsupported or overflowing page at {address:06X}: {page!r}")
+        payload = insert.encode(english) + b"\0"
+        source_controls = Counter(raw for _, raw in tokens(source, address) if raw[0] in (3, 4, 5, 6))
+        target_stream = list(tokens(payload, 0))
+        target_controls = Counter(raw for _, raw in target_stream if raw[0] in (3, 4, 5, 6))
+        if source_controls != target_controls:
+            raise ValueError(f"expanded dialogue changes source controls at {address:06X}: "
+                             f"{source_controls!r} != {target_controls!r}")
+        native_stream = list(tokens(rom, address))
+        if (len(native_stream) > 1 and native_stream[-2][1] == b"\x02") != (
+                len(target_stream) > 1 and target_stream[-2][1] == b"\x02"):
+            raise ValueError(f"expanded dialogue changes final page wait at {address:06X}")
+        if offset + len(payload) > 0x4000:
+            raise ValueError("expanded-dialogue bank exhausted")
+        original_bank = address // 0x4000
+        original_ptr = 0x4000 + address % 0x4000
+        destination = 0x4000 + offset
+        records.extend((original_bank, original_ptr & 255, original_ptr >> 8,
+                        destination & 255, destination >> 8))
+        rom[bank_start + offset:bank_start + offset + len(payload)] = payload
+        report.append({"source": f"{address:06X}", "destination": f"{BANK:02X}:{destination:04X}",
+                       "bytes": len(payload)})
+        offset += len(payload)
+    records.append(0)
+    if TABLE + len(records) > TABLE_END:
+        raise ValueError("expanded-dialogue redirect table exhausted")
+    helper = fetch_helper({address // 0x4000 for address in ENTRIES})
+    helper_file = 5 * 0x4000 + HELPER - 0x4000
+    table_file = 5 * 0x4000 + TABLE - 0x4000
+    if HELPER + len(helper) > 0x7E00 or any(rom[helper_file:helper_file + len(helper)]):
+        raise ValueError("expanded-dialogue helper overlaps existing bank-5 data")
+    if any(rom[table_file:table_file + len(records)]):
+        raise ValueError("expanded-dialogue redirect table overlaps existing bank-5 data")
+    if source[FETCH_CALL:FETCH_CALL + 3] != bytes.fromhex("CD 3D 16") or rom[FETCH_CALL:FETCH_CALL + 3] != bytes.fromhex("CD 3D 16"):
+        raise ValueError("text fetch hook is occupied")
+    rom[helper_file:helper_file + len(helper)] = helper
+    rom[table_file:table_file + len(records)] = records
+    rom[FETCH_CALL:FETCH_CALL + 3] = bytes((0xCD, HELPER & 255, HELPER >> 8))
+    return report

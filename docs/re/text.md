@@ -291,3 +291,10 @@ nothing told the translator the codes existed. The fix is three steps and is **n
 **What this costs, measured.** Losing `0x01` is cosmetically survivable because the 16-column wrap takes the same code
 path, so none of the 2200 rows shows a display defect from it. The page breaks (`0x02`) are a genuine loss of pacing.
 That is why this sat unnoticed for 19 betas - and why it is worth fixing for fidelity rather than for a bug.
+
+
+## Overlapping text pointers
+
+Some game messages point into the middle of another zero-terminated ROM string. `tools/insert.py` therefore checks the proposed translated bytes, including terminators, for overlapping writes before building. Shared suffixes must produce identical bytes. The only intentional conflicting overlays currently recognized are the 59 SKL menu aliases: the full `1 `/`2 ` record is translated in `translations.txt`, and its separately addressed description body is translated from `manual.txt` at `+2`.
+
+A missed Arcana row demonstrated the need for this check: its real start was `0x00F8B9`, while the extracted row began at `0x00F8BF`. If both translations had remained, their different text and terminators would have overwritten one another silently. `tools/check.py` includes a regression case that confirms this conflict is rejected.

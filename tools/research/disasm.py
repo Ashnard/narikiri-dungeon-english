@@ -134,18 +134,20 @@ def instr(data, pc):
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--at", required=True)
+    ap.add_argument("--rom", type=Path, default=ROM,
+                    help="ROM image to disassemble (defaults to the classic English build)")
     ap.add_argument("--count", type=int, default=40)
     ap.add_argument("--to", default=None)
     args = ap.parse_args()
 
-    data = ROM.read_bytes()
+    data = args.rom.read_bytes()
     pc = int(args.at, 0)
     stop = int(args.to, 0) if args.to else None
     emitted = 0
     while pc < len(data) and (emitted < args.count if stop is None else pc < stop):
         length, text = instr(data, pc)
         bank = pc // 0x4000
-        addr = 0x4000 + (pc % 0x4000)
+        addr = pc if bank == 0 else 0x4000 + (pc % 0x4000)
         print(f"{pc:06X} [b{bank:2d}] {addr:04X}  {data[pc:pc + length].hex(' '):<9}  {text}")
         pc += max(1, length)
         emitted += 1

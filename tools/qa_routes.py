@@ -25,31 +25,49 @@ import nd  # noqa: E402
 
 ROM = ROOT / "build" / "topnd_en.gbc"
 JP_SAVE = ROOT / "rom" / "Tales of Phantasia - Narikiri Dungeon (Japan).sav"
+VWF_COSTUME_SAVE = ROOT.parent / "tests" / "costume-menu-bug" / "test_save.sav"
 OUT = ROOT / "work" / "qa" / "routes"
+
+
+def advance(pb, frames, render_last=True):
+    """Advance exact emulated frames without rendering every intermediate frame."""
+    if frames <= 0:
+        return
+    if render_last:
+        if frames > 1:
+            pb.tick(frames - 1, False)
+        pb.tick(1, True)
+    else:
+        pb.tick(frames, False)
 
 
 def tap(pb, key, settle=30):
     pb.button_press(key.upper())
-    for _ in range(6):
-        pb.tick(1, True)
+    advance(pb, 6, render_last=False)
     pb.button_release(key.upper())
-    for _ in range(settle):
-        pb.tick(1, True)
+    advance(pb, settle)
 
 
 def held(pb, key, frames, settle=18):
     pb.button_press(key.upper())
-    for _ in range(frames):
-        pb.tick(1, True)
+    advance(pb, frames, render_last=False)
     pb.button_release(key.upper())
-    for _ in range(settle):
-        pb.tick(1, True)
+    advance(pb, settle)
 
 
 # Steps: ("tap", KEY, settle), ("hold", KEY, frames, settle), ("repeat", KEY, count, settle),
 # ("shot", NAME), ("wait", frames).
 # The battle route follows docs/re/emulation.md and work/battle_item_en.py.
 ROUTES = {
+    "village_tutorial_map": {
+        "state": ROOT / "work" / "vwf" / "village_verified_continue_walk_end.state",
+        "steps": [
+            ("shot", "tutorial_finished"),
+            ("tap", "start", 60), ("shot", "local_map"),
+            ("tap", "b", 60), ("shot", "map_return"),
+            ("tap", "b", 60), ("shot", "pause_after_tutorial"),
+        ],
+    },
     "state_room": {
         "state": ROOT / "work" / "states" / "gameplay_en.state",
         "steps": [("wait", 30), ("shot", "room")],
@@ -57,6 +75,23 @@ ROUTES = {
     "state_pause": {
         "state": ROOT / "work" / "states" / "pausemenu.state",
         "steps": [("wait", 30), ("shot", "pause")],
+    },
+    "vwf_costume_info_return": {
+        "save": VWF_COSTUME_SAVE,
+        "boot_frames": 600,
+        "steps": [
+            ("tap", "a", 60), ("tap", "start", 60),
+            ("tap", "a", 60), ("tap", "a", 120), ("tap", "a", 60),
+            ("shot", "save_loaded"),
+            ("repeat", "up", 4, 28), ("repeat", "left", 5, 28),
+            ("shot", "positioned"),
+            ("tap", "b", 100), ("tap", "b", 100),
+            ("repeat", "up", 5, 28), ("tap", "a", 60),
+            ("shot", "costume_list"),
+            ("repeat", "right", 2, 28), ("tap", "a", 60), ("tap", "a", 60),
+            ("wait", 120), ("shot", "costume_info"),
+            ("tap", "b", 60), ("shot", "costume_list_return"),
+        ],
     },
     "pause_menu": {
         "save": JP_SAVE,
@@ -111,16 +146,20 @@ def run_route(name, spec):
     state = spec.get("state")
     if save is not None:
         shutil.copyfile(save, ROM.with_suffix(".gbc.ram"))
+    print(f"  loading ROM {ROM.name}", flush=True)
     pb = nd.new_emulator(ROM)
     try:
         if state is not None:
             with open(state, "rb") as fh:
                 pb.load_state(fh)
         else:
-            nd.boot(pb)
+            print("  advancing boot frames", flush=True)
+            advance(pb, spec.get("boot_frames", 3200))
+        print("  route start", flush=True)
         count = 0
         manifest = []
         for step in spec["steps"]:
+            print(f"  step {step}", flush=True)
             kind = step[0]
             if kind == "tap":
                 tap(pb, step[1], step[2] if len(step) > 2 else 30)
@@ -141,8 +180,7 @@ def run_route(name, spec):
                 for _ in range(step[2]):
                     held(pb, step[1], step[3], step[4] if len(step) > 4 else 18)
             elif kind == "wait":
-                for _ in range(step[1]):
-                    pb.tick(1, True)
+                advance(pb, step[1])
             elif kind == "shot":
                 path = out / f"f{count:03d}_{step[1]}.png"
                 pb.screen.image.save(path)
@@ -161,11 +199,16 @@ def run_route(name, spec):
 
 
 def main():
+    global ROM
     ap = argparse.ArgumentParser()
     ap.add_argument("--route", action="append", help="route name (repeatable)")
     ap.add_argument("--all", action="store_true")
     ap.add_argument("--list", action="store_true")
+    ap.add_argument("--save", type=Path, help="override the route's battery save (for save-specific QA)")
+    ap.add_argument("--rom", type=Path, default=ROM,
+                    help="ROM to test (defaults to build/topnd_en.gbc)")
     args = ap.parse_args()
+    ROM = args.rom.resolve()
     if args.list:
         for name, spec in ROUTES.items():
             print(f"{name:16s} {spec.get('save') or spec.get('state')}")
@@ -176,7 +219,13 @@ def main():
     for name in names:
         if name not in ROUTES:
             ap.error(f"unknown route {name!r}; use --list")
-        run_route(name, ROUTES[name])
+        spec = dict(ROUTES[name])
+        if args.save is not None:
+            if not args.save.is_file():
+                ap.error(f"save file does not exist: {args.save}")
+            spec["save"] = args.save.resolve()
+            spec.pop("state", None)
+        run_route(name, spec)
     return 0
 
 

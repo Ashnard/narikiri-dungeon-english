@@ -1,0 +1,21 @@
+"""Full dialogue insertion labels from bank5:45BF (status graphics are separate)."""
+LABELS = (
+    ("すなお", "HONEST"),
+    ("ひょうきん", "FUNNY"),
+    ("ねっけつ", "PASSIONATE"),
+    ("ダーク", "DARK"),
+    ("おもいやり", "KIND"),
+    ("ものずき", "CURIOUS"),
+    ("すなお", "HONEST"),
+    ("おちゃめ", "PLAYFUL"),
+    ("おいろけ", "CHARMING"),
+    ("いじわる", "MEAN"),
+    ("いたわり", "CARING"),
+    ("ものずき", "CURIOUS"),
+    ("ちゅうじつ", "LOYAL"),
+    ("ともだち", "FRIENDLY"),
+    ("やせい", "WILD"),
+    ("ちゅうじつ", "LOYAL"),
+    ("ともだち", "FRIENDLY"),
+    ("やせい", "WILD"),
+)

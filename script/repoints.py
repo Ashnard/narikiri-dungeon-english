@@ -125,11 +125,39 @@ ITEM_NAMES = {
     45: ("おすし", "SUSHI"),
     46: ("スキヤキ", "SUKIYAKI"),
     47: ("ふぐちり", "FUGU POT"),
+    # Four equipment families had been abbreviated to eight-character codes.
+    # Their shared item-table entries feed both menus and dynamic item dialogue.
+    51: ("つよイヤリングF", "STR EARRING F"),
+    52: ("みをまもリングF", "DEF RING F"),
+    53: ("かしこブローチF", "WIS BROOCH F"),
+    54: ("はやいスカーフF", "SPD SCARF F"),
+    55: ("つよイヤリングE", "STR EARRING E"),
+    56: ("みをまもリングE", "DEF RING E"),
+    57: ("かしこブローチE", "WIS BROOCH E"),
+    58: ("はやいスカーフE", "SPD SCARF E"),
+    59: ("つよイヤリングD", "STR EARRING D"),
+    60: ("みをまもリングD", "DEF RING D"),
+    61: ("かしこブローチD", "WIS BROOCH D"),
+    62: ("はやいスカーフD", "SPD SCARF D"),
+    63: ("つよイヤリングC", "STR EARRING C"),
+    64: ("みをまもリングC", "DEF RING C"),
+    65: ("かしこブローチC", "WIS BROOCH C"),
+    66: ("はやいスカーフC", "SPD SCARF C"),
+    67: ("つよイヤリングB", "STR EARRING B"),
+    68: ("みをまもリングB", "DEF RING B"),
+    69: ("かしこブローチB", "WIS BROOCH B"),
+    70: ("はやいスカーフB", "SPD SCARF B"),
+    71: ("つよイヤリングA", "STR EARRING A"),
+    72: ("みをまもリングA", "DEF RING A"),
+    73: ("かしこブローチA", "WIS BROOCH A"),
+    74: ("はやいスカーフA", "SPD SCARF A"),
 }
 
 
 # Every region this step owns. Declared after the values above so each name is bound before it is listed.
-REGIONS = [BANK1_TAIL, BANK9_TAIL]
+BANK13_TAIL = Region("bank 13 floor-item labels", bank=13, start=0x37640, end=0x38000)
+BANK5_TAIL = Region("bank 5 personality labels", bank=5, start=0x17E00, end=0x18000)
+REGIONS = [BANK1_TAIL, BANK9_TAIL, BANK13_TAIL, BANK5_TAIL]
 
 
 class Plan:
@@ -192,4 +220,30 @@ def plan(dump, codec):
             raise ValueError(f"item {index} {english!r} is too long for one list row")
         relocations.append(Relocate(BANK9_TAIL, payload, f"item {index} {english}", [entry_at]))
 
+    from dungeon_items import ITEMS
+    for index, (japanese, english) in enumerate(ITEMS):
+        entry_at = 0x34B26 + index * 2
+        pointer = int.from_bytes(dump[entry_at:entry_at + 2], "little")
+        if not 0x4000 <= pointer < 0x8000:
+            raise ValueError(f"invalid floor-item pointer {index}")
+        off = 0x30000 + pointer
+        got = codec.decode(dump[off:dump.index(0, off)])
+        if got != japanese:
+            raise ValueError(f"floor item {index}: {got!r}, expected {japanese!r}")
+        relocations.append(Relocate(BANK13_TAIL, codec.encode(english) + b"\0",
+                                    f"floor item {index}: {english}", [entry_at]))
+    from personality_labels import LABELS
+    for index, (japanese, english) in enumerate(LABELS):
+        entry_at = 0x145BF + index * 2
+        pointer = int.from_bytes(dump[entry_at:entry_at + 2], "little")
+        off = 0x10000 + pointer
+        if not 0x4000 <= pointer < 0x8000 or codec.decode(dump[off:dump.index(0, off)]) != japanese:
+            raise ValueError(f"personality label {index} moved")
+        relocations.append(Relocate(BANK5_TAIL, codec.encode(english) + b"\0",
+                                    f"personality label {index}: {english}", [entry_at]))
+    dummy_at = int.from_bytes(dump[0x25354:0x25356], "little") + 0x20000
+    if codec.decode(dump[dummy_at:dump.index(0, dummy_at)]) != "ダミー":
+        raise ValueError("bank-9 placeholder label moved")
+    relocations.append(Relocate(BANK9_TAIL, codec.encode("DUMMY") + b"\0",
+                                "bank-9 placeholder label", [0x25354]))
     return Plan(REGIONS, rewrites, relocations)

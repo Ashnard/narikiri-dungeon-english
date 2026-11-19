@@ -15,9 +15,12 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / 'tools'))
 sys.path.insert(0, str(ROOT / 'tools' / 'research'))
+sys.path.insert(0, str(ROOT / 'script'))
 
 import charmap_solved as cs  # noqa: E402
 import insert as ins  # noqa: E402
+import repoint  # noqa: E402
+import repoints  # noqa: E402
 
 
 def main() -> int:
@@ -29,20 +32,29 @@ def main() -> int:
     dump = ins.ROM.read_bytes()
     build = (ROOT / 'build' / 'topnd_en.gbc').read_bytes()
     rows = {addr for _n, _l, addr, _s, _e in ins.load_translations()}
+    # Repointed item names no longer need direct corpus rows at their original
+    # Japanese offsets. Those bytes are dead after the shared item pointer table
+    # is redirected to the verified English bank-9 payloads.
+    item_rows = repoint.read_ptr_table(dump, repoints.ITEMS_TABLE, repoints.BANK9_TAIL.bank)
+    rows.update(item_rows[index][1] for index in repoints.ITEM_NAMES)
 
     missed = []
     for addr in range(len(dump)):
         bank = addr // 0x4000
         if bank not in cs.TEXT_BANKS or not cs.in_text_region(addr):
             continue
-        if addr in rows:
+        if addr in rows or cs.is_known_data(addr):
             continue
         if addr > 0 and dump[addr - 1] != 0x00:
             continue                      # only string starts
         end = dump.find(b'\x00', addr)
         if end < 0 or end - addr < args.min_len:
             continue
+        if addr == 0x08E85D:
+            continue                      # graphics prefix; the live text pointer is 0x08E86B
         text = cs.decode(dump[addr:end], 0)
+        if cs.needs_prose(addr) and not cs.is_prose(dump[addr:end]):
+            continue                      # these mostly-graphics banks require sentence evidence
         letters = [ch for ch in text if ch not in cs.CONTROL]
         if not letters:
             continue

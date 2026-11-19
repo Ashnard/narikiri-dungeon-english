@@ -12,9 +12,12 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "tools"))
 sys.path.insert(0, str(ROOT / "tools" / "research"))
+sys.path.insert(0, str(ROOT / "script"))
 
 import insert  # noqa: E402
 import charmap_solved as pc  # noqa: E402
+import repoint  # noqa: E402
+import repoints  # noqa: E402
 
 SCRIPT = ROOT / "script"
 
@@ -24,8 +27,13 @@ def main():
     ap.add_argument("--bank", type=lambda s: int(s, 0), default=None)
     args = ap.parse_args()
 
-    done = {row[2] for row in insert.load_translations()}
     data = insert.ROM.read_bytes()
+    done = {row[2] for row in insert.load_translations()}
+    item_rows = repoint.read_ptr_table(data, repoints.ITEMS_TABLE, repoints.BANK9_TAIL.bank)
+    done.update(item_rows[index][1] for index in repoints.ITEM_NAMES)
+    # This extractor run starts 14 bytes before the live text pointer. The
+    # pointer and reviewed English row are at 0x08E86B; the prefix is graphics.
+    embedded_prefix_runs = {0x08E85D}
     missing = []
     for path in sorted(SCRIPT.glob("bank*.txt")):
         bank_file = path.stem
@@ -41,7 +49,7 @@ def main():
                 continue
             if args.bank is not None and addr // 0x4000 != args.bank:
                 continue
-            if addr in done:
+            if addr in done or pc.is_known_data(addr) or addr in embedded_prefix_runs:
                 continue
             raw, length = insert.string_at(data, addr)
             missing.append((addr, bank_file, length, pc.decode(raw, 0), raw.hex()))

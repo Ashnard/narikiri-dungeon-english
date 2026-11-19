@@ -96,20 +96,19 @@ def main() -> int:
 
     screen('menu page 0')
     if args.submenus:
-        # Enter each list entry in turn: close the menu, reopen it, walk the cursor down n times, press A. The submenu
-        # that opens is what we want to decode, because that is where the bank-4 runs are expected to be drawn.
+        # Walk from one row to the next in a single open menu. Reopening after each submenu is unreliable on
+        # this state: the second B may close the pause menu rather than reopen it, leaving the old list pointer
+        # paired with ordinary room tiles. Returning with B and advancing once keeps each capture on a live page.
         for offset in range(args.submenus):
-            nd.press(pb, 'b')       # close
-            nd.settle(pb)
-            nd.press(pb, 'b')       # reopen, cursor back at the top
-            nd.settle(pb)
-            for _ in range(offset):
-                nd.press(pb, 'down')
-                nd.settle(pb)
             nd.press(pb, 'a')
             nd.settle(pb)
             pb.screen.image.save(ROOT / 'work' / f'submenu_{offset}.png')
             screen(f'submenu at cursor {offset}')
+            nd.press(pb, 'b')
+            nd.settle(pb)
+            if offset + 1 < args.submenus:
+                nd.press(pb, 'down')
+                nd.settle(pb)
     pb.stop(save=False)
     return 0
 

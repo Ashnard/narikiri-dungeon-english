@@ -6,8 +6,9 @@ Tests, cheapest first:
   3. an insert with no translations reproduces the input ROM byte for byte (no accidental corruption)
   4. every text string decodes and re-encodes to the same characters at the same length
   5. every string in script/translations.txt exists, still matches the ROM, and fits its slot
-  6. a translation aimed at a 24-bit pointer record is refused (the D9 guard)
-  7. a built ROM differs from the dump ONLY inside translated slots and the two checksum bytes - and no bank's first
+  6. overlapping translated strings agree, except for the known SKL body aliases
+  7. a translation aimed at a 24-bit pointer record is refused (the D9 guard)
+  8. a built ROM differs from the dump ONLY inside translated slots and the two checksum bytes - and no bank's first
      byte changed, because that byte is the bank id the engine reads when it opens the bank's text (see t_bank_headers)
   8. the menu screens, the battle vocabulary, the map screen's place names, the name-entry key codes and the title art
      are all in the build (each one is invisible to the guards above)
@@ -92,6 +93,24 @@ def t_translations():
     slack = sum(slot - used for _, slot, used, _ in report)
     worst = min(report, key=lambda r: r[1] - r[2])
     return f"{len(rows)} strings, {slack} bytes slack, tightest {worst[1] - worst[2]}"
+
+
+def t_translation_overlaps():
+    """Overlapping pointers must render the same bytes unless they are known menu body aliases."""
+    data = ins.ROM.read_bytes()
+    ins.validate_overlapping_writes(data, ins.load_translations())
+    regression = [
+        ("manual.txt:synthetic", 1, 0x00F8B9, None, "WANTS A READING"),
+        ("translations.txt:synthetic", 2, 0x00F8BF, None, "WANTS SEE."),
+    ]
+    try:
+        ins.validate_overlapping_writes(data, regression)
+    except ins.InsertError as exc:
+        if "conflicting translated overlap" not in str(exc):
+            raise
+    else:
+        raise RuntimeError("conflicting interior-pointer translations were accepted")
+    return "consistent suffixes and intentional SKL aliases pass; conflicting interior pointer is refused"
 
 
 def t_only_translated_bytes():
@@ -745,14 +764,23 @@ def t_status_blank():
 
 
 CURSOR_CAVE = bytes.fromhex(
-    "F5 E5 D5 C5 FA 20 98 FE 0E 20 2A FA 22 98 FE 50 28 06 "
-    "FE AA 28 02 18 1D "
+    "F5 E5 D5 C5 FA 20 98 FE 0E 20 35 FA 22 98 FE 50 28 11 "
+    "FE AA 28 02 18 28 "
+    "00 00 00 00 00 00 00 00 CD FA 20 "
     "FA C5 D1 5F FA C6 D1 57 7A D6 98 FE 04 30 03 3E 02 12 "
-    "21 C2 3F 11 20 90 06 10 CD BB 3F "
+    "21 D0 3F 11 20 90 06 10 CD C6 3F "
     "C1 D1 E1 F1 C3 D6 C8 "
     "2A 12 13 05 20 FA C9"
 )
 CURSOR_ARROW = bytes.fromhex("00 00 C0 C0 F0 F0 FC FC FF FF FC FC F0 F0 C0 C0")
+BORDER_TILES = bytes.fromhex(
+    "21 E0 3F 11 60 8F 06 10 CD C6 3F "
+    "21 F0 3F 11 70 8F 06 10 CD C6 3F C9"
+)
+BORDER_TILES_DATA = bytes.fromhex(
+    "00 00 10 10 30 30 7E 7E FE FE 7E 7E 30 30 10 10 "
+    "00 00 10 10 18 18 FC FC FE FE FC FC 18 18 10 10"
+)
 
 
 def t_cursor_restore():
@@ -768,11 +796,15 @@ def t_cursor_restore():
         bad.append(f"VBlank vector is {built[0x0040:0x0043].hex(' ')}, expected C3 7F 3F")
     if built[0x3F7F:0x3F7F + len(CURSOR_CAVE)] != CURSOR_CAVE:
         bad.append("cursor VBlank cave at 0x3F7F is missing or changed")
-    if built[0x3FC2:0x3FC2 + len(CURSOR_ARROW)] != CURSOR_ARROW:
-        bad.append("cursor arrow tile at 0x3FC2 is missing or changed")
+    if built[0x20FA:0x20FA + len(BORDER_TILES)] != BORDER_TILES:
+        bad.append("costume-border tile restore routine at 0x20FA is missing or changed")
+    if built[0x3FE0:0x3FE0 + len(BORDER_TILES_DATA)] != BORDER_TILES_DATA:
+        bad.append("costume-border tile data at 0x3FE0 is missing or changed")
+    if built[0x3FD0:0x3FD0 + len(CURSOR_ARROW)] != CURSOR_ARROW:
+        bad.append("cursor arrow tile at 0x3FD0 is missing or changed")
     if bad:
         raise RuntimeError("; ".join(bad))
-    return "pause-menu cursor arrow and cell are restored every VBlank"
+    return "pause cursor and costume-list border are restored every VBlank"
 
 
 TRIAL_ROOMS = [
@@ -894,8 +926,8 @@ def t_baseline_menu():
             bad.append(f"{why} at {addr:#07X} is {got.hex(' ')}, expected {want.hex(' ')}")
     if built[0x37625:0x37640] != bytes(0x1B):
         bad.append("the RC26 bank-13 list cave area is no longer zero")
-    if built[0x3F1F:0x3F40] != bytes(0x21):
-        bad.append("the 0x3F1F B-return/header cave area is no longer zero")
+    if built[0x3F3B:0x3F40] != bytes(5):
+        bad.append("the unused gap before the girl-face cave is no longer zero")
     if built[0x3F40] != 0x7C:
         bad.append("girl-face hook at 0x3F40 is not intact")
     if bad:
@@ -904,16 +936,28 @@ def t_baseline_menu():
 
 
 def t_costume_name_block():
-    """The costume-info page's Japanese name block at 0xAA13B must stay blank.
-
-    It is uploaded into tiles E4..E7, the list header's selected-name tiles. The page does not use
-    those tiles; blanking the block stops the kana/border glitch on return. The trade-off is a blank
-    list-header name until the map refresh (RC33 compromise).
-    """
+    """The info page must redirect its temporary E0..E7 glyph upload and preserve the child name."""
     built = (ROOT / "build" / "topnd_en.gbc").read_bytes()
-    if built[0xAA13B:0xAA17B] != bytes(64):
-        raise RuntimeError("costume-info name block at 0xAA13B is not blank")
-    return "costume-info name block is blank (list header name blank until map refresh)"
+    shim = bytes.fromhex(
+        "F5 FA 20 98 FE 2B 20 0D 7A FE 8E 20 08 7B FE 80 30 03 "
+        "C6 80 5F F1 CD DD 09 C9")
+    if built[0x0995:0x0998] != bytes.fromhex("CD 1F 3F"):
+        raise RuntimeError("font upload call does not use the name-preserving shim")
+    if built[0x3F1F:0x3F1F + len(shim)] != shim:
+        raise RuntimeError("name-preserving font upload shim at 0x3F1F is missing")
+    if built[0xAA0FB:0xAA13B] != bytes.fromhex(
+            "00 00 00 00 70 70 02 02 72 72 04 04 08 08 70 70 "
+            "00 00 FC FC 04 04 08 08 10 10 30 30 48 48 84 84 "
+            "00 00 40 40 FE FE 42 42 44 44 40 40 40 40 3E 3E "
+            "00 00 84 84 44 44 44 44 04 04 08 08 10 10 60 60"):
+        raise RuntimeError("selected-name glyph source was changed")
+    if built[0xAA13B:0xAA17B] != bytes.fromhex(
+            "00 00 7C 7C 44 44 64 64 9C 9C 04 04 08 08 70 70 "
+            "00 00 18 18 70 70 10 10 FC FC 10 10 20 20 C0 C0 "
+            "00 00 A2 A2 52 52 52 52 04 04 08 08 10 10 60 60 "
+            "00 00 7C 7C 00 00 FE FE 10 10 10 10 20 20 C0 C0"):
+        raise RuntimeError("selected-name glyph source at 0xAA13B was changed")
+    return "costume-info glyph uploads preserve the child-name tiles"
 
 
 def t_status_name_field():
@@ -933,6 +977,54 @@ def t_status_name_field():
     return "status list stops before the party-name tiles 0xDB..0xDF"
 
 
+def t_name_selector_operands():
+    bad = [f"{address:06X}" for _, _, address, _, english in ins.load_translations()
+           if any(token in english.upper() for token in ("{04C0}", "{04E8}", "{05E8}", "{05E4}"))]
+    if bad:
+        raise RuntimeError("missing name selector operand: " + ", ".join(bad))
+    import vwf_rom_harness as vwf
+    if vwf.name_control_at(bytes.fromhex("04c0"), 0) is not None:
+        raise RuntimeError("truncated name selector was accepted")
+    for selector in (4, 5, 6, 7, 9):
+        raw = bytes((4, 0xC0, selector))
+        if vwf.name_control_at(raw, 0) != (int.from_bytes(raw, "big"), 3):
+            raise RuntimeError(f"wrong name selector width for {selector}")
+    return "complete three-byte story-name selectors; truncated forms refused"
+
+
+def t_floor_item_names():
+    from dungeon_items import ITEMS
+    built = (ROOT / "build" / "topnd_en.gbc").read_bytes()
+    original = ins.ROM.read_bytes()
+    if len(ITEMS) != 58:
+        raise RuntimeError("floor-item table must contain 58 named entries")
+    for index, (_japanese, english) in enumerate(ITEMS):
+        at = 0x34B26 + index * 2
+        pointer = int.from_bytes(built[at:at + 2], "little")
+        offset = 0x30000 + pointer
+        if not 0x37640 <= offset < 0x38000:
+            raise RuntimeError(f"floor item {index} points outside reserved English region")
+        expected = ins.encode(english) + b"\0"
+        if built[offset:offset + len(expected)] != expected:
+            raise RuntimeError(f"floor item {index}: wrong English payload")
+    if built[0x34B9A:0x34BA6] != original[0x34B9A:0x34BA6]:
+        raise RuntimeError("blank floor-item pointers changed")
+    return "58 full English floor-item names; six blank entries preserved"
+
+
+def t_personality_labels():
+    from personality_labels import LABELS
+    built = (ROOT / "build" / "topnd_en.gbc").read_bytes()
+    for index, (_jp, english) in enumerate(LABELS):
+        at = 0x145BF + index * 2
+        pointer = int.from_bytes(built[at:at + 2], "little")
+        target = 0x10000 + pointer
+        expected = ins.encode(english) + b"\0"
+        if not 0x17E00 <= target < 0x18000 or built[target:target + len(expected)] != expected:
+            raise RuntimeError(f"wrong relocated personality label {index}")
+    return "18 full English insertion labels, including the first HONEST entry"
+
+
 def main():
     fast = "--fast" in sys.argv
     print("== checks")
@@ -941,6 +1033,10 @@ def main():
     check("checksum-only rebuild is a no-op", t_roundtrip)
     check("every mapped string decodes and re-encodes", t_roundtrip_strings)
     check("translations exist, match the ROM and fit", t_translations)
+    check("story-name selectors include their operands", t_name_selector_operands)
+    check("dungeon floor-item names are English", t_floor_item_names)
+    check("personality insertion labels are English", t_personality_labels)
+    check("overlapping translations are consistent", t_translation_overlaps)
     check("pointer tables are refused", t_pointer_guard)
     check("build touches only translated bytes", t_only_translated_bytes)
     check("bank id bytes are untouched", t_bank_headers)
@@ -956,8 +1052,8 @@ def main():
     check("battle item header row is skipped", t_ltphe_header)
     check("encyclopedia row 14 is blanked", t_encyclopedia_row14)
     check("status page tile 00 is blanked", t_status_blank)
-    check("pause-menu cursor arrow is restored", t_cursor_restore)
-    check("costume-info name block is blank", t_costume_name_block)
+    check("pause cursor and costume border are restored", t_cursor_restore)
+    check("costume-info child name is preserved", t_costume_name_block)
     check("status list stops before the name field", t_status_name_field)
     check("unsafe RC26/B-return menu changes are absent", t_baseline_menu)
     check("menu lists stay off the name field", t_name_field)

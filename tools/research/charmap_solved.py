@@ -317,6 +317,11 @@ def is_known_data(addr):
 # Map: run start -> how many leading bytes are data. `extract.py` starts the string after them, so the record stays
 # untouched and the English only ever lands in the text cells.
 DATA_PREFIX = {
+    0x014D53: 12,   # six status-description pointers; first target is 014D5F
+    0x064E7C: 3,    # six map records point to text at 064E7F, past 2A 04 F0
+    0x065BA3: 3,    # six map records point to 065BA6, past 70 03 F0
+    0x0663BD: 3,    # six map records point to 0663C0, past 76 03 F0
+    0x066C4F: 20,   # six map records point to 066C63, past the graphics/data record
     0x09AC0D: 18,   # `2f` + 17 record bytes, then `ここは、マーテルのへや です。` + 0x02 + 0x00
 }
 

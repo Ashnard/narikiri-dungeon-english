@@ -989,12 +989,6 @@ BYTES += [
 BYTES += [
     (0xAA3AB, bytes.fromhex("00 00 00 00 30 30 00 00 78 78 10 10 28 28 44 44"),
      bytes(16), "costume info: blank the tile-00 glyph source"),
-    (0xAA13B, bytes.fromhex(
-        "00 00 7c 7c 44 44 64 64 9c 9c 04 04 08 08 70 70 "
-        "00 00 18 18 70 70 10 10 fc fc 10 10 20 20 c0 c0 "
-        "00 00 a2 a2 52 52 52 52 04 04 08 08 10 10 60 60 "
-        "00 00 7c 7c 00 00 fe fe 10 10 10 10 20 20 c0 c0"), bytes(64),
-     "test: blank the costume-info E4..E7 font block"),
 ]
 
 # The status-detail page has the same blank-tile contract: every empty cell is tile 0x00, but the
@@ -1019,25 +1013,39 @@ BYTES += [
 ]
 
 # The pause-menu cursor arrow is tile 02 in the 0x8800 tile-data window (VRAM 0x9020). The status page
-# blanks 0x9020 on entry (it uses tile 02 as a blank cell), and the menu's redraw after the stats pop
-# never re-uploads it, so the cursor disappears until the map refresh. The CHG/costume list loses its
-# cursor the same way. Restore both from a VBlank hook. The guard must accept both menu layouts: the
-# pause menu starts with SKILL (0x9822=0x50) and the CHG list with the CHG tab (0x9822=0xAA); checking
-# 0x9828 instead accidentally matched only the CHG list and broke the stats cursor.
+# blanks 0x9020 on entry and the menu does not re-upload it; the CHG list also loses its cursor. A VBlank
+# hook restores the cursor on both screens. On the CHG list it restores the two border tiles whose art is
+# overwritten by the info page. The info page's glyph writes to E0..E7 are redirected to E8..EF, preserving
+# the dynamic child-name graphics for the return to the list.
 BYTES += [
     (0x0040, bytes.fromhex("C3 D6 C8"), bytes.fromhex("C3 7F 3F"),
-     "menu cursor: VBlank hook restores the arrow tile and cursor cell"),
-    (0x3F7F, bytes(67), bytes.fromhex(
-        "F5 E5 D5 C5 FA 20 98 FE 0E 20 2A FA 22 98 FE 50 28 06 "
-        "FE AA 28 02 18 1D "
+     "menu cursor: VBlank hook restores cursor, child name and CHG border"),
+    (0x3F7F, bytes(78), bytes.fromhex(
+        "F5 E5 D5 C5 FA 20 98 FE 0E 20 35 FA 22 98 FE 50 28 11 "
+        "FE AA 28 02 18 28 "
+        "00 00 00 00 00 00 00 00 CD FA 20 "
         "FA C5 D1 5F FA C6 D1 57 7A D6 98 FE 04 30 03 3E 02 12 "
-        "21 C2 3F 11 20 90 06 10 CD BB 3F "
+        "21 D0 3F 11 20 90 06 10 CD C6 3F "
         "C1 D1 E1 F1 C3 D6 C8 "
         "2A 12 13 05 20 FA C9"),
-     "menu cursor: VBlank cave (SKILL/CHG guard, repaint cursor cell, restore tile 02)"),
-    (0x3FC2, bytes(16), bytes.fromhex(
+     "menu cursor: VBlank cave (restore list border art and cursor tile)"),
+    (0x20FA, bytes(23), bytes.fromhex(
+        "21 E0 3F 11 60 8F 06 10 CD C6 3F "
+        "21 F0 3F 11 70 8F 06 10 CD C6 3F C9"),
+     "costume list: restore border tile art F6/F7 after info page"),
+    (0x3FE0, bytes(32), bytes.fromhex(
+        "00 00 10 10 30 30 7e 7e fe fe 7e 7e 30 30 10 10 "
+        "00 00 10 10 18 18 fc fc fe fe fc fc 18 18 10 10"),
+     "costume list: border tile art F6/F7 source"),
+    (0x3FD0, bytes(16), bytes.fromhex(
         "00 00 C0 C0 F0 F0 FC FC FF FF FC FC F0 F0 C0 C0"),
      "menu cursor: arrow tile 02 source"),
+    (0x0995, bytes.fromhex("CD DD 09"), bytes.fromhex("CD 1F 3F"),
+     "costume info: call name-preserving glyph upload shim"),
+    (0x3F1F, bytes(26), bytes.fromhex(
+        "F5 FA 20 98 FE 2B 20 0D 7A FE 8E 20 08 7B FE 80 30 03 "
+        "C6 80 5F F1 CD DD 09 C9"),
+     "costume info: redirect E0..E7 glyph uploads to unused E8..EF"),
 ]
 
 # 2) order/possession panel: `オーダメイド` (6 tiles) -> CUSTOM, by appending C U S T O M to the list.

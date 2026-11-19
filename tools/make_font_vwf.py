@@ -32,6 +32,8 @@ SIZE = 8                 # Pixuf's design size
 LINE_PX = 128            # 16 tiles: the field the engine already owns (E0..EF)
 TILES = LINE_PX // 8
 BASELINE = 7             # bottom row of the 8 px cell
+SPECIAL_GLYPHS = {"♥": (0, 0x66, 0xFF, 0xFF, 0x7E, 0x3C, 0x18, 0)}
+SPECIAL_WIDTHS = {"♥": 8}
 
 
 def charset() -> str:
@@ -42,11 +44,14 @@ def charset() -> str:
             used |= set(line.split("\t", 1)[1])
     used |= set(" ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789.,!?'-:/()&%+*=<>[]")
     used = {c for c in used if 0x20 <= ord(c) < 0x7F}
+    used.update(SPECIAL_GLYPHS)
     return "".join(sorted(used))
 
 
 def glyph_bits(fnt: ImageFont.FreeTypeFont, ch: str) -> list[int]:
     """8 rows of one byte, left-aligned to the pen origin, sitting on the baseline."""
+    if ch in SPECIAL_GLYPHS:
+        return list(SPECIAL_GLYPHS[ch])
     img = Image.new("1", (16, 16), 0)
     ImageDraw.Draw(img).text((0, BASELINE - fnt.getbbox("H")[3] + 1), ch, font=fnt, fill=1)
     rows = []
@@ -59,10 +64,10 @@ def glyph_bits(fnt: ImageFont.FreeTypeFont, ch: str) -> list[int]:
     return rows
 
 
-def compose(line: str, table: dict[str, list[int]], widths: dict[str, int]) -> Image.Image:
+def compose(line: str, table: dict[str, list[int]], widths: dict[str, int], start_pixel: int = 0) -> Image.Image:
     """The golden line: 128x8, one bit per pixel, exactly what the blitter must produce."""
     img = Image.new("1", (LINE_PX, 8), 0)
-    pen = 0
+    pen = start_pixel
     for ch in line:
         if ch not in table:
             ch = " "
@@ -101,7 +106,7 @@ def main() -> int:
     cs = charset()
 
     table = {ch: glyph_bits(fnt, ch) for ch in cs}
-    widths = {ch: max(1, round(fnt.getlength(ch))) for ch in cs}
+    widths = {ch: SPECIAL_WIDTHS.get(ch, max(1, round(fnt.getlength(ch)))) for ch in cs}
 
     blob = bytearray()
     for ch in cs:

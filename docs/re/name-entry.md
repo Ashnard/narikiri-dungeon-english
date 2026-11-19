@@ -131,7 +131,16 @@ The beta5 table patched page 1's rows **one row out of step** (the `U V W X Y` r
 from the display order, confirmed by matching every display glyph against the code rows in the Japan dump. Verified by
 pressing keys on both pages: the name buffer receives the same ASCII on each (`MLCU`).
 
-**Next step (unstarted, was):** page 2 needs its own glyphs. Either find what triggers its draw (hooking the far-call
-trampoline `0x04F7` and logging `HL` while pressing MODE is the cheap probe) or give it a Latin list too. Its key
-**codes** are already ASCII - they are the second copy 0x91 later that `_NAME_KEY_ROWS` patches.
+The old page-2 glyph-list investigation is resolved: D18 moved the shared Latin list back to tile base `0x67` with
+119 slots, so both the default and MODE pages draw the same keyboard from one upload. The two copies of the key-code
+rows are patched at `0x91` spacing, and each page stores the ASCII/glyph code that its displayed key promises.
+
+### Runtime punctuation verification (2026-11-16)
+
+The punctuation keys are now checked through the live PyBoy keyboard, not only by reading the ROM table. Run
+`tools/research/progress_vwf_name.py` to create `work/vwf/name_keyboard.state`, then run
+`tools/research/verify_vwf_name_punctuation.py`. The verifier presses comma, period, exclamation, question mark,
+hyphen, colon, slash, both parentheses, and space; each byte appears in the name buffer as expected. Period uses the
+game's special `0xA1` code. The route then submits `MEL.` and confirms that `0xA1` reaches the dynamic child-name text
+through VWF, with visible dialogue ink and no crash. Current ROM SHA-1: `a4ee4f42a103788ba6d08b1f689f5ff205325409`.
 

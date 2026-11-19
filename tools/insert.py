@@ -66,6 +66,52 @@ class InsertError(Exception):
     pass
 
 
+def _intentional_menu_body_overlay(left, right) -> bool:
+    """Whether one known menu record deliberately overlays the body of another.
+
+    The SKL menu reads a two-byte kind prefix followed by a description body from
+    the same ROM address. ``translations.txt`` stores the full ``1 ``/``2 ``
+    record while ``manual.txt`` writes the body at +2. The later write is an
+    intentional alternate view, unlike accidental interior-pointer collisions.
+    """
+    for parent, child in ((left, right), (right, left)):
+        p_name, _p_line, p_addr, _p_jp, p_en = parent
+        c_name, _c_line, c_addr, _c_jp, _c_en = child
+        if (p_name.startswith("translations.txt:") and
+                c_name.startswith("manual.txt:") and
+                c_addr == p_addr + 2 and p_en.startswith(("1 ", "2 "))):
+            return True
+    return False
+
+
+def validate_overlapping_writes(data, rows) -> None:
+    """Reject conflicting writes where translated ROM strings overlap.
+
+    Some strings have interior pointers. Their translations may safely overlap
+    when the emitted bytes agree (for example, a complete sentence and its
+    suffix). Conflicting overlaps are ambiguous and previously let a suffix
+    row overwrite untranslated bytes without any build error.
+    """
+    proposals: dict[int, list[tuple[int, tuple]]] = {}
+    for row in rows:
+        name, lineno, addr, _jp, english = row
+        _original, length = string_at(data, addr)
+        encoded = encode(english)
+        if len(encoded) > length:
+            continue  # apply() reports the more useful slot-size error below
+        for offset, value in enumerate(encoded + b"\0"):
+            pos = addr + offset
+            for other_value, other_row in proposals.get(pos, ()):
+                if (other_value != value and
+                        not _intentional_menu_body_overlay(other_row, row)):
+                    other_name, other_line, other_addr, _other_jp, other_en = other_row
+                    raise InsertError(
+                        f"conflicting translated overlap at {pos:#07X}:\n"
+                        f"    {other_name}:{other_line} at {other_addr:#07X}: {other_en!r}\n"
+                        f"    {name}:{lineno} at {addr:#07X}: {english!r}")
+            proposals.setdefault(pos, []).append((value, row))
+
+
 def encode(text):
     """Encode a translation. Tokens:
          |          page break (0x02)
@@ -201,6 +247,7 @@ def apply(data, rows, check_only=False):
     buf = bytearray(data)
     report = []
     reference = extracted_japanese()
+    validate_overlapping_writes(data, rows)
     for name, lineno, addr, jp, en in rows:
         original, length = string_at(data, addr)
         if not original:
