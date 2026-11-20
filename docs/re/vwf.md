@@ -352,3 +352,29 @@ The deeper house route exposed clipping in the top-screen sign box: `SAVE AND QU
 The bank-0 `13CD` handler decodes `{05E8xx}` into a selector stored at `0xCAE3 + xx`; bank-9 `532F` resolves it through the shared table at `0x25354`. This table contains translated class and item labels. The renderer's dynamic control path already keeps VWF active through the insertion, but the classifier rejected these tokens. `CONTEXT_DYNAMIC_CONTROLS` recognizes the five individually verified forms and reserves the widest available translated label width (53 px). The PyBoy fixture seeds the three-byte record, confirms the resolved string, then checks golden tile bytes, both page transitions, border cells, and shared tile `F0`. The first pass kept pages with multiple insertions native because its chained fixture was incomplete; that limitation was removed and verified in the 2026-11-17 multi-context follow-up below.
 
 On 2026-11-17, all five `{05E8xx}` forms passed the three-page PyBoy fixture with selector 89; `{05E8FD}` also passed selector 141 (`STR EARRING D`), the widest current equipment label. Every page matched its golden tile bytes, both border map checks and shared tile `F0` remained unchanged, and no crash occurred. This was the earlier single-insertion checkpoint (SHA-1 `7cd0d5b20e00bc135979152554391ebb3be42a88`, 9,359 VWF pages and 68 native). The current paired-insertion result and ROM hash are in the Native fallback audit above and `docs/status.md`.
+
+### Expanded dialogue: 3,082 free redirect slots (2026-11-20)
+
+Selected lines whose English needs more room than the source slot can be moved into a payload bank and redirected at
+the text-fetch seam (`tools/vwf_expanded.py`, entries in `script/vwf_expanded_text.py`). The redirect table used to sit
+in bank 5 at `0x7D90`..`0x7F80` (99 five-byte records), the hard cap on how many lines could be expanded. It now lives
+in a free 4 MB extension bank:
+
+| | |
+|---|---|
+| payload text | bank `0x91`, allocated from `0x4000` upward (91 entries use 9,444 bytes; 6,940 free) |
+| table | bank `0x92:0x4200`..`0x8000` (15,872 bytes = 3,174 five-byte records; 92 records used) |
+| helper | bank `0x92:0x4001`, after the bank-id byte at `0x4000` |
+| bank-5 stub | `0x7D90`: `DI; CALL 0x04F7; 01 40 92; EI; RET` (the old table area) |
+| hook | bank 5 `0x4086`: `CALL 0x7D90` (was `CALL 0x7D20`) |
+
+The helper cannot stay in bank 5: it reads the table from bank `0x92`, and mapping a bank swaps out `0x4000`..`0x7FFF`,
+where the bank-5 code runs. The stub uses the game's own `CALL 0x04F7` trampoline (address + bank follow the call; the
+trampoline at `0x0522` restores the caller bank). The helper, now running in `0x92`, far-calls bank-0 `0x163D` to read
+one source byte; that call restores *its* caller bank (`0x92`) instead of bank 5, and the outer trampoline restores bank
+5 before returning to the stub. Interrupts stay off from the stub's `DI` until the outer trampoline returns, because a
+VBlank can remap the ROM in between. Bank `0x92` starts with `0x92` so the far-call frame reads the right bank id.
+
+The next capacity step, if needed, is a destination-bank byte on each record (6 bytes): the payload side is now the
+limit (6,940 bytes, ~90 average lines), while the table has room for ~3,000. `tools/vwf_expanded.py` checks both before
+writing.

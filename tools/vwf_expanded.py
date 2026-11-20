@@ -8,14 +8,25 @@ import vwf_rom_harness as h
 from dialogue_stream import tokens
 
 ROOT = Path(__file__).resolve().parents[1]
-BANK = h.EXPANDED_DIALOGUE_BANK
-# Bank 5 free space: the VWF dispatch routine ends at 0x7D1B, the redirect
-# helper sits at 0x7D20. The personality labels moved up to 0x17F80, so the
-# whole 0x7D90..0x7F80 stretch is free for the redirect table: 496 bytes, or
-# 99 five-byte slots (91 entries at present).
-HELPER = 0x7D20
-TABLE = 0x7D90
-TABLE_END = 0x7F80
+BANK = h.EXPANDED_DIALOGUE_BANK          # 0x91: payload text
+# The redirect table used to live in bank 5 (0x7D90..0x7F80, 99 slots), which
+# capped the expanded set at 99 lines. It now lives in a free extension bank,
+# together with the lookup helper, so the only remaining limit is that bank's
+# size: 0x4200..0x8000 = 15872 bytes, or 3174 five-byte records.
+#
+# The helper cannot live in bank 5 any more: it has to read the table from the
+# extension bank, and mapping a bank swaps out 0x4000-0x7FFF, where bank 5 code
+# runs. Instead bank 5 keeps a 9-byte stub at 0x7D90 that far-calls the helper
+# with the game's own `CALL 0x04F7` trampoline (address + bank follows the call;
+# the trampoline restores the caller bank). The helper in turn far-calls 0x163D
+# to read one source byte, so that call restores *its* bank (0x92). Bank 0x92
+# starts with its own id byte, as every bank in this ROM does, so the far-call
+# frame restores it.
+TABLE_BANK = 0x92
+HELPER = 0x4001                          # after the bank-id byte at 0x4000
+TABLE = 0x4200
+TABLE_END = 0x8000
+STUB = 0x7D90                            # bank 5, inside the freed table area
 FETCH_CALL = 0x14086
 
 
@@ -53,11 +64,18 @@ def fetch_helper(source_banks):
     a.label("done")
     a.emit(0xE1, 0xD1, 0xC1)
     a.label("fetch")
-    # 163D temporarily maps the source bank and then reads its byte. VBlank
-    # can otherwise remap the ROM between those operations, yielding a glyph
-    # from the wrong bank. Restore bank 5 before re-enabling interrupts.
-    a.emit(0xF3, 0xCD, 0x3D, 0x16, 0xFB, 0xC9)
+    # 163D maps the source bank, reads one byte and restores bank 5. This
+    # helper runs in TABLE_BANK, so call 163D through the stock far-call
+    # trampoline: it restores the caller bank (0x92) on return, which keeps the
+    # RET below fetchable. Interrupts stay off (the bank-5 stub did DI) until
+    # the outer trampoline has restored bank 5.
+    a.emit(0xF3, 0xCD, 0xF7, 0x04, 0x3D, 0x16, 0x00, 0xC9)
     return a.resolve()
+
+
+def far_call_stub(target, bank):
+    """`DI; CALL 0x04F7; target, bank; EI; RET` - switches bank and comes back."""
+    return bytes((0xF3, 0xCD, 0xF7, 0x04, target & 0xFF, target >> 8, bank, 0xFB, 0xC9))
 
 
 def apply(rom, source):
@@ -107,18 +125,25 @@ def apply(rom, source):
                        "bytes": len(payload)})
         offset += len(payload)
     records.append(0)
+    helper = fetch_helper({address // 0x4000 for address in ENTRIES})
+    stub = far_call_stub(HELPER, TABLE_BANK)
+    bank_file = TABLE_BANK * 0x4000
+    helper_file = bank_file + (HELPER - 0x4000)
+    table_file = bank_file + (TABLE - 0x4000)
+    stub_file = 5 * 0x4000 + (STUB - 0x4000)
+    if any(rom[bank_file:bank_file + 0x4000]):
+        raise ValueError(f"expanded-dialogue table bank {TABLE_BANK:02X} is occupied")
+    if HELPER + len(helper) > TABLE:
+        raise ValueError("expanded-dialogue helper overlaps the redirect table")
     if TABLE + len(records) > TABLE_END:
         raise ValueError("expanded-dialogue redirect table exhausted")
-    helper = fetch_helper({address // 0x4000 for address in ENTRIES})
-    helper_file = 5 * 0x4000 + HELPER - 0x4000
-    table_file = 5 * 0x4000 + TABLE - 0x4000
-    if HELPER + len(helper) > 0x7E00 or any(rom[helper_file:helper_file + len(helper)]):
-        raise ValueError("expanded-dialogue helper overlaps existing bank-5 data")
-    if any(rom[table_file:table_file + len(records)]):
-        raise ValueError("expanded-dialogue redirect table overlaps existing bank-5 data")
+    if any(rom[stub_file:stub_file + len(stub)]):
+        raise ValueError("expanded-dialogue bank-5 stub overlaps existing data")
     if source[FETCH_CALL:FETCH_CALL + 3] != bytes.fromhex("CD 3D 16") or rom[FETCH_CALL:FETCH_CALL + 3] != bytes.fromhex("CD 3D 16"):
         raise ValueError("text fetch hook is occupied")
+    rom[bank_file] = TABLE_BANK          # bank id, read by the far-call frame
     rom[helper_file:helper_file + len(helper)] = helper
     rom[table_file:table_file + len(records)] = records
-    rom[FETCH_CALL:FETCH_CALL + 3] = bytes((0xCD, HELPER & 255, HELPER >> 8))
+    rom[stub_file:stub_file + len(stub)] = stub
+    rom[FETCH_CALL:FETCH_CALL + 3] = bytes((0xCD, STUB & 255, STUB >> 8))
     return report
