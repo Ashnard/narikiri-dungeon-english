@@ -853,6 +853,36 @@ def t_map_names():
         raise RuntimeError(str(exc))
 
 
+def t_map_floor():
+    """The dungeon map's floor line must read English, not "<n>かい / <total>".
+
+    The line is not a dialogue string: five fixed tile runs at 0x666A are stamped onto the map row, and the tiles they
+    use (0x38..0x41) are filled from the 10 font codes at 0x6680. Both blocks are rewritten by `script/repoints.py`;
+    losing either half shows kana or blank boxes, so this pins the coupled pair in the base build.
+    """
+    import repoints
+    built = (ROOT / "build" / "topnd_en.gbc").read_bytes()
+    runs = built[0x3266A:0x3266A + len(repoints.MAP_FLOOR_RUNS)]
+    if runs != repoints.MAP_FLOOR_RUNS:
+        raise RuntimeError(f"0x3266A is {runs.hex(' ')}, expected {repoints.MAP_FLOOR_RUNS.hex(' ')}")
+    glyphs = built[0x32680:0x32680 + len(repoints.MAP_FLOOR_GLYPHS)]
+    if glyphs != repoints.MAP_FLOOR_GLYPHS:
+        raise RuntimeError(f"0x32680 is {glyphs.hex(' ')}, expected {repoints.MAP_FLOOR_GLYPHS.hex(' ')}")
+    if not all(0x41 <= code <= 0x5A for code in glyphs):
+        raise RuntimeError(f"the floor glyphs are not all capital letters: {glyphs.hex(' ')}")
+    # No run may address a slot outside 0x38..0x41 (the table's 10 tiles) or a blank (0x00).
+    i = 0
+    while i < len(runs):
+        count = runs[i]
+        if not 1 <= count <= 8 or i + 1 + count > len(runs):
+            raise RuntimeError(f"run at {0x666A + i:#06X} has a bad length {count}")
+        for tile in runs[i + 1:i + 1 + count]:
+            if tile not in (0x00, *range(0x38, 0x42)):
+                raise RuntimeError(f"run at {0x666A + i:#06X} uses tile {tile:#04X} outside 0x38..0x41")
+        i += 1 + count
+    return "ENTR / F / B / ARE / FLR runs and their glyphs"
+
+
 # A duplicate that is data, not text. 0x06D163 is the five-byte graphics/data prefix in front of the Bifrost
 # banner; it merely decodes as kana, and the banner that follows it is translated separately.
 DUPLICATE_WAIVE = {0x06D163}
@@ -1061,6 +1091,7 @@ def main():
     check("item names are the full words", t_item_names)
     check("battle vocabulary is English", t_battle_names)
     check("map screen place names are English", t_map_names)
+    check("dungeon map floor indicator is English", t_map_floor)
     check("name-entry keys store ASCII", t_name_keys)
     check("name-entry MODE page draws the same keys", t_name_mode_page)
     check("title subtitle box is English", t_title_art)

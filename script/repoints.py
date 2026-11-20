@@ -90,6 +90,27 @@ FREESPACE = [
 ]
 
 # ----------------------------------------------------------------------------------------------------------------
+# Dungeon map floor indicator (bank 0x0C:0x666A and 0x6680)
+#
+# Under the place name the map screen prints "<n>かい / <total>" (docs/re/menu.md, "The map screen's floor
+# indicator"). The layout is chosen per area by the byte table at 0x65E9 and drawn by five fixed tile runs at
+# 0x666A; the tiles they use (0x38..0x41) are loaded from a 10-entry font-code list at 0x6680 that only this screen
+# reads. Both blocks are rewritten together so the same runs stay the same length and nothing needs re-pointing:
+#
+#   0x666A  "いりぐち" -> "ENTR"     (floor 0 / entrance)
+#   0x666F  "かい"     -> "F "       ("2F / 8")
+#   0x6672  "ちか"     -> " B"       ("B 2F / 8", basement)
+#   0x6675  "エリア"   -> "ARE"      ("2ARE / 8", area)
+#   0x6679  "フロア"   -> "FLR"      ("2FLR / 8", floor)
+#
+# Rendered proof: work/vwf/test_mapfont.png (10 codes replaced with A..J showed "2EA / 8").
+# ----------------------------------------------------------------------------------------------------------------
+
+MAP_FLOOR_RUNS = bytes.fromhex("04 38 39 3a 3b 02 3c 00 02 00 41 03 3d 3e 38 03 40 3f 3b")
+MAP_FLOOR_GLYPHS = bytes.fromhex("45 4e 54 52 46 41 52 4c 46 42")   # E N T R F A R L F B -> slots 0x38..0x41
+
+
+# ----------------------------------------------------------------------------------------------------------------
 # Item names (docs/status.md beta18)
 #
 # Packed into 3-8 byte slots in bank 9, which forced `REDGM` / `APL` / `YELGM`. Each name is addressed by a 16-bit
@@ -202,6 +223,9 @@ def plan(dump, codec):
                              f"{[hex(s) for s in sites]}")
         relocations.append(Relocate(BANK1_TAIL, codec.encode(english) + b"\x00",
                                     f"map name {japanese} -> {english}", sites))
+
+    rewrites.append(Rewrite(0x3266A, dump[0x3266A:0x3267D], MAP_FLOOR_RUNS, "dungeon floor tile runs"))
+    rewrites.append(Rewrite(0x32680, dump[0x32680:0x3268A], MAP_FLOOR_GLYPHS, "dungeon floor glyph codes"))
 
     # Item names. The table has more than one code for some kana (ー is 0x2C or 0xB0), so the Japanese is compared
     # DECODED - a byte comparison rejects a perfectly good match and was a real defect in the old tool.

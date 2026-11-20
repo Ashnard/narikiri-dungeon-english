@@ -39,6 +39,8 @@ def main():
     parser.add_argument("--hold", type=int, default=16,
                         help="frames each movement button is held (the explorer uses 16)")
     parser.add_argument("--max-pages", type=int, default=80)
+    parser.add_argument("--save-end", type=Path, default=None,
+                        help="write the state after the conversation so exploration can continue")
     args = parser.parse_args()
     args.out.mkdir(parents=True, exist_ok=True)
 
@@ -123,6 +125,10 @@ def main():
             nd.press(pb, "a", wait=12)
         pb.tick(120, True)
         pb.screen.image.save(args.out / f"{args.tag}_end.png")
+        if args.save_end is not None:
+            args.save_end.parent.mkdir(parents=True, exist_ok=True)
+            with args.save_end.open("wb") as state_file:
+                pb.save_state(state_file)
         report = {"rom_sha1": hashlib.sha1(args.rom.read_bytes()).hexdigest(),
                   "state": str(args.state), "initial_state": initial_state,
                   "pages": events_out, "final_state": state(pb)}

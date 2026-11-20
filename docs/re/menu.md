@@ -396,6 +396,26 @@ Three facts cost time and are worth keeping:
 * **The names are not in the dialogue corpus.** They are byte-identical between the Japan dump and the build, which is
   how they were found: the player's Japanese `オリ-ブ村` had to come from a copy our translation had never touched.
 
+### The map screen's floor indicator (five tile runs + a glyph table)
+
+Below the place name the map prints the floor as `<n>かい / <total>` (`2かい / 8` on the Witch Tower). This line is
+neither a dialogue string nor part of the place-name table:
+
+| | |
+|---|---|
+| live code | bank `0x0C:0x5F44`, called from the map routine at `0x0C:0x5CA5` when `0xD246` != 4 |
+| layout index | `0x65E9 + (area - 9)` for areas 9..29: `0` = `<n>かい`, `1` = `ちか<n>かい`, `2`/`3` = `<n>エリア`, `4` = `<n>フロア`; the value jumps through the word table at `0x5F91` |
+| floor total | `0x65FE + (area - 9)` (Witch Tower = 8) |
+| tile runs | `0x666A`..`0x667C`: `count, tile...` records copied by `0x6024` to `0x982A`..`0x982F` |
+| number | drawn right-aligned in two cells by the far call `CALL 0x04F7; 8D 4A 01` (bank 1 `0x4A8D`, width in `A`, destination in `HL`, value in `DE`) |
+| glyph list | descriptor `0x667D`: prefix `20 01 18`, then the 10 font codes at `0x6680`..`0x6689`; uploaded by the glyph-list routine at bank 0 `0x0959` (called through `CALL 0x04F7`) into map-font slots `0x38`..`0x41`. Only this screen uses the list. |
+
+The digits/slash are always-resident font tiles (`tile = code - 0x1B` there), so only the kana needed English.
+`script/repoints.py` rewrites the five runs and the 10 codes together and keeps every run's byte length, so no pointer
+moves: `2かい / 8` -> `2F / 8`, with `ENTR` (entrance), `B 2F` (basement), `ARE` (area) and `FLR` (floor) for the other
+layouts. Guard: `tools/check.py` ("dungeon map floor indicator is English"); runtime: PyBoy
+`tools/research/verify_map_floor.py` replays all five layouts from `work/vwf/tw8_end.state`.
+
 ### The narikiri change menu (the DRESSKIT item) - solved for the list and detail pages
 
 Reached in-game by using the `DRESSKIT` item (ITEMS -> ITM -> DRESSKIT -> USE -> Y). Its data is a self-contained block in
