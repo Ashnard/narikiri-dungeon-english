@@ -96,7 +96,10 @@ def apply(rom, source):
     offset = 0
     records = bytearray()
     report = []
-    for address, english in sorted(ENTRIES.items()):
+    # Insertion order, not address order: existing payload offsets stay stable
+    # when a line is added, so savestates captured mid-conversation (and the
+    # verifiers built from them) keep addressing the same bytes.
+    for address, english in ENTRIES.items():
         if address not in rows or not 0x4000 <= address < 0x200000:
             raise ValueError(f"unknown original dialogue entry {address:06X}")
         for page in english.split("|"):

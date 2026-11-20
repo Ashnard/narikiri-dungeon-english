@@ -255,4 +255,22 @@ ENTRIES = {
         "WHEN YOU REACH HER,|I WILL APPEAR BEFORE YOU AGAIN|AND TELL YOU THE REST.|"
     ),
     0x09CA7F: "...SHE HAS VANISHED.|FOR NOW, LET US GO OUTSIDE.|",
+
+    # Widened from the slot-trimmed originals (2026-11-20). Appended after the
+    # original set so their payload offsets do not move the existing entries.
+    # The base English at the three scroll lines dropped the source's final
+    # wait, so those copies keep the same page-break count (no trailing "|").
+    0x069DC9: "THERE WAS A SCROLL INSIDE.|A RECIPE FOR THE MORRISON:|THUNDER MAGE + HEALER.",
+    0x06FAB6: "ULYSSES RAN AWAY FROM VALHALLA TOWN.|HE IS HERE... BUT IT SEEMS HE CANNOT MOVE.",
+    0x06FE5B: "THERE WAS A SCROLL INSIDE.|A RECIPE FOR THE FENG SHUI MASTER:|FORTUNER + FLARE MAGE.",
+    0x08482A: "I AM ANNOYED YOU BEAT ME TO IT...|BUT A BIGGER CREW MAKES ME HAPPY.",
+    0x0888F2: "AT LAST, THIS SHOP IS MINE, I TELL YOU!|",
+    0x089754: "DO YOU KNOW WONDER MOMO?",
+    0x08976B: "HEH HEH HEH... (WHAT A CREEPY LAUGH.)|",
+    0x08F450: "DID YOU UNDERSTAND WHAT THE TABLET SAID?",
+    0x08F47B: "I RETURNED THE TREASURE TABLET TO SILVER.|",
+    0x09AC9A: "WAIT... JUST NOW... DID YOU SEE SOMETHING?",
+    0x09C631: "WELL THEN, {04D8}. PLEASE TAKE CARE OF ME.|",
+    0x09C683: "WELL THEN, PAPA. PLEASE TAKE CARE OF ME.|",
+    0x09C706: "WELL THEN, MAMA. PLEASE TAKE CARE OF ME.|",
 }

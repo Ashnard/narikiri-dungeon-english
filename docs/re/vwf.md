@@ -362,8 +362,8 @@ in a free 4 MB extension bank:
 
 | | |
 |---|---|
-| payload text | bank `0x91`, allocated from `0x4000` upward (91 entries use 9,444 bytes; 6,940 free) |
-| table | bank `0x92:0x4200`..`0x8000` (15,872 bytes = 3,174 five-byte records; 92 records used) |
+| payload text | bank `0x91`, allocated from `0x4000` upward (104 entries use 10,110 bytes; 6,274 free) |
+| table | bank `0x92:0x4200`..`0x8000` (15,872 bytes = 3,174 five-byte records; 105 records used) |
 | helper | bank `0x92:0x4001`, after the bank-id byte at `0x4000` |
 | bank-5 stub | `0x7D90`: `DI; CALL 0x04F7; 01 40 92; EI; RET` (the old table area) |
 | hook | bank 5 `0x4086`: `CALL 0x7D90` (was `CALL 0x7D20`) |
@@ -376,5 +376,10 @@ one source byte; that call restores *its* caller bank (`0x92`) instead of bank 5
 VBlank can remap the ROM in between. Bank `0x92` starts with `0x92` so the far-call frame reads the right bank id.
 
 The next capacity step, if needed, is a destination-bank byte on each record (6 bytes): the payload side is now the
-limit (6,940 bytes, ~90 average lines), while the table has room for ~3,000. `tools/vwf_expanded.py` checks both before
+limit (6,274 bytes, ~80 average lines), while the table has room for ~3,000. `tools/vwf_expanded.py` checks both before
 writing.
+
+Payloads are bump-allocated in **dict order** (`script/vwf_expanded_text.py`), not address order. Keep new entries
+appended at the end: a mid-conversation savestate stores a text pointer into bank `0x91`, so inserting a line earlier
+would move every later payload and strand the verifier checkpoints (`work/vwf/story_04c0_dispatch.state` broke this way
+once). The 2026-11-20 widening batch is appended after the original 91 entries for that reason.

@@ -62,6 +62,7 @@ def main() -> int:
     page_glyphs: list[dict[str, object]] = []
     pages: list[dict[str, object]] = []
     target_seen = False
+    target_page_record: dict[str, object] | None = None
     glyph_map = harness.glyph_for_encoded_code()
     first_border: dict[str, tuple[int, ...]] = {}
     first_f0: dict[str, bytes] = {}
@@ -88,6 +89,10 @@ def main() -> int:
         glyph_events = page_glyphs[:]
         page_glyphs.clear()
         characters = "".join(glyph_map.get(int(event["code"]), "") for event in glyph_events)
+        # The greeting was moved into the expanded bank, so its glyphs no longer
+        # arrive from bank 39. Recognise the widened copy by its words.
+        if "PLEASE TAKE CARE OF ME" in characters:
+            target_seen = True
         image_path = OUT / f"village_route_{page_index + 1:02}.png"
         pb.screen.image.save(image_path)
         tilemap = pb.tilemap_background
@@ -146,6 +151,8 @@ def main() -> int:
         }
         if target_seen and starts and starts[0]["ptr"] >= 0x4631:
             page_record["source_events"] = glyph_events
+        if "PLEASE TAKE CARE OF ME" in characters:
+            target_page_record = page_record
         pages.append(page_record)
         if boundary != "page":
             if boundary == "state_1" and not target_seen:
@@ -176,15 +183,16 @@ def main() -> int:
                 nd.press(pb, "a")
                 continue
             break
-        if target_seen and any(event["bank"] == 39 and
-                               int(event["ptr"]) >= 0x464A for event in glyph_events):
+        if (target_seen and page_record["source_bank"] == 39
+                and int(page_record["source_ptr"], 16) >= 0x464A):
             break
         pb.button_press("A")
         pb.tick(6, False)
         pb.button_release("A")
         pb.tick(12, False)
 
-    target_page = next((page for page in reversed(pages) if page["target_09c631_seen"]), None)
+    target_page = target_page_record or next(
+        (page for page in reversed(pages) if page["target_09c631_seen"]), None)
     target_vwf_ok = bool(target_page and target_page["boundary"] == "page" and
                          target_page["vwf_glyphs"] > 0 and target_page["native_glyphs"] == 0 and
                          target_page["visible_ink_pixels"] > 0 and
