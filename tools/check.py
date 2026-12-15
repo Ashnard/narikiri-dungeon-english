@@ -635,7 +635,7 @@ def t_shop_labels():
 
 # The battle item window's left panel is 8 cells wide. These effect labels are text strings with a
 # `0x01` line break in Japanese; the translation must keep the break, or the one-line English runs under
-# the item list (the reported RC18 bug). Each line must also fit the 8-cell panel.
+# the item list (the reported Beta18 bug). Each line must also fit the 8-cell panel.
 BATTLE_EFFECT_LABELS = {
     0x13E0F0: ("HP", "HEALED"),
     0x13E0FB: ("TP", "HEALED"),
@@ -898,7 +898,7 @@ def t_trial_rooms():
     """The six named trial rooms in Chaos Cave must be English.
 
     They are room labels, not dialogue: the prose gate never extracted them, so they were the last pure
-    Japanese prose in the game after RC24. Their slots are 10/11 bytes; the {03D9} box control takes two.
+    Japanese prose in the game after Beta24. Their slots are 10/11 bytes; the {03D9} box control takes two.
     """
     built = (ROOT / "build" / "topnd_en.gbc").read_bytes()
     bad = []
@@ -974,7 +974,7 @@ def t_duplicate_text():
 
     The extractor gates banks 26/27/28/35/42 on prose markers, so a casual line or a room banner without a
     verb ending was skipped even when the same bytes were already translated elsewhere. That is how the
-    dungeon ENTRY/PREP/FINAL banners and nine DRESS/REST room names stayed Japanese through RC15. This guard
+    dungeon ENTRY/PREP/FINAL banners and nine DRESS/REST room names stayed Japanese through Beta15. This guard
     compares every corpus string's bytes against the rest of the text regions, so the next such copy fails
     here rather than in a play-test screenshot.
     """
@@ -1017,10 +1017,10 @@ def t_duplicate_text():
 
 
 def t_baseline_menu():
-    """The unsafe RC26/B-return menu changes must not come back.
+    """The unsafe Beta26/B-return menu changes must not come back.
 
-    RC31 keeps RC24's navigation and the three screen-specific rescue patches (row 14 at 0x10A00,
-    the costume-info tile source at 0xAA3AB, and the status page at 0x314BA). The RC26 list-entry
+    Beta31 keeps Beta24's navigation and the three screen-specific rescue patches (row 14 at 0x10A00,
+    the costume-info tile source at 0xAA3AB, and the status page at 0x314BA). The Beta26 list-entry
     caves and every attempted B-return/copy cave were navigation changes and stay out.
     """
     built = (ROOT / "build" / "topnd_en.gbc").read_bytes()
@@ -1036,14 +1036,14 @@ def t_baseline_menu():
         if got != want:
             bad.append(f"{why} at {addr:#07X} is {got.hex(' ')}, expected {want.hex(' ')}")
     if built[0x37625:0x37640] != bytes(0x1B):
-        bad.append("the RC26 bank-13 list cave area is no longer zero")
+        bad.append("the Beta26 bank-13 list cave area is no longer zero")
     if built[0x3F3B:0x3F40] != bytes(5):
         bad.append("the unused gap before the girl-face cave is no longer zero")
     if built[0x3F40] != 0x7C:
         bad.append("girl-face hook at 0x3F40 is not intact")
     if bad:
         raise RuntimeError("; ".join(bad))
-    return "unsafe RC26/B-return menu changes are absent"
+    return "unsafe Beta26/B-return menu changes are absent"
 
 
 def t_costume_name_block():
@@ -1359,7 +1359,7 @@ def main():
     check("pause cursor and costume border are restored", t_cursor_restore)
     check("costume-info child name is preserved", t_costume_name_block)
     check("status list stops before the name field", t_status_name_field)
-    check("unsafe RC26/B-return menu changes are absent", t_baseline_menu)
+    check("unsafe Beta26/B-return menu changes are absent", t_baseline_menu)
     check("menu lists stay off the name field", t_name_field)
     check("form descriptions fill the text field", t_form_descriptions)
     check("item names are the full words", t_item_names)

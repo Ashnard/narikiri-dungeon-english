@@ -24,7 +24,7 @@ BUILD = ROOT / 'build' / 'topnd_en.gbc'
 # The target slots are free: no other run in the list addresses them (work/free_slots.py). English length must equal the
 # run's count, and the expected run bytes are what the Japan dump holds, so the patch cannot land twice or drift.
 #
-# EMPTY ON PURPOSE (RC6). The slots this table used came from the census's run list, which does not include the shop's
+# EMPTY ON PURPOSE (Beta6). The slots this table used came from the census's run list, which does not include the shop's
 # category runs (0x120CE/0x120D5/0x120D9/0x120E4) - the census only reports runs it can tie to an upload site. So `ITM`
 # landed on ガルド's slots (the price line read `552 ITM`), `GOODS` on コスチューム's, and `BY`/`SL` on アクセサリー's
 # (`YSLサリS`). The list has to be re-lettered in one pass - one slot per distinct character, every run repointed - which

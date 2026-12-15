@@ -2,7 +2,7 @@
 
 `scan_still_japanese.py` flags any code byte that decodes as kana, which drowns the answer in graphics noise. This walks
 the same ground but only accepts strings that *start inside `charmap_solved.TEXT_REGIONS`* - where the dialogue engine
-draws from - and are *not in the corpus*, i.e. genuinely missed by the extractor. That set is the work list the RC1
+draws from - and are *not in the corpus*, i.e. genuinely missed by the extractor. That set is the work list the Beta1
 play-test ran into.
 
     python -X utf8 tools/count_untranslated.py [--limit 30]

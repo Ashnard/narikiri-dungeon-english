@@ -6,7 +6,7 @@ are not the same letter. The fix is to treat the list as what it is: write one s
 needs, then repoint **every** run in the list at the right slots.
 
 That is only safe with the complete run set, which the census does not give (it only reports runs it can tie to an
-upload site - the omission that broke the RC4/RC5 patches). `work/shop_runs.py` enumerates the block by offset instead,
+upload site - the omission that broke the Beta4/Beta5 patches). `work/shop_runs.py` enumerates the block by offset instead,
 and `check.py`'s guard decodes every one of them afterwards, so a run left un-repointed shows up as a failure rather
 than as garbage on screen.
 
