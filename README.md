@@ -2,9 +2,10 @@
 
 Unofficial English fan translation of **Tales of Phantasia: Narikiri Dungeon** (Game Boy Color, Namco, 2000): the
 source text and tools that build the patch. Japan-only release; the English game never existed, so every menu and
-line is a translation. The current 4 MiB VWF build includes the translated dialogue, menus, battle vocabulary,
-name/lore import checks, and the latest December 15 wording and UI fixes; the 2 MiB stable patch is release
-candidate 42.
+line is a translation. The current release candidate is **RC43**, cut from the 4 MiB VWF build with the translated
+dialogue, menus, battle vocabulary, name/lore import checks, and the latest December 15 wording and UI fixes; the
+2 MiB stable patch remains release candidate 42. Project status and screenshots:
+[`docs/release-notes-rc43.md`](docs/release-notes-rc43.md).
 
 **Just want to play?** Download the patch from [Releases](../../releases) and follow its README. This repository holds
 no game data you can play; you need your own dump of the Japanese game.
@@ -14,17 +15,20 @@ helps most.
 
 ## Current status
 
-**Current production translation build:** `build/topnd_en_vwf.gbc`, a 4 MiB VWF ROM rebuilt from the Japanese source,
-SHA-1 `6a9f4a56fa7d68e5ab362eac9fa804ed61a1dff0`. The latest build passes all 47 checks, including a
+**Current production translation build / release candidate 43:** `build/topnd_en_rc43.gbc` (also
+`build/topnd_en_vwf.gbc`), a 4 MiB VWF ROM rebuilt from the Japanese source, SHA-1
+`6a9f4a56fa7d68e5ab362eac9fa804ed61a1dff0`, shipped as
+`dist/Narikiri Dungeon GBC English RC43.bps` (SHA-1 `33a9b95d5c7cf804ad843333623762402d21ed87`, identical bytes to
+`dist/Narikiri-Dungeon-English-VWF-2026-12-15.bps`). The latest build passes all 47 checks, including a
 cold boot, and has advanced through the prologue, Witch Tower spirit trial, reward, personality results, first time gate and house tutorial with gbemu-cli.
 The December 15 pass fixes name and spelling inconsistencies, split words, two omitted numbers and the Klue/Klarth
 mix-up, expands twenty-two remaining lore/story passages in the VWF bank, fixes two equipment-page runs found by the new
 runtime glyph-run classification ([`docs/glyph-census-runtime.md`](docs/glyph-census-runtime.md)), and removes the
-last two VWF width-overflow fallbacks (zero native fallbacks/overflows). Release patch:
-`dist/Narikiri-Dungeon-English-VWF-2026-12-15.bps`. See [`docs/status.md`](docs/status.md) and
-[`docs/handoff.md`](docs/handoff.md).
+last two VWF width-overflow fallbacks (zero native fallbacks/overflows). See
+[`docs/release-notes-rc43.md`](docs/release-notes-rc43.md) for project status and a screenshot gallery,
+[`docs/status.md`](docs/status.md) and [`docs/handoff.md`](docs/handoff.md).
 
-**Latest stable patch:** RC42 (`build/topnd_en_rc42.gbc`, SHA-1
+**Latest stable 2 MiB patch:** RC42 (`build/topnd_en_rc42.gbc`, SHA-1
 `CDC37A895A58987AFAA97723C5F7F1957B6A330A`), shipped as
 `dist/Narikiri Dungeon GBC English RC42.bps` and `.ips`. Its 47 guards pass, including cold boot. RC42 includes
 the translated dialogue and major screens, battle vocabulary, map and costume names, the six Chaos Cave trial-room
@@ -69,10 +73,12 @@ equipment page's `NO EQUIP` now draw English). See `docs/review-2026-11-11.md` f
 
 **Note for translators:** the game's font is uppercase only - there are no lowercase glyphs.
 
-Play the current VWF build: apply `dist/Narikiri-Dungeon-English-VWF-2026-12-15.bps` to your own 2 MB dump
-(a BPS patcher or web applier; the patch carries source and target CRCs and checks both, producing the 4 MiB ROM).
-For the 2 MiB stable build, use `dist/Narikiri Dungeon GBC English RC42.bps` or the matching `.ips` for IPS-only
-tools. Per-RC builds are kept as `build/topnd_en_rcNN.gbc`; the rebuilt latest is `build/topnd_en.gbc`.
+Play RC43: apply `dist/Narikiri Dungeon GBC English RC43.bps` (or the identical
+`dist/Narikiri-Dungeon-English-VWF-2026-12-15.bps`) to your own 2 MB dump (a BPS patcher or web applier; the patch
+carries source and target CRCs and checks both, producing the 4 MiB ROM). RC43 is BPS-only because IPS cannot
+describe the 2 MiB-to-4 MiB expansion. For the 2 MiB stable build, use
+`dist/Narikiri Dungeon GBC English RC42.bps` or the matching `.ips` for IPS-only tools. Per-RC builds are kept as
+`build/topnd_en_rcNN.gbc`; the rebuilt latest is `build/topnd_en.gbc` (2 MiB) and `build/topnd_en_vwf.gbc` (4 MiB).
 Open work and how to continue: **`docs/handoff.md`**; battle-name detail: **`docs/handoff-battle-names.md`**;
 coverage audit: **`docs/review-2026-11-14.md`**; detailed log: `docs/status.md`.
 
@@ -89,6 +95,7 @@ coverage audit: **`docs/review-2026-11-14.md`**; detailed log: `docs/status.md`.
 | `docs/fonts.md` | Fonts used and their licences. |
 | `docs/review-2026-11-14.md` | Current translation coverage review and outstanding verification work. |
 | `docs/review-2026-11-11.md` | Historical review behind RC16-RC24 and subsequent fixes. |
+| `docs/release-notes-rc43.md` | RC43 project status, changes, verification, screenshot gallery and known limitations. |
 | `docs/release-notes-rc1.md` | What release candidate 1 contained, how it was verified, and its known issues. |
 | `AGENTS.md` | Instructions for coding agents (`CLAUDE.md` points to it). |
 | `.claude/agents/` | Subagent types (translator, reviewer, visual QA, playtester) with only the tools each needs. |
@@ -106,7 +113,9 @@ python -X utf8 tools/check_rom.py                     # verifies the dump
 python -X utf8 tools/build.py                         # -> build/topnd_en.gbc
 python -X utf8 tools/build_vwf.py                     # -> build/topnd_en_vwf.gbc (4 MiB VWF build)
 python -X utf8 tools/check.py                         # 47 guards: text, slots, boot, menus, title art, battle names, name keys, VWF checks
-python -X utf8 tools/snapshot_build.py 42             # -> build/topnd_en_rc42.gbc (per-RC immutable copy)
+python -X utf8 tools/snapshot_build.py 43 --source build/topnd_en_vwf.gbc  # -> build/topnd_en_rc43.gbc (4 MiB VWF snapshot)
+python -X utf8 tools/make_bps.py --target build/topnd_en_rc43.gbc --out "dist/Narikiri Dungeon GBC English RC43.bps"
+python -X utf8 tools/snapshot_build.py 42             # -> build/topnd_en_rc42.gbc (2 MiB stable snapshot)
 python -X utf8 tools/make_bps.py --target build/topnd_en_rc42.gbc --out "dist/Narikiri Dungeon GBC English RC42.bps"
 python -X utf8 tools/make_bps.py --target build/topnd_en_vwf.gbc --out "dist/Narikiri-Dungeon-English-VWF-2026-12-15.bps"
 ```
