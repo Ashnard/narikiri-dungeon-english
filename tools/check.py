@@ -705,6 +705,10 @@ def t_remaining_ui_runs():
         ("order made CUSTOM", 0x11894, order["relocate"][0], order["base"], "CUSTOM"),
         ("equipment ACCESS label", 0x11894, 0x13C80, 0x8D, "ACCESS"),
         ("equipment NOTHING line", 0x118BB, 0x13C80, 0x8D, "NONE"),
+        ("equipment stat ATK", 0x118A2, 0x13C80, 0x8D, "ATK"),
+        ("equipment stat DEF", 0x118A7, 0x13C80, 0x8D, "DEF"),
+        ("equipment stat INT", 0x118AC, 0x13C80, 0x8D, "INT"),
+        ("equipment stat AGI", 0x118B1, 0x13C80, 0x8D, "AGI"),
         ("tailor history", 0x12B71, order["relocate"][0], order["base"], "NO ORDERS YET"),
         ("tailor unavailable", 0x12B83, order["relocate"][0], order["base"], "CANNOT ORDER"),
         ("Druaga NOTHING", 0x12D69, druaga["relocate"][0], druaga["base"], "NOTHING"),
@@ -746,6 +750,8 @@ def t_remaining_ui_runs():
             bad.append(f"{name}: tailor experience amount needs two digits and surrounding spaces")
     if built[0x12B6C:0x12B71] != bytes.fromhex("04 92 93 94 1f") or built[0x13C50:0x13C53] != b"GOT":
         bad.append("tailor possession count must draw GOT and the separator")
+    if built[0x118B6:0x118BB] != bytes.fromhex("04 94 B6 BC 1F"):
+        bad.append("equipment accessory possession count must draw GOT and the separator")
     for label, run, lst, base, want in checks:
         got = decode(run, lst, base).strip()
         if got != want:

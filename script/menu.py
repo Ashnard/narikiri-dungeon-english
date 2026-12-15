@@ -628,9 +628,11 @@ SKILLS_PAGE = {
 SCREENS.append(SKILLS_PAGE)
 
 # Equipment page (B, down, A, A). List at 0x118CD (prefix `20 01 6D`, base tile 0x8D). The in-place LITERALS above
-# already translate so-u-bi / ba-tsu-ji / a-ku-se-sa-ri-; this relocated copy carries those same edits AND appends two
-# letter slots (O, F at slots 41,42 -> tiles 0xB6,0xB7) so the header's ha-zu-su can become OFF. Row 0x117E9 holds both
-# the tab (cols 1..3) and the header (cols 12..14) plus the trailing 3 cells at 16..18 that read ha-zu-su.
+# already translate so-u-bi / ba-tsu-ji / a-ku-se-sa-ri-; this relocated copy carries those same edits AND appends
+# letter slots: O, F at slots 41,42 (tiles 0xB6,0xB7) for the header's ha-zu-su -> OFF, N/space/U/I at 43..46
+# (0xB8..0xBB) for NO EQUIP and NONE, and T, K at 47,48 (0xBC,0xBD) for the accessory-preview stat labels and GOT.
+# Row 0x117E9 holds both the tab (cols 1..3) and the header (cols 12..14) plus the trailing 3 cells at 16..18 that
+# read ha-zu-su.
 EQUIP_PAGE = {
     "name": "equipment page (header remove label)",
     "relocate": (0x13C80, 0x227A3),
@@ -645,6 +647,7 @@ EQUIP_PAGE = {
         0x1B, 0xD4, 0xBB, 0xBC, 0x0D, 0xC5, 0xC6, 0xD3, 0xB1, 0xCF, 0xBE, 0xDD, 0x14,
         0x4F, 0x46,                                        # slots 41..42 O F  -> tiles 0xB6,0xB7
         0x4E, 0x20, 0x55, 0x49,                            # slots 43..46 N space U I -> tiles 0xB8..0xBB
+        0x54, 0x4B,                                        # slots 47..48 T K -> tiles 0xBC,0xBD
     ]),
     "frame_at": 0x117E9,
     "frame": {0: "0E 8D 8E 8F 0E 00 00 00 00 00 0E 00 8D 8E 8F 00 B6 B7 B7 0E"},
@@ -655,6 +658,15 @@ EQUIP_PAGE = {
         # なにもありません -> NONE (same 8-tile run; N/O/N/E at appended slots, then spaces)
         (0x118BB, bytes.fromhex("08 AE AF B0 B1 A7 B2 B3 B4"),
          "B8 B6 B8 8D B9 B9 B9 B9", "equipment: なにもありません -> NONE"),
+        # Accessory preview (B, down, A, A, down, A): the right pane's four stat labels. These used to draw kana
+        # from this list, which also made them garble to `こQげき` once slots 0..13 became letters. Rewrite each
+        # 4-tile run in place to its 3-letter abbreviation plus the list's space slot (0xB9), matching STATS_DETAIL.
+        (0x118A2, bytes.fromhex("04 A0 8E A1 A2"), "95 BC BD B9", "equipment stat: kougeki -> ATK "),
+        (0x118A7, bytes.fromhex("04 A3 8E A4 A5"), "93 8D B7 B9", "equipment stat: bougyo -> DEF "),
+        (0x118AC, bytes.fromhex("04 A6 A7 A5 A8"), "BB B8 BC B9", "equipment stat: chiryoku -> INT "),
+        (0x118B1, bytes.fromhex("04 91 A9 AA AB"), "95 94 BB B9", "equipment stat: subayasa -> AGI "),
+        # Possession count label しょじ + the shared colon tile 0x1F -> GOT: (same wording as the item pages).
+        (0x118B6, bytes.fromhex("04 AC A5 AD 1F"), "94 B6 BC 1F", "equipment: shouji -> GOT"),
     ],
 }
 SCREENS.append(EQUIP_PAGE)

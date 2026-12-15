@@ -28,6 +28,7 @@ The full gallery is also in [`docs/screenshots/rc1/`](docs/screenshots/rc1/).
 | ![Costume list](docs/screenshots/rc1/09_costume_list.png)<br>**Costume list** - `CHG`, `ON RM SEE`, costume names. | ![Costume entry](docs/screenshots/rc1/10_costume_info.png)<br>**Costume entry** - detail page with portrait and description. |
 | ![Costume list after returning](docs/screenshots/rc1/14_costume_list_return.png)<br>**Costume list return** - name `KILU` and frame intact after the info page. | ![Witch Tower dungeon](docs/screenshots/rc1/11_tower_dungeon.png)<br>**Witch Tower** - dungeon dialogue. |
 | ![Tool shop](docs/screenshots/rc1/12_shop_menu.png)<br>**Tool shop** - shop greeting. | ![Equipment page](docs/screenshots/rc1/13_shop_equip.png)<br>**Equipment page** - English slot labels, including the `ACCESS`/`NONE` fix. |
+| ![Accessory preview](docs/screenshots/rc1/15_accessory_stats.png)<br>**Accessory preview** - `ATK`/`DEF`/`INT`/`AGI`, `GOT` count, item names and description. | |
 
 **Battle vocabulary reference:** ![Battle vocabulary](docs/screenshots/35_battle_name_english.png) - battle name box and party panel (reference capture).
 
@@ -35,14 +36,14 @@ The full gallery is also in [`docs/screenshots/rc1/`](docs/screenshots/rc1/).
 
 | Release | ROM | ROM SHA-1 | Patch |
 | --- | --- | --- | --- |
-| **RC1** (current, 4 MiB VWF) | `build/topnd_en_rc1.gbc` | `c26bb5eb5d45c637dcd55ef5a970c862c0c980ca` | `dist/Narikiri Dungeon GBC English RC1.bps` |
+| **RC1** (current, 4 MiB VWF) | `build/topnd_en_rc1.gbc` | `4277beffbb331644c6acefbad482c8b7569bf6b9` | `dist/Narikiri Dungeon GBC English RC1.bps` |
 | **Beta42** (stable, 2 MiB classic) | `build/topnd_en_beta42.gbc` | `CDC37A895A58987AFAA97723C5F7F1957B6A330A` | `dist/Narikiri Dungeon GBC English Beta42.bps` / `.ips` |
 
 Patch details:
 
 | | RC1 | Beta42 |
 | --- | --- | --- |
-| Patch SHA-1 | `594bda744acb981418abeb6266755174f7da83e1` | BPS `05bdbb1d7cefa1646d16d89022afe8694f62e3b9` / IPS `4055af21be215c048929b75d1c14d35e1b013863` |
+| Patch SHA-1 | `113ff12731993a7326bb57f1989a8a3bbded53ae` (478,470 B) | BPS `05bdbb1d7cefa1646d16d89022afe8694f62e3b9` / IPS `4055af21be215c048929b75d1c14d35e1b013863` |
 | Applies to | 2 MiB Japanese dump, SHA-1 `ef322f4160ceebd8da67758ebd73225190af6d23` | same dump |
 | Result | 4 MiB ROM, byte-identical to `build/topnd_en_rc1.gbc` | 2 MiB ROM, byte-identical to `build/topnd_en_beta42.gbc` |
 | Format | BPS only - IPS cannot express a 2 MiB-to-4 MiB expansion | BPS (preferred) or IPS |
@@ -77,6 +78,9 @@ Patch details:
   map states; fixed hidden equipment-page `ACCESS`/`NONE` runs while preserving the order-panel `CUSTOM` label.
 - **Costume-list return fixed natively (D44):** the row-14 blanking cave now returns with `RET`; the info page runs
   once, so the selected name, header frame and border tiles stay intact without the earlier shim or border workaround.
+- **Equipment accessory preview completed (D45):** the stat labels `ATK`, `DEF`, `INT`, `AGI` and the `GOT` possession
+  count replace the last Japanese runs on the accessory selection/preview screen; verified from the user's save for
+  LASH and MINA.
 - Gallery added under [`docs/screenshots/rc1/`](docs/screenshots/rc1/) and documented in
   [`docs/release-notes-rc1.md`](docs/release-notes-rc1.md).
 
@@ -111,7 +115,7 @@ and review details are kept in [`docs/status.md`](docs/status.md),
 | `docs/release-notes-beta1.md` | What Beta1 contained, how it was verified, and its known issues. |
 | `docs/review-2026-11-14.md` | Translation coverage review and outstanding verification work. |
 | `docs/review-2026-11-11.md` | Historical review behind Beta16-Beta24 and later fixes. |
-| `docs/screenshots/rc1/` | RC1 screenshot gallery (14 images). |
+| `docs/screenshots/rc1/` | RC1 screenshot gallery (15 images). |
 | `AGENTS.md` | Instructions for coding agents (`CLAUDE.md` points to it). |
 | `.claude/agents/` | Subagent types (translator, reviewer, visual QA, playtester). |
 
