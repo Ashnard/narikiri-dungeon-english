@@ -15,10 +15,10 @@ helps most.
 ## Current status
 
 **Current production translation build:** `build/topnd_en_vwf.gbc`, a 4 MiB VWF ROM rebuilt from the Japanese source,
-SHA-1 `2e9f3fc6ada7542554f98f719f79479390788866`. The latest build passes all 47 checks, including a
+SHA-1 `6a9f4a56fa7d68e5ab362eac9fa804ed61a1dff0`. The latest build passes all 47 checks, including a
 cold boot, and has advanced through the prologue, Witch Tower spirit trial, reward, personality results, first time gate and house tutorial with gbemu-cli.
 The December 15 pass fixes name and spelling inconsistencies, split words, two omitted numbers and the Klue/Klarth
-mix-up, expands nine remaining lore speeches in the VWF bank, fixes two equipment-page runs found by the new
+mix-up, expands twenty-two remaining lore/story passages in the VWF bank, fixes two equipment-page runs found by the new
 runtime glyph-run classification ([`docs/glyph-census-runtime.md`](docs/glyph-census-runtime.md)), and removes the
 last two VWF width-overflow fallbacks (zero native fallbacks/overflows). Release patch:
 `dist/Narikiri-Dungeon-English-VWF-2026-12-15.bps`. See [`docs/status.md`](docs/status.md) and
