@@ -1,105 +1,116 @@
 # Narikiri Dungeon GBC English
 
-Unofficial English fan translation of **Tales of Phantasia: Narikiri Dungeon** (Game Boy Color, Namco, 2000): the
-source text and tools that build the patch. Japan-only release; the English game never existed, so every menu and
-line is a translation. The current release candidate is **RC1**, cut from the 4 MiB VWF build with the translated
-dialogue, menus, battle vocabulary, name/lore import checks, and the latest December 15 wording and UI fixes; the
-2 MiB stable patch remains Beta42. Project status and screenshots:
-[`docs/release-notes-rc1.md`](docs/release-notes-rc1.md).
+Unofficial English fan translation of **Tales of Phantasia: Narikiri Dungeon** (Game Boy Color, Namco, 2000).
+The game was released only in Japan; every menu, dialogue line and battle term is translated here.
+This repository holds the source text, build tools and patch notes - no game data.
 
-**Just want to play?** Download the patch from [Releases](../../releases) and follow its README. This repository holds
-no game data you can play; you need your own dump of the Japanese game.
+- **Current release candidate:** RC1, 4 MiB VWF build
+- **Stable 2 MiB patch:** Beta42
+- **Status and release notes:** [`docs/release-notes-rc1.md`](docs/release-notes-rc1.md)
 
-**Found a bug?** [Report it](../../issues/new/choose): untranslated text, typos, overflow, crashes. Attaching a savestate
-helps most.
+**Just want to play?** Download a patch from [Releases](../../releases), or build one from your own dump with the
+[build steps](#build-your-own-patched-rom) below.
 
-## Current status
+**Found a bug?** [Report it](../../issues/new/choose) - untranslated text, typos, overflow or crashes. Attaching a
+savestate helps most.
 
-**Current production translation build / release candidate 1 (RC1):** `build/topnd_en_rc1.gbc` (also
-`build/topnd_en_vwf.gbc`), a 4 MiB VWF ROM rebuilt from the Japanese source, SHA-1
-`6a9f4a56fa7d68e5ab362eac9fa804ed61a1dff0`, shipped as
-`dist/Narikiri Dungeon GBC English RC1.bps` (SHA-1 `33a9b95d5c7cf804ad843333623762402d21ed87`, identical bytes to
-`dist/Narikiri-Dungeon-English-VWF-2026-12-15.bps`). The latest build passes all 47 checks, including a
-cold boot, and has advanced through the prologue, Witch Tower spirit trial, reward, personality results, first time gate and house tutorial with gbemu-cli.
-The December 15 pass fixes name and spelling inconsistencies, split words, two omitted numbers and the Klue/Klarth
-mix-up, expands twenty-two remaining lore/story passages in the VWF bank, fixes two equipment-page runs found by the new
-runtime glyph-run classification ([`docs/glyph-census-runtime.md`](docs/glyph-census-runtime.md)), and removes the
-last two VWF width-overflow fallbacks (zero native fallbacks/overflows). See
-[`docs/release-notes-rc1.md`](docs/release-notes-rc1.md) for project status and a screenshot gallery,
-[`docs/status.md`](docs/status.md) and [`docs/handoff.md`](docs/handoff.md).
+## Screenshots
 
-**Latest stable 2 MiB patch:** Beta42 (`build/topnd_en_beta42.gbc`, SHA-1
-`CDC37A895A58987AFAA97723C5F7F1957B6A330A`), shipped as
-`dist/Narikiri Dungeon GBC English Beta42.bps` and `.ips`. Its 47 guards pass, including cold boot. Beta42 includes
-the translated dialogue and major screens, battle vocabulary, map and costume names, the six Chaos Cave trial-room
-labels, the failed-trial message, the December 15 wording/UI fixes, and the equipment-page ACCESS/NONE fix.
+All captures below are from the RC1 4 MiB VWF build, enlarged 3x from the Game Boy Color's 160x144 screen.
+The full gallery is also in [`docs/screenshots/rc1/`](docs/screenshots/rc1/).
 
-## Historical Beta33 status (superseded)
+| | |
+|:---:|:---:|
+| ![Title screen](docs/screenshots/rc1/01_title.png)<br>**Title screen** - English subtitle box (`NARIKIRI DUNGEON`). | ![Name entry](docs/screenshots/rc1/02_name_entry.png)<br>**Name entry** - Latin keyboard storing ASCII names. |
+| ![Story dialogue](docs/screenshots/rc1/03_story_vwf.png)<br>**Story dialogue** - VWF dialogue with portraits. | ![House dialogue](docs/screenshots/rc1/04_house_dialogue.png)<br>**House dialogue** - VWF text in the twins' house. |
+| ![Olive Village](docs/screenshots/rc1/05_village_olive.png)<br>**Olive Village** - location banner and village map. | ![World map](docs/screenshots/rc1/06_world_map.png)<br>**World map** - `MY HOME` place banner. |
+| ![Local map](docs/screenshots/rc1/07_local_map.png)<br>**Local map** - floor map with `NARI HSE`. | ![Pause menu](docs/screenshots/rc1/08_pause_menu.png)<br>**Pause menu** - party status and command labels. |
+| ![Costume list](docs/screenshots/rc1/09_costume_list.png)<br>**Costume list** - `CHG`, `ON RM SEE`, costume names. | ![Costume entry](docs/screenshots/rc1/10_costume_info.png)<br>**Costume entry** - detail page with portrait and description. |
+| ![Witch Tower dungeon](docs/screenshots/rc1/11_tower_dungeon.png)<br>**Witch Tower** - dungeon dialogue. | ![Tool shop](docs/screenshots/rc1/12_shop_menu.png)<br>**Tool shop** - shop greeting. |
+| ![Equipment page](docs/screenshots/rc1/13_shop_equip.png)<br>**Equipment page** - English slot labels, including the `ACCESS`/`NONE` fix. | ![Battle vocabulary](docs/screenshots/35_battle_name_english.png)<br>**Battle vocabulary** - battle name box and party panel (reference capture). |
 
-_**Beta33 (stable baseline + safe rescues):** every dialogue line, the nine pause-menu screens, the title, the name screen, the battle
-vocabulary and the narikiri change menu are English. The 2026-11-11 review closed the **duplicate-text** hole
-(46 strings the prose gate skipped), translated the **27 post-game dungeon banners**, added the remaining unique
-bank 26/27/28 prose, and reflowed **all 52 truncated costume-form descriptions** to two lines (the encyclopedia now
-has 0 truncated entries). Names are consistent: **KLARTH** (KLART only where the slot forces it), **MIDGARD**,
-ARKADINA, ARISA, ALBANE, BIRIRIN. The battle item panel's 8-cell effect labels keep their two-line layout
-(`HP` / `HEALED`, `TP` / `HEALED`, …), so they no longer run under the item list. Corpus 4,404 rows;
-`check.py` 32/32. The last four UI labels (`B ONLY`/`G ONLY`, `CUSTOM`, `NOTHING`, `FLOOR`) are English,
-the battle item panel's stale `LTPHE` header row is gone, the six Chaos Cave trial rooms are named,
-row 14 is blanked, the costume-info `x` grid is fixed, the costume-info return no longer draws kana
-over the list header (the selected-name area is blank until the map refresh), the status page's
-labels/cursor are fixed, and the status glyph list no longer overwrites the pause menu's party-name
-tiles. This keeps Beta24's menu navigation; the Beta26 list caves and every attempted B-return/copy cave
-are excluded, so the recent navigation regressions cannot occur. `tools/qa_routes.py` drives the pause,
-items and battle-item screens headlessly. Known issues still open: the five rows that
-keep a long term because their surrounding words would have to change, the costume encyclopedia's stale row 14,
-and a short list of glyph-run candidates that still need a screen check (the Druaga `なにもありません` copy,
-`BOY ONLY` / `GIRL ONLY`, the order-made label and the floor label; the item-panel `なにもありません` and the
-equipment page's `NO EQUIP` now draw English). See `docs/review-2026-11-11.md` for the full review and
-`docs/status.md` for the log._
+## Releases
 
-## Historical status by area (Beta33; superseded)
+| Release | ROM | ROM SHA-1 | Patch |
+| --- | --- | --- | --- |
+| **RC1** (current, 4 MiB VWF) | `build/topnd_en_rc1.gbc` | `6a9f4a56fa7d68e5ab362eac9fa804ed61a1dff0` | `dist/Narikiri Dungeon GBC English RC1.bps` |
+| **Beta42** (stable, 2 MiB classic) | `build/topnd_en_beta42.gbc` | `CDC37A895A58987AFAA97723C5F7F1957B6A330A` | `dist/Narikiri Dungeon GBC English Beta42.bps` / `.ips` |
 
-| Part | Status |
-|---|---|
-| Character table | **Solved** - `tbl/narikiri.tbl`, self-tested against the game's own strings |
-| Story and dialogue | **Translated** - 4001 strings, 0 left; `tools/check.py` green |
-| Menus and UI screens | **English** - title start menu, status, skills, equipment, items, formation, tactics, save-file/load screen, in-game save, the in-game confirm box (`Y`/`N`) and the suspend message |
-| Narikiri change menu | **List and detail pages English** (`CHG`, `ON RM SEE`, `WEAR ESC`, `SKILLS`, `CP`, `ATK DEF INT AGI`); the SEE encyclopedia's description line still needs a pass. The item menu's possession count now reads `GOT` |
-| Names and lore terms | **Cross-checked with the Aselia wiki** (D20): Bandi, Palace Sedam/Gudora, Yggdrasill, Magitech; `KLUE` stays the 4-character display for Couleur and `CLESS` the official Tales spelling |
-| Title screen | **Subtitle box translated** (`NARIKIRI DUNGEON`), redrawn in the game's own tile format; the series logo and `©藤島康介` are kept as branding (D16) |
-| Name entry | **Latin keyboard that stores ASCII** - `A-Z 0-9 space , . ! ? - : / ( )`, with `MODE` and `DONE`; both keyboard pages draw the same keys |
-| Battle vocabulary | **Translated** - 544 enemy / attack / magic / move names (858 pointer records) relocated to free bank space and repointed; magic names seen on screen, the other tables decode-checked (`docs/handoff-battle-names.md`) |
-| Songs, voiced lines, credits roll | Credits are already English ASCII in the JP ROM |
+Patch details:
 
-**Note for translators:** the game's font is uppercase only - there are no lowercase glyphs.
+| | RC1 | Beta42 |
+| --- | --- | --- |
+| Patch SHA-1 | `33a9b95d5c7cf804ad843333623762402d21ed87` | BPS `05bdbb1d7cefa1646d16d89022afe8694f62e3b9` / IPS `4055af21be215c048929b75d1c14d35e1b013863` |
+| Applies to | 2 MiB Japanese dump, SHA-1 `ef322f4160ceebd8da67758ebd73225190af6d23` | same dump |
+| Result | 4 MiB ROM, byte-identical to `build/topnd_en_rc1.gbc` | 2 MiB ROM, byte-identical to `build/topnd_en_beta42.gbc` |
+| Format | BPS only - IPS cannot express a 2 MiB-to-4 MiB expansion | BPS (preferred) or IPS |
 
-Play RC1: apply `dist/Narikiri Dungeon GBC English RC1.bps` (or the identical
-`dist/Narikiri-Dungeon-English-VWF-2026-12-15.bps`) to your own 2 MB dump (a BPS patcher or web applier; the patch
-carries source and target CRCs and checks both, producing the 4 MiB ROM). RC1 is BPS-only because IPS cannot
-describe the 2 MiB-to-4 MiB expansion. For the 2 MiB stable build, use
-`dist/Narikiri Dungeon GBC English Beta42.bps` or the matching `.ips` for IPS-only tools. Release snapshots are kept
-as `build/topnd_en_rcNN.gbc` for release candidates and `build/topnd_en_betaNN.gbc` for historical Betas; the rebuilt
-latest is `build/topnd_en.gbc` (2 MiB) and `build/topnd_en_vwf.gbc` (4 MiB).
-Open work and how to continue: **`docs/handoff.md`**; battle-name detail: **`docs/handoff-battle-names.md`**;
-coverage audit: **`docs/review-2026-11-14.md`**; detailed log: `docs/status.md`.
+- Apply `dist/Narikiri Dungeon GBC English RC1.bps` (identical to `dist/Narikiri-Dungeon-English-VWF-2026-12-15.bps`)
+  to a clean dump with any BPS patcher. The patch verifies both CRCs and expands the ROM to 4 MiB.
+- For IPS-only tools or a smaller ROM, use `dist/Narikiri Dungeon GBC English Beta42.bps` or `.ips`.
+- Keep a copy of your battery save before switching builds, and cold boot after patching.
+- Do not share patched ROMs; only patches are distributed here.
+
+## Status
+
+| Area | Status |
+| --- | --- |
+| Story and dialogue | English translations for all extracted lines (4,394 translation rows plus expanded VWF passages) |
+| Font and renderer | 4 MiB VWF build, 9,164 VWF pages, zero unsafe native pages, **0 fallback pages / 0 row overflows** |
+| Expanded VWF bank | 318 long-form dialogue/lore entries, ending at bank `0x94` offset `0x729A` |
+| Menus and UI | Title, pause, status, skills, equipment, items, party, tactics, formation, save/load, confirm, suspend, shop, name entry and maps |
+| Change menu | English list and encyclopedia pages (`CHG`, `ON RM SEE`, `WEAR ESC`, `SKILLS`, `GOT`, `CP`, stats) |
+| Battle vocabulary | 544 enemy/attack/magic/move names across 858 repointed records; English battle item panel |
+| Glyph census | 95 census kana runs: 17 live English, **0 live Japanese**, 78 not drawn; 0 live Japanese runs outside |
+| Verification | `tools/check.py` **47/47** including cold boot; `check_rom.py` ok; RC1 BPS round-trip byte-identical |
+
+### Changes in RC1
+
+- Restored **22 long-form VWF lore/story passages** in `script/vwf_expanded_text.py`.
+- Eliminated the last two VWF width-overflow pages (`00B8B5`, `00BA22`); context-selected pages are validated with
+  the renderer's real word wrapping.
+- Translation consistency/fidelity pass: Klarth/Klue mix-up, Kharlan/Yggdrasill spellings, split words, restored
+  omitted numbers, and rewritten quartz/Puck line.
+- Runtime glyph-run classification extended to title trade/printer, tool shop, battle item, costume, pause, name and
+  map states; fixed hidden equipment-page `ACCESS`/`NONE` runs while preserving the order-panel `CUSTOM` label.
+- Gallery added under [`docs/screenshots/rc1/`](docs/screenshots/rc1/) and documented in
+  [`docs/release-notes-rc1.md`](docs/release-notes-rc1.md).
+
+### Known limitations
+
+- The in-game memory-stone save screen and tailor/order panel lack reachable PyBoy checkpoints; their glyph runs are
+  statically guarded in `tools/check.py`.
+- Natural quest routes through save/reload, the concert, link trade/printer hardware, and natural Scout Orb
+  acquisition/encounter counts remain open verification work.
+- The costume-list selected-name tiles are blank after returning from the info page until the map refreshes (D36/D40).
+- The Japanese series logo, copyright line and original cartridge header (`TOPNARIKIRIAN6J`) are kept as branding;
+  only the subtitle box is translated.
+
+### History
+
+The previous 2 MiB releases were renumbered: old RC1-RC42 are now **Beta1-Beta42**, and the newest VWF candidate
+(formerly cut as RC43) is **RC1** (D43). Beta33 was the stable baseline with safe screen rescues; earlier milestones
+and review details are kept in [`docs/status.md`](docs/status.md),
+[`docs/review-2026-11-11.md`](docs/review-2026-11-11.md) and
+[`docs/review-2026-11-14.md`](docs/review-2026-11-14.md).
 
 ## What's here
 
 | Path | What it is |
-|---|---|
+| --- | --- |
 | `script/` | Every text block: original Japanese and English. Translation fixes go here. |
 | `glossary.md` | Binding names, terms and style rules. |
-| `tbl/narikiri.tbl` | Character table, generated from `tools/research/charmap_solved.py` (solved - see `docs/re/text.md`). |
-| `tools/` | Build chain (check, clean, release) plus `tools/research/` probes used to reverse-engineer the game. |
-| `docs/re/` | Reverse-engineering notes: ROM layout, text engine, font/screen, headless emulator harness. |
-| `docs/decisions.md`, `docs/status.md` | Rulings with their reasons; current progress and open bugs. |
-| `docs/fonts.md` | Fonts used and their licences. |
-| `docs/review-2026-11-14.md` | Current translation coverage review and outstanding verification work. |
-| `docs/review-2026-11-11.md` | Historical review behind Beta16-Beta24 and subsequent fixes. |
-| `docs/release-notes-rc1.md` | RC1 project status, changes, verification, screenshot gallery and known limitations. |
+| `tbl/narikiri.tbl` | Character table, generated from `tools/research/charmap_solved.py` (see `docs/re/text.md`). |
+| `tools/` | Build chain (check, clean, release) plus `tools/research/` reverse-engineering probes. |
+| `docs/re/` | Reverse-engineering notes: ROM layout, text engine, font/screen, emulator harness. |
+| `docs/decisions.md`, `docs/status.md` | Rulings with reasons; progress log and open bugs. |
+| `docs/release-notes-rc1.md` | RC1 status, verification, screenshots and known limitations. |
 | `docs/release-notes-beta1.md` | What Beta1 contained, how it was verified, and its known issues. |
+| `docs/review-2026-11-14.md` | Translation coverage review and outstanding verification work. |
+| `docs/review-2026-11-11.md` | Historical review behind Beta16-Beta24 and later fixes. |
+| `docs/screenshots/rc1/` | RC1 screenshot gallery (13 images). |
 | `AGENTS.md` | Instructions for coding agents (`CLAUDE.md` points to it). |
-| `.claude/agents/` | Subagent types (translator, reviewer, visual QA, playtester) with only the tools each needs. |
+| `.claude/agents/` | Subagent types (translator, reviewer, visual QA, playtester). |
 
 ## Build your own patched ROM
 
@@ -108,18 +119,38 @@ Needs Python 3.12+ and your own dump of the Japanese game.
 ```sh
 git clone https://github.com/minhnhattonthat/<repo>
 cd <repo>
-# copy your dump to: rom/Tales of Phantasia - Narikiri Dungeon (Japan).gbc
-#   (2097152 bytes, SHA-1 ef322f4160ceebd8da67758ebd73225190af6d23; the build refuses any other dump, see rom.sha1)
-python -X utf8 tools/check_rom.py                     # verifies the dump
-python -X utf8 tools/build.py                         # -> build/topnd_en.gbc
-python -X utf8 tools/build_vwf.py                     # -> build/topnd_en_vwf.gbc (4 MiB VWF build)
-python -X utf8 tools/check.py                         # 47 guards: text, slots, boot, menus, title art, battle names, name keys, VWF checks
-python -X utf8 tools/snapshot_build.py 1 --source build/topnd_en_vwf.gbc  # -> build/topnd_en_rc1.gbc (4 MiB VWF snapshot)
+
+# Copy your dump to rom/Tales of Phantasia - Narikiri Dungeon (Japan).gbc
+# 2,097,152 bytes, SHA-1 ef322f4160ceebd8da67758ebd73225190af6d23
+python -X utf8 tools/check_rom.py
+
+# Build the classic 2 MiB ROM and the 4 MiB VWF ROM
+python -X utf8 tools/build.py
+python -X utf8 tools/build_vwf.py
+
+# Run the 47 checks (text, slots, boot, menus, title art, battle names, VWF, etc.)
+python -X utf8 tools/check.py
+
+# Snapshot RC1 (4 MiB VWF) and Beta42 (2 MiB classic)
+python -X utf8 tools/snapshot_build.py 1 --source build/topnd_en_vwf.gbc
 python -X utf8 tools/make_bps.py --target build/topnd_en_rc1.gbc --out "dist/Narikiri Dungeon GBC English RC1.bps"
-python -X utf8 tools/snapshot_build.py 42 --label beta  # -> build/topnd_en_beta42.gbc (2 MiB stable snapshot)
+
+python -X utf8 tools/snapshot_build.py 42 --label beta
 python -X utf8 tools/make_bps.py --target build/topnd_en_beta42.gbc --out "dist/Narikiri Dungeon GBC English Beta42.bps"
-python -X utf8 tools/make_bps.py --target build/topnd_en_vwf.gbc --out "dist/Narikiri-Dungeon-English-VWF-2026-12-15.bps"
 ```
+
+Release snapshots are kept as `build/topnd_en_rcNN.gbc` for release candidates and `build/topnd_en_betaNN.gbc` for
+historical Betas. The rebuilt latest ROMs are `build/topnd_en.gbc` (2 MiB) and `build/topnd_en_vwf.gbc` (4 MiB).
+
+## Documentation
+
+- [`docs/release-notes-rc1.md`](docs/release-notes-rc1.md) - RC1 project status and screenshot gallery
+- [`docs/handoff.md`](docs/handoff.md) - current hashes, open coverage and how to continue
+- [`docs/status.md`](docs/status.md) - detailed development log
+- [`docs/glyph-census-runtime.md`](docs/glyph-census-runtime.md) - runtime glyph-run classification
+- [`docs/decisions.md`](docs/decisions.md) - rulings with their reasons
+- [`docs/handoff-battle-names.md`](docs/handoff-battle-names.md) - battle vocabulary detail
+- [`docs/fonts.md`](docs/fonts.md) - fonts and licences
 
 ## Reference material
 
@@ -134,8 +165,8 @@ If you enjoy this translation, you can support my work on Ko-fi:
 
 ## Licence
 
-Tools and English translation: MIT. The original Japanese text in `script/` is Namco's and is included only so
-the translation can be checked against it. Tales of Phantasia: Narikiri Dungeon is (c) Namco / Bandai Namco
-Entertainment; this project is not affiliated with them. Do not share patched ROMs.
+Tools and English translation: MIT. The original Japanese text in `script/` is Namco's and is included only so the
+translation can be checked against it. Tales of Phantasia: Narikiri Dungeon is (c) Namco / Bandai Namco Entertainment;
+this project is not affiliated with them. Do not share patched ROMs.
 
 The translation was made with extensive AI assistance (Claude by Anthropic). Corrections are very welcome.
