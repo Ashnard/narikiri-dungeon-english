@@ -37,7 +37,8 @@ from repoint import Region, Relocate, Rewrite, find_rec24_sites, read_ptr_table 
 # wide and the original names are 2..8 glyphs, so English is capped at 8: the distinctive word only, never a misspelling.
 # ----------------------------------------------------------------------------------------------------------------
 
-BANK1_TAIL = Region("bank 1 zero tail", bank=1, start=0x79A0, end=0x8000, kind="rec24")
+# Reserve the rest for the VWF display-copy wrapper. A zero terminator is occupied.
+BANK1_TAIL = Region("bank 1 zero tail", bank=1, start=0x79A0, end=0x7A00, kind="rec24")
 ARRAY = (0x32613, 0x32613 + 30 * 3)
 RECORD_PREFIXES = (b"\x22\x04", b"\x24\x08")
 
@@ -118,7 +119,7 @@ MAP_FLOOR_GLYPHS = bytes.fromhex("45 4e 54 52 46 41 52 4c 46 42")   # E N T R F 
 # ..." messages cost nothing extra: they insert the name through the same table.
 # ----------------------------------------------------------------------------------------------------------------
 
-BANK9_TAIL = Region("bank 9 zero tail", bank=9, start=0x275A4, end=0x28000, kind="u16")
+BANK9_TAIL = Region("bank 9 zero tail", bank=9, start=0x275A4, end=0x27AE0, kind="u16")
 ITEMS_TABLE = 0x253F8
 
 # item index -> (the Japanese the dump holds, the English). The index is the item's row in the table.
@@ -129,9 +130,7 @@ ITEM_NAMES = {
     10: ("ホワイトグミ", "WHITE GEL"),
     11: ("ゴールドグミ", "GOLD GEL"),
     12: ("ブルーグミ", "BLUE GEL"),
-    # The play-test asked for this one to be PINE GEL instead of GREEN GEL: the slot is eight characters wide on the
-    # item rows, so "GREEN GEL" was being cut to "GREEN GE", and PINE GEL fits whole.
-    13: ("グリーングミ", "PINE GEL"),
+    13: ("グリーングミ", "GREEN GEL"),
     14: ("パープルグミ", "PURPLE GEL"),
     15: ("ブラックグミ", "BLACK GEL"),
     16: ("シルバーグミ", "SILVER GEL"),
@@ -172,7 +171,117 @@ ITEM_NAMES = {
     72: ("みをまもリングA", "DEF RING A"),
     73: ("かしこブローチA", "WIS BROOCH A"),
     74: ("はやいスカーフA", "SPD SCARF A"),
+    18: ("バジリスクうろこ", "BASILISK SCALE"),
+    19: ("パナシーアボトル", "PANACEA BOTTLE"),
+    20: ("ライフボトル", "LIFE BOTTLE"),
+    21: ("ホーリィボトル", "HOLY BOTTLE"),
+    22: ("ダークボトル", "DARK BOTTLE"),
+    23: ("スカウトオーブ", "SCOUT ORB"),
+    24: ("バトルずかん", "MONSTER BOOK"),
+    25: ("ウイングドブーツ", "WINGED BOOTS"),
+    26: ("かんいきがえしつ", "DRESS KIT"),
+    27: ("すなおバッジ", "HONEST BADGE"),
+    28: ("がんこバッジ", "STUBBORN BADGE"),
+    29: ("おかしなバッジ", "STRANGE BADGE"),
+    30: ("ひねくれバッジ", "TWISTED BADGE"),
+    31: ("ふへんバッジ", "STABLE BADGE"),
+    32: ("へんしんのいし", "MORPH STONE"),
+    36: ("うめぼしおにぎり", "PLUM RICE BALL"),
+    43: ("カレーライス", "CURRY RICE"),
+    49: ("チャームボトル", "CHARM BOTTLE"),
+    50: ("ミラクルチャーム", "MIRACLE CHARM"),
+    75: ("ひみつメモ", "SECRET MEMO"),
+    76: ("すいしょう", "CRYSTAL"),
+    77: ("すいしょうだま", "CRYSTAL BALL"),
+    78: ("かぜのもんしょう", "WIND CREST"),
+    79: ("きんのボタン", "GOLD BUTTON"),
+    80: ("ふしぎなつぼ", "MYSTERY POT"),
+    82: ("プレゼントのはこ", "GIFT BOX"),
+    84: ("しょうぞうが", "PORTRAIT"),
+    85: ("ぎょたく", "FISH PRINT"),
+    86: ("がくいりぎょたく", "FRAMED PRINT"),
+    87: ("ティアのはな", "TIA FLOWER"),
+    112: ("ダウジングふりこ", "PENDULUM"),
+    113: ("ぎんのブローチ", "SILVER BROOCH"),
+    114: ("あかいせきばん", "RED SLAB"),
+    115: ("くろいせきばん", "BLACK SLAB"),
+    116: ("しろいせきばん", "WHITE SLAB"),
+    117: ("たからのせきばん", "TREASURE SLAB"),
+    119: ("うつらないかがみ", "BLANK MIRROR"),
+    121: ("なりきりずかん", "COSTUME BOOK"),
+    122: ("スカイバッジ", "SKY BADGE"),
+    123: ("フラワーバッジ", "FLOWER BADGE"),
+    124: ("ぎんのおたま", "SILVER LADLE"),
 }
+
+# Bank 9:532F is also used by dialogue. Only the eight-cell list callers
+# use the alternate table. IDs here are relative to ITEMS_TABLE, as above.
+ITEM_SHORT = {
+    27: "HONEST", 28: "STUBBORN", 29: "STRANGE", 30: "TWISTED", 31: "STABLE",
+    119: "MIRROR", 121: "CST BOOK",
+    9: "YLW GEL", 10: "WHT GEL", 13: "GRN GEL", 14: "PURP GEL", 15: "BLK GEL", 16: "SLVR GEL",
+    18: "B. SCALE", 19: "PANACEA", 20: "LIFE BTL", 21: "HOLY BTL", 22: "DARK BTL",
+    23: "SCT ORB", 24: "MON BOOK", 25: "W. BOOTS", 26: "DRESSKIT", 32: "MORPH ST",
+    35: "BOIL EGG", 36: "RICEBALL", 38: "TOFU STK", 39: "BURGER", 41: "SALAD",
+    43: "CURRY", 49: "CHRM BTL", 50: "M. CHARM",
+    75: "MEMO", 77: "CRYS ORB", 78: "WINDCRST", 79: "GOLD BTN", 80: "ODD POT",
+    85: "PRINT", 86: "FRAMED", 87: "TIA FLWR", 112: "PENDULUM", 113: "SLV BRCH",
+    114: "RED SLAB", 115: "BLK SLAB", 116: "WHT SLAB", 117: "TRS SLAB",
+    122: "SKY BDG", 123: "FLWR BDG", 124: "SLV LADL",
+}
+for rank, letter in enumerate("FEDCBA"):
+    for kind, label in enumerate(("STR ER", "DEF RG", "WIS BR", "SPD SC")):
+        ITEM_SHORT[51 + rank * 4 + kind] = f"{label} {letter}"
+
+LIST_CALLS = (0x20DDD, 0x21CA2, 0x22502, 0x22DDF, 0x22F7C, 0x27277, 0x272E0,
+              0x2966C, 0x2CA12, 0x2DF95, 0x2DFF0, 0x2E1BB, 0x30439, 0x30B90,
+              0x30C5E, 0x30D2C, 0x30D71, 0x30DCE, 0x317CE, 0x36E97)
+
+
+def item_list_rewrites(dump, codec):
+    # Same register contract as 09:532F. HL = *(7B00 + 2*A), A = 9.
+    code = bytes.fromhex("6f 26 00 29 7c c6 7b 67 2a 66 6f 3e 09 c9")
+    table = bytearray(dump[0x25354:0x25554])
+    table[:2] = (0x7AF0).to_bytes(2, "little")
+    labels = bytearray()
+    for index, (_, full) in ITEM_NAMES.items():
+        label = ITEM_SHORT.get(index, full)
+        if not 1 <= len(label) <= 8:
+            raise ValueError(f"Item {index} exceeds eight tiles: {label}")
+        slot = ITEMS_TABLE - 0x25354 + 2 * index
+        table[slot:slot+2] = (0x7D00 + len(labels)).to_bytes(2, "little")
+        labels.extend(codec.encode(label) + b"\0")
+    if len(labels) > 0x300:
+        raise ValueError("Bank 9 item list overflow")
+    # The battle picker uses BC for type and ID. Mirror the type-6 branch
+    # of 47:4FA1 with the list pointer base, falling back for other types.
+    battle = bytes.fromhex("78 fe 06 c2 a1 4f e5 d5 06 09 11 00 7b cd 78 36 42 4b 3e 09 d1 e1 c9")
+    # The item picker reuses tiles 6E..79 without clearing the old map.
+    # Always replace both six-cell rows, including spaces, on cursor moves.
+    effects = bytearray()
+    old_refs = bytearray()
+    new_refs = bytearray()
+    for addr, top, bottom, count in (
+        (0x60F0, "HP", "HEALED", 5), (0x60FB, "TP", "HEALED", 5),
+        (0x6106, "HP/TP", "HEAL", 2), (0x611C, "STATUS", "CURE", 1),
+        (0x6111, "REVIVE", "ALLY", 1),
+    ):
+        old_refs.extend((addr.to_bytes(2, "little") + b"\x4f\0") * count)
+        new_refs.extend(((0x7E00 + len(effects)).to_bytes(2, "little") + b"\x4f\0") * count)
+        effects.extend(codec.encode(f"{top:<6}") + b"\x01" + codec.encode(f"{bottom:<6}") + b"\0")
+    return [
+        Rewrite(0x13AB27, bytes(old_refs), bytes(new_refs), "battle item effect pointers"),
+        Rewrite(0x13FE00, bytes(len(effects)), bytes(effects), "battle item effect rows"),
+        Rewrite(0x13AA03, bytes.fromhex("cd f7 04 a1 4f 47"), bytes.fromhex("cd f7 04 50 7f 47"),
+                "battle item selector"),
+        Rewrite(0x11FF50, bytes(len(battle)), battle, "battle item lookup"),
+        Rewrite(0x27AE0, bytes(len(code)), code, "item list lookup"),
+        Rewrite(0x27AF0, bytes(6), b"DUMMY\0", "unused item"),
+        Rewrite(0x27B00, bytes(512), table, "item list pointers"),
+        Rewrite(0x27D00, bytes(len(labels)), labels, "compact item names"),
+        *(Rewrite(site, bytes.fromhex("cd f7 04 2f 53 09"), bytes.fromhex("cd f7 04 e0 7a 09"),
+                  "eight-cell item lookup") for site in LIST_CALLS),
+    ]
 
 
 # Every region this step owns. Declared after the values above so each name is bound before it is listed.
@@ -270,4 +379,5 @@ def plan(dump, codec):
         raise ValueError("bank-9 placeholder label moved")
     relocations.append(Relocate(BANK9_TAIL, codec.encode("DUMMY") + b"\0",
                                 "bank-9 placeholder label", [0x25354]))
+    rewrites.extend(item_list_rewrites(dump, codec))
     return Plan(REGIONS, rewrites, relocations)

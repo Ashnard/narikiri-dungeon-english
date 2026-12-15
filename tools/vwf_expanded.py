@@ -12,7 +12,7 @@ BANK = h.EXPANDED_DIALOGUE_BANK          # 0x91: payload text
 # The redirect table used to live in bank 5 (0x7D90..0x7F80, 99 slots), which
 # capped the expanded set at 99 lines. It now lives in a free extension bank,
 # together with the lookup helper, so the only remaining limit is that bank's
-# size: 0x4200..0x8000 = 15872 bytes, or 3174 five-byte records.
+# size: 0x4200..0x8000 holds 2645 six-byte records and a terminator.
 #
 # The helper cannot live in bank 5 any more: it has to read the table from the
 # extension bank, and mapping a bank swaps out 0x4000-0x7FFF, where bank 5 code
@@ -31,7 +31,7 @@ FETCH_CALL = 0x14086
 
 
 def fetch_helper(source_banks):
-    """Match (bank, pointer) against bank-5 records without changing registers."""
+    """Match source bank and pointer, then load the destination pointer and bank."""
     a = h.Asm(HELPER)
     a.emit(0xFA, 0x06, 0xC7)
     for bank in sorted(source_banks):
@@ -51,15 +51,15 @@ def fetch_helper(source_banks):
     a.jr(0x20, "skip3")
     a.emit(0x2A, 0xBA)
     a.jr(0x20, "skip2")
-    a.emit(0x2A, 0xEA, 0x07, 0xC7, 0x7E, 0xEA, 0x08, 0xC7,
-           0x3E, BANK, 0xEA, 0x06, 0xC7)
+    a.emit(0x2A, 0xEA, 0x07, 0xC7, 0x2A, 0xEA, 0x08, 0xC7,
+           0x7E, 0xEA, 0x06, 0xC7)
     a.jr(0x18, "done")
     a.label("skip4")
     a.emit(0x23)
     a.label("skip3")
     a.emit(0x23)
     a.label("skip2")
-    a.emit(0x23, 0x23)
+    a.emit(0x23, 0x23, 0x23)
     a.jr(0x18, "next")
     a.label("done")
     a.emit(0xE1, 0xD1, 0xC1)
@@ -90,7 +90,9 @@ def apply(rom, source):
     widths = dict(zip(meta["charset"], (h.OUT / "widths.bin").read_bytes()))
     glyphs = h.glyph_for_encoded_code()
     dynamic = h.dynamic_label_strings(rom, glyphs, widths)
-    bank_start = BANK * 0x4000
+    banks = iter(h.DIALOGUE_BANKS)
+    bank = next(banks)
+    bank_start = bank * 0x4000
     if any(rom[bank_start:bank_start + 0x4000]):
         raise ValueError("expanded-dialogue bank is occupied")
     offset = 0
@@ -117,14 +119,20 @@ def apply(rom, source):
                 len(target_stream) > 1 and target_stream[-2][1] == b"\x02"):
             raise ValueError(f"expanded dialogue changes final page wait at {address:06X}")
         if offset + len(payload) > 0x4000:
-            raise ValueError("expanded-dialogue bank exhausted")
+            bank = next(banks, None)
+            if bank is None or len(payload) > 0x4000:
+                raise ValueError("expanded-dialogue banks exhausted")
+            bank_start = bank * 0x4000
+            if bank_start + 0x4000 > len(rom) or any(rom[bank_start:bank_start + 0x4000]):
+                raise ValueError(f"expanded-dialogue bank {bank:02X} unavailable")
+            offset = 0
         original_bank = address // 0x4000
         original_ptr = 0x4000 + address % 0x4000
         destination = 0x4000 + offset
         records.extend((original_bank, original_ptr & 255, original_ptr >> 8,
-                        destination & 255, destination >> 8))
+                        destination & 255, destination >> 8, bank))
         rom[bank_start + offset:bank_start + offset + len(payload)] = payload
-        report.append({"source": f"{address:06X}", "destination": f"{BANK:02X}:{destination:04X}",
+        report.append({"source": f"{address:06X}", "destination": f"{bank:02X}:{destination:04X}",
                        "bytes": len(payload)})
         offset += len(payload)
     records.append(0)

@@ -77,6 +77,8 @@ def main() -> int:
                         help="selector written to the 05E8 WRAM record (default: 5 / FIGHTR)")
     parser.add_argument("--pair-context", action="store_true",
                         help="test 05E803 and 05E806 together on one page")
+    parser.add_argument("--second-context-selector", type=lambda value: int(value, 0), default=89,
+                        help="second 05E4 selector for --pair-context (default: 89)")
     parser.add_argument("--translation-address", type=lambda value: int(value, 0),
                         help="replay the translated pages at this source address (e.g. 0x08051D)")
     parser.add_argument("--page-start", type=int, default=0)
@@ -117,6 +119,10 @@ def main() -> int:
         parser.error("--context-selector requires a context-selected control prefix")
     if args.pair_context and args.prefix not in ("05E803", "05E4FE"):
         parser.error("--pair-context requires --prefix 05E803 or 05E4FE")
+    if args.second_context_selector != 89 and not (args.pair_context and args.prefix == "05E4FE"):
+        parser.error("--second-context-selector requires --pair-context --prefix 05E4FE")
+    if not 0 <= args.second_context_selector <= 0xFF:
+        parser.error("--second-context-selector must be between 0 and 255")
     if args.translation_address is not None and (args.heart or args.explicit_break or
                                                   args.numeric_max or args.pair_context):
         parser.error("--translation-address cannot be combined with other fixture modifiers")
@@ -129,6 +135,8 @@ def main() -> int:
     report_suffix = (("_explicit_break" if args.explicit_break else "") +
                      ("_numeric_max" if args.numeric_max else "") +
                      (f"_selector_{args.context_selector}" if context_prefix else "") +
+                     (f"_second_{args.second_context_selector}"
+                      if args.pair_context and args.prefix == "05E4FE" and args.second_context_selector != 89 else "") +
                      (f"_translation_{args.translation_address:06x}"
                       if args.translation_address is not None else "") +
                      (f"_from_{args.page_start}" if args.page_start or args.page_count else "") +
@@ -219,7 +227,7 @@ def main() -> int:
         end = list(tokens(production, notice_source))[-1][0]
         raw = production[notice_source:end + 1]
         fixture_pages = ("{" + raw[4:-2].hex() + "}",)
-        expected_pages = ("FRAMEFSH GOT ONE.", "STUBRN GOT ONE.", "WIS BROOCH E GOT IT.")
+        expected_pages = ("FRAMED PRINT GOT ONE.", "STUBBORN BADGE GOT ONE.", "WIS BROOCH E GOT IT.")
     if args.completion_notice:
         # Read the actual built record across the legacy false terminator.
         raw = ROM.read_bytes()[0x07690F:0x076927]
@@ -362,7 +370,7 @@ def main() -> int:
             pb.memory[selector_record:selector_record + record_width] = bytes((args.context_selector,)) + bytes(record_width - 1)
             if args.pair_context:
                 second_record = 0xCAE3 + (0xFC if pair_e4 else 0x06)
-                pb.memory[second_record:second_record + record_width] = bytes((89,)) + bytes(record_width - 1)
+                pb.memory[second_record:second_record + record_width] = bytes((args.second_context_selector,)) + bytes(record_width - 1)
         start_ptr = pb.memory[0xC707] | (pb.memory[0xC708] << 8)
         if (pb.register_file.PC != 0x408D or pb.register_file.A != 0x04 or
                 pb.memory[0xC706] != ANCHOR // 0x4000 or
@@ -412,9 +420,9 @@ def main() -> int:
                 raise RuntimeError(f"selector {args.context_selector} has no translated supported string")
             context_label = resolved[0]
             if args.pair_context:
-                resolved = labels.get(0x05C000 | 89)
+                resolved = labels.get(0x05C000 | args.second_context_selector)
                 if resolved is None:
-                    raise RuntimeError("selector 89 has no translated supported string")
+                    raise RuntimeError(f"selector {args.second_context_selector} has no translated supported string")
                 second_context_label = resolved[0]
         summaries = []
         for i, snap in enumerate(snapshots):

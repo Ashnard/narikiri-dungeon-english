@@ -49,6 +49,42 @@ FREE_BASE = 0x1F8000    # bank 126 (0x7E) starts here: file 0x1F8000 -> cpu 0x40
 FREE_START = 0x1F8001   # first free byte (0x1F8000 itself is the dump's only non-zero byte in the bank)
 FREE_END = 0x1FC000     # bank 127 starts here; not needed - the whole vocabulary is under 5 KB
 FREE_BANK = 0x7E
+SKILL_LIST = 0x1FA000
+SKILL_CALLS = (0x13A954, 0x3913E, 0x10D7E, 0x21931, 0x2E5E2)
+SKILL_LOOKUP = 0x11FF20
+# These skill lists print eight cells. Keep the other callers of
+# 47:4FA1 on the full vocabulary. BC = 6000 + 9*C for type 3, A = bank 7E.
+SKILL_CODE = bytes.fromhex(
+    "78 fe 03 c2 a1 4f 79 fe c8 ca a1 4f fe d8 d2 a1 4f "
+    "e5 06 00 60 69 29 29 29 09 01 00 60 09 44 4d e1 3e 7e c9")
+SKILL_SHORT = {
+    2:"ICE PIN", 4:"ROCK HIT", 5:"BOLT", 7:"FIREWIND", 8:"ICE GALE", 9:"WHIRL",
+    13:"ROCK MT", 14:"BOLT CUT", 16:"DIVINE", 17:"TSUNAMI", 18:"QUAKE II",
+    20:"VOID", 21:"WRATH", 22:"AID", 28:"REVIVE", 29:"REBIRTH", 30:"DEMON",
+    31:"FALL DEW", 32:"FANG HIT", 33:"VOID CUT", 34:"RED EDGE", 35:"SKY CUT",
+    36:"TWIN ONI", 37:"IAI CUT", 40:"ROAR",
+    43:"PHOENIX", 44:"ZAP MINE", 47:"FIRESHOT", 48:"ICE SHOT", 50:"SOAR",
+    52:"EAGLE", 58:"CAMO", 59:"ONE HIT", 60:"BOLT HIT", 61:"RED LILY",
+    62:"SICKLE", 63:"LEAF", 67:"FINISH", 68:"FIRE CUT", 69:"SWALLOW",
+    70:"RAIJIN", 71:"HOLY RAY", 72:"IRONWALL", 73:"DUALCAST", 74:"ROCK RAY",
+    75:"SPIN", 76:"ROCK CUT", 78:"CURSE", 79:"DANCE", 81:"POSE", 86:"CHARM",
+    88:"JUDGE", 89:"POT HITS", 90:"SPECIAL", 94:"DRAGON", 95:"CRUSH",
+    96:"KISS", 97:"DWARFS", 98:"POISON", 99:"SLIPPERS", 100:"VOID X2",
+    101:"RIFT", 103:"GLOW CUT", 108:"BOMB", 109:"D LASER", 110:"D BEAM",
+    111:"TETRA", 112:"TETRA X", 118:"HELM CUT", 119:"WIND CUT", 120:"CLONE",
+    121:"HEART", 122:"W RING", 123:"W BEAM", 124:"TYPHOON", 127:"VORTEX",
+    129:"METEORS", 130:"DEATH", 131:"EXCAL", 133:"HAMMER", 134:"MIST",
+    135:"ACID", 136:"STOP", 137:"DUST", 141:"ICEBLOCK", 142:"SNOOZE",
+    143:"PONYON", 144:"SMILE II", 145:"CRYSTAL", 147:"FEATHER", 148:"WAVE",
+    149:"FLAME", 151:"HOT FIST", 153:"AIR CUT", 154:"SHARK", 158:"BURN",
+    159:"FREEZE", 160:"AIR HIT", 161:"DIRT HIT", 162:"SPARK", 163:"DARK HIT",
+    164:"ZAP", 168:"DASH ATK", 169:"PRESS", 170:"PSY PIN", 171:"CUT RUSH",
+    173:"PIERCE", 174:"FINISHER", 175:"DELAY", 176:"SHOCK", 177:"AIRSLICE",
+    178:"DUAL HIT", 179:"STUN", 180:"PSY LIFT", 181:"STARFALL", 182:"BURST",
+    183:"PRESS", 185:"ICE EDGE", 186:"MALLET", 187:"CRAB RUN", 188:"KICK",
+    190:"ZAP EDGE", 191:"DARK ZAP", 194:"SHIELD", 195:"PROTECT", 197:"ROCK LIP",
+    198:"SKY KICK", 199:"SHADOW",
+}
 BANK_WINDOW = 0x4000
 
 # (name, record table offset, record count, max characters)
@@ -156,11 +192,41 @@ def plan(dump, names=None):
     return bytes(blob), FREE_START, writes, report
 
 
+def skill_patches(dump, names):
+    data = bytearray()
+    for rec in records(dump):
+        if rec["table"] not in ("magic", "move"):
+            continue
+        index = rec["index"]
+        if rec["table"] == "move":
+            # 47:4FA1 indexes both tables relative to 479D. 0xC8 is a hole.
+            if index == 0:
+                data.extend(bytes(9))
+            index += 168  # moves duplicate magic entries 168..182
+        if len(data) != 9 * ((rec["off"] - 0x11C79D) // 4):
+            raise PatchError("Unexpected skill table layout")
+        label = SKILL_SHORT.get(index, names[rec["ja"].rstrip()])
+        if not 1 <= len(label) <= 8 or not set(label) <= english_set().keys():
+            raise PatchError(f"Invalid battle list skill: {label}")
+        data.extend(label.encode("ascii").ljust(8) + b"\0")
+    return ((SKILL_LIST, bytes(len(data)), bytes(data)),
+            (SKILL_LOOKUP, bytes(len(SKILL_CODE)), SKILL_CODE),
+            *((site, bytes.fromhex("cd f7 04 a1 4f 47"), bytes.fromhex("cd f7 04 20 7f 47"))
+              for site in SKILL_CALLS))
+
+
 def apply(image, dump=None, check_only=False):
     """Write the relocated strings and repointed records into image (a bytearray). Returns the report."""
     if dump is None:
         dump = ROM.read_bytes()
     blob, at, writes, report = plan(dump)
+    if at + len(blob) > SKILL_LIST:
+        raise PatchError("Vocabulary overlaps battle list")
+    for pos, old, new in skill_patches(dump, load_names()):
+        if dump[pos:pos+len(old)] != old or image[pos:pos+len(old)] not in (old, new):
+            raise PatchError(f"Unexpected skill list bytes at {pos:X}")
+        if not check_only:
+            image[pos:pos+len(new)] = new
     if any(dump[at:at + len(blob)]):
         raise PatchError(f"free space at {at:#07X} is not empty in the Japan dump - refusing to overwrite")
     if check_only:
@@ -215,7 +281,10 @@ def verify(image, dump=None, names=None):
         rec, why = bad[0]
         raise PatchError(f"{len(bad)} record(s) do not reach their translation, first: "
                          f"{rec['table']} rec {rec['index']} at {rec['off']:#07X} ({rec['ja']}) {why}")
-    return f"{len(records(dump))} records decode to English"
+    for pos, _, new in skill_patches(dump, names):
+        if image[pos:pos+len(new)] != new:
+            raise PatchError(f"Battle list mismatch at {pos:X}")
+    return f"{len(records(dump))} records and 215 skill labels decode to English"
 
 
 def main():

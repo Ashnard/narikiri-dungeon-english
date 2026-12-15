@@ -171,16 +171,16 @@
 まじんそうはざん	DEMON DUAL
 いあいぎり	IAI SLASH
 れんげき	COMBO
-ごうしょうらい	PALM THUNDER
+ごうしょうらい	WAR CRY
 ししせんこう	LION ROAR
-じゅうしょうらい	BEAST PALM
-しゅうきほう	STENCH GUN
+じゅうしょうらい	FOCUS
+しゅうきほう	CHI HEAL
 ほうおうてんく	PHOENIX RISE
 ばくらいじん	BOLT MINE
 てんしょうよく	SKY WING
 つっぱり	SHOVE
-ぐれん	CRIMSON
-とうが	SWORD FANG
+ぐれん	FIRE ARROW
+とうが	ICE ARROW
 ごうてん	SKY ROAR
 しょうは	SOAR BREAK
 せいしんとういつ	FOCUS
@@ -344,7 +344,7 @@ W・タイフーン	W TYPHOON
 ポイズンモス	PSNMOTH
 センチピード	CENTIPE
 スラッグ	SLUG
-ガジガジ	GAJIGAJ
+ガジガジ	GNAWER
 ダークスネイル	DKSNAIL
 モールドリーチ	MOLDRCH
 スライム	SLIME
@@ -519,8 +519,8 @@ ACローパー	ACROPER
 リビングソード	LIVSWRD
 フレイムソード	FLAMESW
 ボアチャイルド	BOARCHL
-レッドシルフ	REDSYLP
-ブルーシルフ	BLUSYLP
+レッドシルフ	R SYLPH
+ブルーシルフ	B SYLPH
 かに	CRAB
 ブルーナイト	BLUEKNT
 メイジ	MAGE

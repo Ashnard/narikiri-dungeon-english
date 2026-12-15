@@ -105,6 +105,10 @@ def main():
     # checksum has to be recomputed last or the build ships with a stale one.
     sys.path.insert(0, str(ROOT / "tools"))
     import insert
+    import quest_memo
+    quest_memo.apply(image, insert.encode, insert.ROM.read_bytes())
+    import tactics
+    tactics.apply(image, insert.encode)
     insert.fix_checksum(image)
     out.write_bytes(bytes(image))
 

@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import hashlib
 import importlib.util
+import itertools
 import json
 import re
 from pathlib import Path
@@ -34,12 +35,15 @@ TEXT_PAGES = (
 TEXT = TEXT_PAGES[0]
 FONT_BANK = 0x80
 EXPANDED_DIALOGUE_BANK = 0x91
+EXTRA_DIALOGUE_BANK = 0x93  # 0x92 contains the redirect helper and table
+DIALOGUE_BANK_END = 0xA0  # exclusive, keep the marker test constant size
+DIALOGUE_BANKS = (EXPANDED_DIALOGUE_BANK, *range(EXTRA_DIALOGUE_BANK, DIALOGUE_BANK_END))
 ROUTINE_ADDR = 0x4000
 FLUSH_ADDR = 0x4400
 TEXT_ADDR = 0x5300
 LOOKUP_ADDR = 0x5400
 WIDTH_ADDR = 0x5500
-FONT_ADDR = 0x5600
+FONT_ADDR = 0x5A00
 STREAM_WRAM = 0xC74A
 DISPATCH_ADDR = 0x7AF5
 SOURCE_TEXT_ADDR = 0x0A1B0B
@@ -49,7 +53,7 @@ WORD_MEASURE_ADDR = 0x0091
 FULL_WIDTH_ASCII_ADDR = 0x5800
 STANDARD_TILE_IDS_ADDR = 0x5900
 VWF_WRAM_BANK = 2
-COPY_WRAPPER_ADDR = 0x79CD
+COPY_WRAPPER_ADDR = 0x7A00
 COPY_CALL_SITE = 0x4D0A
 PAGE_ACTIVE = 0xD2FC
 PAGE_CHECKED = 0xD2FD
@@ -122,6 +126,12 @@ DYNAMIC_FIXED_SUFFIXES = {0x05A1: "."}
 # VWF layout and map writer as the rest of dialogue.
 VWF_NATIVE_LAYOUT_ROWS: set[int] = set()
 VWF_FIXED_UI_ROWS = {0x014D5F}  # Status description, drawn by the fixed-cell menu renderer.
+# The Secret Memo draws each title and line separately in fixed cells.
+# E863 is a partial extraction inside the first title at E861.
+VWF_FIXED_UI_ROWS.update(range(0xE861, 0xE978))
+VWF_FIXED_UI_ROWS.update(range(0xEB58, 0xF924))
+VWF_FIXED_UI_ROWS.update(range(0xF931, 0xFA35))  # Tactics names and fixed help.
+VWF_FIXED_UI_ROWS.add(0x13DF91)  # Three command rows with fixed battle cursor columns.
 VWF_NATIVE_PAGE_STARTS: set[int] = set()
 # These overlapping memory-stone strings have direct interior pointers at
 # 0x09C3E9 and 0x09C404. Keep the encoded byte offsets stable so every pointer
@@ -325,9 +335,31 @@ def font_tables() -> tuple[bytes, bytes, bytes, bytes]:
         widths_ascii[code - 0x20] = widths.get(glyph_for_code.get(code), 0)
     for code in ZERO_WIDTH_ESCAPED_GLYPHS:
         lookup_table[code - 0x20] = hidden_glyph_id
-    widths_by_code = widths_blob + b"\x00"
-    glyphs = b"".join(bytes(table[ch]) for ch in cs) + bytes(8)
-    return bytes(lookup_table), widths_by_code, bytes(widths_ascii), glyphs
+    widths_by_code = bytearray(widths_blob + b"\x00")
+    glyphs = bytearray(b"".join(bytes(table[ch]) for ch in cs) + bytes(8))
+    # Imported Japanese saves can carry kana party names into otherwise fully
+    # translated dialogue. The stock sheet has one monochrome 8x8 tile for
+    # every source code; its two bitplanes are identical. Fill only lookup
+    # holes so the English keyboard and transparent grammar selectors retain
+    # their existing meanings.
+    source = SOURCE.read_bytes()
+    sheet = 0x2A * 0x4000 + 0x190B
+    for code in range(0x20, 0x100):
+        if lookup_table[code - 0x20] != 0xFF:
+            continue
+        tile = source[sheet + code * 16:sheet + (code + 1) * 16]
+        if len(tile) != 16 or any(tile[i] != tile[i + 1] for i in range(0, 16, 2)):
+            raise SystemExit(f"source font tile {code:02X} is not monochrome")
+        glyph_id = len(widths_by_code)
+        if glyph_id >= 0xFF:
+            raise SystemExit("Japanese name fallback exceeds the VWF glyph table")
+        lookup_table[code - 0x20] = glyph_id
+        widths_by_code.append(8)
+        widths_ascii[code - 0x20] = 8
+        glyphs.extend(tile[::2])
+    if FONT_ADDR < STANDARD_TILE_IDS_ADDR + 0x20 or FONT_ADDR + len(glyphs) > 0x8000:
+        raise SystemExit("VWF font overlaps another bank-0x80 region")
+    return bytes(lookup_table), bytes(widths_by_code), bytes(widths_ascii), bytes(glyphs)
 
 
 def page_fits_vwf(page: str, glyph_for_code: dict[int, str], widths: dict[str, int],
@@ -440,6 +472,50 @@ def page_fits_vwf(page: str, glyph_for_code: dict[int, str], widths: dict[str, i
             if word_width > 120:
                 return False
     return line_count <= 2
+
+
+_CONTEXT_FIT_CACHE: dict[str, bool] = {}
+
+
+def page_fits_vwf_context(page: str, glyph_for_code: dict[int, str], widths: dict[str, int],
+                          dynamic_strings: dict[int, tuple[str, int]] | None = None) -> bool:
+    """Check a page including every value its context-selected controls can insert.
+
+    A context control (05E4xx) expands to a bank-9 label whose internal spaces are
+    ordinary VWF word breaks. Reserving the widest whole label as one unbreakable
+    word overestimates pages such as ``{05E4FE}+{05E4FC}``; test every candidate
+    label actually inserted instead, using the renderer's normal word-wrap rule.
+    """
+    if page_fits_vwf(page, glyph_for_code, widths, dynamic_strings):
+        return True
+    cached = _CONTEXT_FIT_CACHE.get(page)
+    if cached is not None:
+        return cached
+    if not dynamic_strings:
+        return False
+    labels = sorted({text for token, (text, _width) in dynamic_strings.items()
+                     if 0x05C000 <= token <= 0x05C0FF})
+    matches = [(m.start(), m.end(), int(m.group(1), 16))
+               for m in re.finditer(r"\{([0-9A-Fa-f]+)\}", page)
+               if int(m.group(1), 16) in CONTEXT_DYNAMIC_CONTROLS]
+    if not labels or not matches or len(labels) ** len(matches) > 2_000_000:
+        _CONTEXT_FIT_CACHE[page] = False
+        return False
+    pieces: list[str | None] = []
+    last = 0
+    for start, end, _token in matches:
+        pieces.append(page[last:start])
+        pieces.append(None)
+        last = end
+    pieces.append(page[last:])
+    for combo in itertools.product(labels, repeat=len(matches)):
+        parts = iter(combo)
+        expanded = "".join(next(parts) if part is None else part for part in pieces)
+        if not page_fits_vwf(expanded, glyph_for_code, widths, dynamic_strings):
+            _CONTEXT_FIT_CACHE[page] = False
+            return False
+    _CONTEXT_FIT_CACHE[page] = True
+    return True
 
 
 def split_page_vwf(encoded: bytes, glyph_for_code: dict[int, str],
@@ -775,7 +851,7 @@ def prepare_full_translation(image: bytearray, source: bytes) -> tuple[bytearray
                     i += 1
             page_source = address + len(emitted)
             fits = (safe and page_source not in VWF_NATIVE_PAGE_STARTS and
-                    page_fits_vwf(compact, glyph_for_code, widths, dynamic_strings))
+                    page_fits_vwf_context(compact, glyph_for_code, widths, dynamic_strings))
             chunks = ([candidate] if fits else
                       split_page_vwf(candidate, glyph_for_code, widths, dynamic_strings)
                       if safe and page_source not in VWF_NATIVE_PAGE_STARTS else None)
@@ -1297,11 +1373,16 @@ def marker_check_routine(expanded_bank: int | None = None) -> bytes:
     # Text remains in source banks 0x01..0x7F. Each marker bank covers eight
     # source banks; at the 40B1 hook C707:C708 points at the character being tested.
     a.emit(0xFA, 0x06, 0xC7, 0xB7)
-    a.jr(0x28, "unmarked")
+    a.abs(0xCA, "unmarked")
     if expanded_bank is not None:
-        # Experimental relocated streams contain VWF-only, prevalidated pages.
+        # Skip the redirect helper in 92. Only payload banks are VWF-only.
         a.emit(0xFE, expanded_bank)
         a.abs(0xCA, "marked")
+        a.emit(0xFE, EXTRA_DIALOGUE_BANK)
+        a.jr(0x38, "check_native")
+        a.emit(0xFE, DIALOGUE_BANK_END)
+        a.abs(0xDA, "marked")
+        a.label("check_native")
     a.emit(0xFE, 0x80)
     a.jr(0x30, "unmarked")
     a.emit(0xEA, MARKER_SOURCE_BANK & 0xFF, MARKER_SOURCE_BANK >> 8,

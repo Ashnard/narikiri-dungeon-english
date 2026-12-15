@@ -1,7 +1,7 @@
-"""build_mysti.py: assemble the Madame Mysti speech (0x0928E7) and check it fits and wraps cleanly.
+"""Assemble Madam Misty's reading at the live event address 0x0928E1.
 
 Rules that matter here:
-  * the slot is 273 bytes and the original uses all of it, so the English must fit in 273 including the 0x02 separators;
+  * the 279-byte slot includes the six Arcana bytes previously mistaken for pointers;
   * the engine wraps after 16 glyphs, so a line is forced to break by padding line 1 to exactly 16 characters;
   * content per line should stop at 15 (a full 16th glyph leaves no room for the separator).
 
@@ -18,13 +18,13 @@ sys.path.insert(0, str(HERE))
 import insert  # noqa: E402
 import page_check  # noqa: E402
 
-ADDR = 0x0928E7
-SLOT = 273
+ADDR = 0x0928E1
+SLOT = 0x0929F9 - ADDR - 1
 
 # (line1, line2) per page, following the original's 11 pages.
 PAGES = [
-    ("SO YOU HAVE 22", "CARDS."),
-    ("OH MY... THIS", "IS RUDE."),
+    ("YOU HAVE ALL 22", "ARCANA CARDS!"),
+    ("MAY I SEE THEM?",),
     ("LET ME READ", "YOUR FUTURE."),
     ("......",),                     # a pause page: one line, no forced break, saves 16 bytes
     ("I CANNOT SEE", "PAST OR FUTURE."),

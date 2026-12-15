@@ -45,6 +45,9 @@ spelling is settled, their in-game name table has not been found yet.
 | (none yet) | | | | |
 
 ## Items / skills / terms
+
+See the [Japanese, full English and menu item names](docs/item-names.md). Keep abbreviations out of dialogue.
+
 Menu vocabulary, cross-checked against the reference guide; the guide's wording is given where ours differs:
 
 | JP | EN (ours) | Guide said | notes |

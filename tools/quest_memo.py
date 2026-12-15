@@ -1,0 +1,65 @@
+"""Bank 3 Secret Memo. Each record points to six lines, location and client."""
+
+ROWS = {
+    1: "TAKE A BIRTHDAY|GIFT TO ARISA|IN OLIVE.|ARISA LOVED|THE PIE! WE TOOK|HER NOTE BACK.||FROM ELIZABETH",
+    2: "THE WORLD FAMOUS|GOURMET WANTS|A FINE MEAL.|OUR DISH MADE|HIM BREATHE|FIRE!",
+    3: "PAINT A PORTRAIT|TO HONOR THEIR|ANCESTOR.|WE MET ROBERT|AND PAINTED HIM.|HIS HEIR BEAMED!",
+    4: "WHO CAN CATCH|THE MYSTERY FISH|AT THE OASIS?|WE CAUGHT A HUGE|FISH AND MADE A|FISHING BUDDY!",
+    5: "HELP HARU OPEN|UP AFTER LOSING|HIS MOTHER.|WE SHARED OUR|TROUBLES AND HE|OPENED UP.",
+    7: "HELP THE BEROBON|CIRCUS DURING|ITS OLIVE TOUR.|{04DB} FILLED|IN AND SAVED|THE SHOW!",
+    8: "FUNK IS STUCK.|HELP HIM WRITE|A NEW SONG.|FUNK FINALLY|FINISHED THE|SONG!||FROM FUNK",
+    9: "FUNK FINISHED|HIS MASTERPIECE!|SING, {04DA}!|{04DA} SANG|{04C006} AND YOU|BY FUNK.||FROM FUNK",
+    10: "TINA WANTS TO|READ FORTUNES.|READY, {04DA}?|TINA IS ODD.|HER READINGS ARE|ALL OVER THE MAP",
+    11: "HELP HAMMER AT|THE SMITHY IN|VALHALLA.|WE TOOK HIS GIFT|TO SABRINA AT|WITCH TOWER.",
+    12: "FIND THE CHEST|STOLEN FROM PUCK|IN EUCLID.|WE GOT IT BACK|FROM A CLAY IDOL|IN EARTH CAVE.||FROM PUCK",
+    13: "NOW TINA WANTS|A CRYSTAL BALL.|OH NO...|LET US HOPE HER|READINGS HURT|NO ONE.",
+    14: "HELP LUCY COPE|WITH LOSING HER|PARENTS IN WAR.|LIFE BRINGS JOY|AND SORROW.|FACE THEM BOTH.||FOR LUCY",
+    15: "AN ARTIST SEEKS|A NEW STYLE.|TRY COMEDY?|MIX COMEDY WITH|ART TO GET MANGA|AND BE PATIENT!||FROM THE ARTIST",
+    16: "A CLUE TO THE|OOPARTS LIES|UNDER VALHALLA.|DOWSING LED US|TO A PIECE OF|THE TABLET.",
+    17: "READ THE TABLET|TO FIND OOPARTS|FOR SILVER.|AN ANCIENT|WEAPON! WE KEPT|IT FROM SILVER.",
+    18: "ROSE WANTS HER|GIRL TO MODEL|LIKE SHE DID.|TRUE BEAUTY|SHINES FROM|WITHIN.|4354 VALHALLA|FROM ROSE",
+    19: "CATCH A RUNAWAY|BUSH BABY BEFORE|IT CAUSES CHAOS!|WE CAUGHT PONTA!|TOM LEARNED HIS|LESSON TOO.||FROM TOM",
+    20: "A COLLECTOR|WANTS US TO FIND|MOMO CHAN.|{04DA} SHOWED|WONDER TYPHOON.|HE LOVED IT!|4354 VALHALLA|FROM A FAN",
+    21: "FIND FRANCINE!|HER MOTHER SEEMS|A LITTLE ODD...|FOUND HER!|HER FATHER WAS|THE ONE IN ERROR|4306 VALHALLA",
+    22: "STOP A TAKEOVER|OF EAGLE TOOLS!|SAVE THE SHOP!|WE PUT THE REAL|IOU BACK.|{04C007} FLED.|4354 VALHALLA",
+    23: "CALYPSO DREAMS|OF MEETING HER|PERFECT PRINCE.|SHE PROTECTS HER|TIMID PRINCE.|WHY NOT?|4354 VALHALLA|FROM CALYPSO",
+    24: "FIND {04C007}|AND COLLECT THE|OVERDUE RENT.|{04C007} BOWED|TO THE MERCHANT|AND RAN AWAY.|4354 VALHALLA|FROM LANDLORD",
+    25: "TRAIN TO ACT IN|SHINOBI. CAN WE|LEARN THE LINES?|AFTER A FEW|PLAYS WE EARNED|OUR LICENSE!",
+    26: "IN DEMON CAVE|{04C007} WANTS|TO TEAM UP!|{04DA} CRIED.|{04C007} RELENTED|FOR A MOMENT.|4354 DEMON CAVE|FROM {04C007}",
+    27: "ARKADINA WAS|ONCE A STAR.|THOSE DAYS...|IF YOU TRULY|LOVE SOMETHING|YOU NEVER QUIT.|4354 VALHALLA",
+    28: "WHAT?!|||||||FROM THAT KID",
+    29: "COLLECT GOLD|BUTTONS FROM|USAPYON.|WE TRADED|THE BUTTONS|FOR A RARE GIFT!",
+    30: "SHOW MISTY ALL|22 ARCANA CARDS|AT HER SHOP.|MISTY GAVE US|GIL AND KAI GEAR|ON TO DRUAGA!",
+}
+
+
+def apply(image, encode, original):
+    if original[0xE825:0xE827] != bytes.fromhex("61 68") or original[0xE86A] != 0:
+        raise ValueError("Unexpected birthday title slot")
+    image[0xE861:0xE86B] = b"BIRTHDAY!\0"
+    cursor = 0xFC1C
+    shared = {}
+    for number, record in ROWS.items():
+        lines = record.split("|")
+        assert len(lines) <= 8
+        for index, line in enumerate(lines):
+            if not line:
+                continue
+            site = 0xE978 + (number - 1) * 16 + index * 2
+            old = 0x8000 + int.from_bytes(image[site:site+2], "little")
+            if not 0xEB58 <= old < 0xF924:
+                raise ValueError(f"Unexpected memo pointer at {site:X}")
+            data = encode(line) + b"\0"
+            if len(data) > 17:
+                raise ValueError(line)
+            if len(data) <= original.index(0, old) - old + 1:
+                image[old:old+len(data)] = data
+                continue
+            if data not in shared:
+                end = cursor + len(data)
+                if end > 0x10000 or any(image[cursor:end]):
+                    raise ValueError(f"Memo overflow at {cursor:X}: {line}")
+                image[cursor:end] = data
+                shared[data] = cursor
+                cursor = end
+            image[site:site+2] = (shared[data] - 0x8000).to_bytes(2, "little")

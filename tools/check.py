@@ -238,7 +238,18 @@ def t_item_names():
     if bad:
         raise RuntimeError(f"{len(bad)} item name(s) are not English, first: item {bad[0][0]} is {bad[0][1]!r}, "
                            f"expected {bad[0][2]!r}")
-    return f"{len(repoints.ITEM_NAMES)} item names"
+    for name in ("topnd_en.gbc", "topnd_en_vwf.gbc"):
+        image = (ROOT / "build" / name).read_bytes()
+        for rw in repoints.item_list_rewrites(dump, repoint.make_codec()):
+            if not image.startswith(rw.payload, rw.offset):
+                raise RuntimeError(f"{name}: incorrect {rw.why} at {rw.offset:#x}")
+        for index, (_, full) in repoints.ITEM_NAMES.items():
+            slot = 0x27B00 + 2 * (82 + index)
+            start = 0x20000 + int.from_bytes(image[slot:slot+2], "little")
+            short = repoints.ITEM_SHORT.get(index, full)
+            if len(short) > 8 or not image.startswith(ins.encode(short) + b"\0", start):
+                raise RuntimeError(f"{name}: invalid compact label for {full}")
+    return f"{len(repoints.ITEM_NAMES)} item names and compact labels"
 
 
 def t_bank_headers():
@@ -426,6 +437,14 @@ def t_menu_applied():
         raise RuntimeError("girl-face hook at 0x3F40 is missing or changed")
     if bytes(expected[0x11989:0x11992]) != b"\x08\xda\xdb\xda\xaf\xdf\xdf\xdf\xdf":
         raise RuntimeError("empty item list run at 0x11989 is not NONE")
+    if bytes(expected[0x11468:0x11476]) != bytes.fromhex("0d b8 c2 b4 bd b1 bf b7 ba b8 c1 b9 b8 bb"):
+        raise RuntimeError("title link trade option must read TRADE OUTFITS")
+    if bytes(expected[0x11476:0x11481]) != bytes.fromhex("0abc c2 b9 b0 b8 bf b6 c0 b4 c2"):
+        raise RuntimeError("title print option at 0x11476 is not the complete PRINT CHAR label")
+    import quest_memo
+    quest_memo.apply(expected, ins.encode, ins.ROM.read_bytes())
+    import tactics
+    tactics.apply(expected, ins.encode)
     ins.fix_checksum(expected)
     built = (ROOT / "build" / "topnd_en.gbc").read_bytes()
     if bytes(expected) != built:
@@ -442,8 +461,15 @@ def t_battle_names():
     surface there too. This walks all 858 records and follows each 24-bit pointer to the string it now names.
     """
     import name_patch
-    built = (ROOT / "build" / "topnd_en.gbc").read_bytes()
-    return name_patch.verify(built)
+    for name in ("topnd_en.gbc", "topnd_en_vwf.gbc"):
+        built = (ROOT / "build" / name).read_bytes()
+        result = name_patch.verify(built)
+        for skill, label in ((39, b"WAR CRY "), (41, b"FOCUS   "), (42, b"CHI HEAL"),
+                             (47, b"FIRESHOT"), (48, b"ICE SHOT"), (201, b"DASH ATK")):
+            at = name_patch.SKILL_LIST + 9 * skill
+            if built[at:at+9] != label + b"\0":
+                raise RuntimeError(f"{name}: wrong skill picker label at ID {skill}")
+    return result
 
 
 def t_name_keys():
@@ -599,14 +625,11 @@ def t_glyph_labels():
 def t_shop_labels():
     """Every run in the shop's glyph list must draw English, decoded the way its screen reads it.
 
-    The list is an alphabet: `tools/shop_list.py` writes one slot per distinct character and repoints all eleven runs plus
-    the buy/sell selector. A run left un-repointed would draw whatever letter now sits in the slot it still names, which
-    is how the earlier one-label-at-a-time pass produced `552 ITM` and `YSLサリS`. This decodes all twelve the same way
-    the screen does, so that regression fails here instead of on a play-test screenshot.
+    Include the quantity controls and count label, which share tiles with category names.
     """
     import shop_list
-    built = (ROOT / 'build' / 'topnd_en.gbc').read_bytes()
-    labels = shop_list.verify(built)
+    for name in ('topnd_en.gbc', 'topnd_en_vwf.gbc'):
+        labels = shop_list.verify((ROOT / 'build' / name).read_bytes())
     return ', '.join(text.strip() for text in labels.values())
 
 
@@ -617,7 +640,8 @@ BATTLE_EFFECT_LABELS = {
     0x13E0F0: ("HP", "HEALED"),
     0x13E0FB: ("TP", "HEALED"),
     0x13E106: ("HP/TP", "HEAL"),
-    0x13E11C: ("STATS", "HEAL"),
+    0x13E111: ("CURES", "KO"),
+    0x13E11C: ("STATUS", "FIX"),
     0x13E12D: ("TP", "SINGLE"),
     0x13E137: ("TP", "ALL"),
     0x13E155: ("TP", "ENEMY"),
@@ -644,11 +668,20 @@ def t_battle_effects():
             bad.append(f"{addr:#07X} has a line over 8 cells: {parts!r}")
     if bad:
         raise RuntimeError("; ".join(bad[:4]))
-    return f"{len(BATTLE_EFFECT_LABELS)} effect label(s) fit the battle panel"
+    built = (ROOT / "build" / "topnd_en.gbc").read_bytes()
+    for slot in range(0x13AB27, 0x13AB5F, 4):
+        ptr = int.from_bytes(built[slot:slot+2], "little")
+        start = 0x138000 + ptr
+        label = built[start:start+14]
+        if (built[slot+2:slot+4] != b"\x4f\0" or not 0x4000 <= ptr <= 0x7ff2
+                or label[6] != 1 or label[13]
+                or not all(32 <= ch <= 126 for ch in label[:6] + label[7:13])):
+            raise RuntimeError(f"Battle item effect at {slot:#x} must redraw two six-cell rows")
+    return f"{len(BATTLE_EFFECT_LABELS)} effect labels and 14 padded item slots"
 
 
 def t_remaining_ui_runs():
-    """The four review-queue UI labels must draw their English and their uploader pointers must be live."""
+    """Decode menu labels against the actual uploaded alphabets."""
     import menu
     import charmap_solved as cs
     built = (ROOT / "build" / "topnd_en.gbc").read_bytes()
@@ -664,11 +697,55 @@ def t_remaining_ui_runs():
     checks = [
         ("form panel B ONLY", 0x125F3, 0x12607, 0x8D, "B ONLY"),
         ("form panel G ONLY", 0x125FD, 0x12607, 0x8D, "G ONLY"),
+        ("first material", 0x12507, 0x12607, 0x8D, "FIRST COSTUME"),
+        ("second material", 0x12516, 0x12607, 0x8D, "SECOND COSTUME"),
+        ("tailor result", 0x12529, 0x12607, 0x8D, "WHAT TO MAKE?"),
+        ("tailor confirmation", 0x12560, 0x12607, 0x8D, "YES"),
+        ("tailor decline", 0x12564, 0x12607, 0x8D, "NO"),
         ("order made CUSTOM", 0x11894, order["relocate"][0], order["base"], "CUSTOM"),
+        ("equipment ACCESS label", 0x11894, 0x13C80, 0x8D, "ACCESS"),
+        ("equipment NOTHING line", 0x118BB, 0x13C80, 0x8D, "NONE"),
+        ("tailor history", 0x12B71, order["relocate"][0], order["base"], "NO ORDERS YET"),
+        ("tailor unavailable", 0x12B83, order["relocate"][0], order["base"], "CANNOT ORDER"),
         ("Druaga NOTHING", 0x12D69, druaga["relocate"][0], druaga["base"], "NOTHING"),
         ("Druaga FLOOR", 0x13D80, druaga["relocate"][0], druaga["base"], "FLOOR"),
     ]
+    skills = menu.SKILLS_PAGE
+    for run, label in [(0x11744, 'ONE'), (0x11749, 'ALL'), (0x1175E, 'UNSET')]:
+        checks.append((f'skill {label}', run, skills['relocate'][0], skills['base'], label))
     bad = []
+    for name in ("topnd_en.gbc", "topnd_en_vwf.gbc"):
+        image = (ROOT / "build" / name).read_bytes()
+        # Decode the five live Scout Orb rows, including the original cursor order.
+        for row, text in enumerate(("BATTLE", "FREQUENCY?", "LOW", "MID", "HIGH")):
+            pos = 0x2989E + 5 * row
+            bank, lo, hi, y, x = image[pos:pos + 5]
+            addr = bank * 0x4000 + hi * 256 + lo - 0x4000
+            if (bank != 2 or y != (1, 3, 5, 6, 7)[row] or x != (2 if row < 2 else 3)
+                    or x + len(text) >= image[0x2989C]
+                    or not image.startswith(ins.encode(text) + b"\0", addr)):
+                bad.append(f"{name}: Scout Orb row {row} must show {text}")
+        for number, address in enumerate((0xB7D7, 0xB7F9, 0xB81F, 0xB83D), 1):
+            for offset in (0, 0x16D):
+                if image[address+offset:address+offset+9] != f"ERROR {number:02d}\0".encode("ascii"):
+                    bad.append(f"{name}: printer error {number} has an untranslated heading")
+        for address, expected in ((0x127A8, "ONE USE ONLY."), (0x127B7, "TO KEEP IT"),
+                                  (0x127C3, "SAVE AT A"), (0x127D4, "MEMORY STONE.")):
+            cells = image[address + 1:address + 1 + image[address]]
+            actual = "".join(cs.CMAP.get(image[0x127F4 + tile - 0x20], "?") for tile in cells)
+            # The English font uses the original Japanese stop slot for a period.
+            if actual.rstrip().replace("。", ".") != expected:
+                bad.append(f"{name}: suspend message at {address:#x} reads {actual!r}")
+        if image[0x30985:0x30989] != bytes.fromhex("3e 82 06 07"):
+            bad.append(f"{name}: costume preview must show seven tiles starting at 82")
+        if image[0x4EC3:0x4ECF] != b"TO \x04\xd9\0TO \x04\xda\0":
+            bad.append(f"{name}: tailor child selectors changed")
+        tiles = image[0x125D5:0x125E7]
+        line = bytes(image[0x1260A + tile - 0x8D] for tile in tiles)
+        if line != b"STILL NEED     EXP":
+            bad.append(f"{name}: tailor experience amount needs two digits and surrounding spaces")
+    if built[0x12B6C:0x12B71] != bytes.fromhex("04 92 93 94 1f") or built[0x13C50:0x13C53] != b"GOT":
+        bad.append("tailor possession count must draw GOT and the separator")
     for label, run, lst, base, want in checks:
         got = decode(run, lst, base).strip()
         if got != want:
@@ -848,7 +925,11 @@ def t_map_names():
     dump = ins.ROM.read_bytes()
     built = (ROOT / "build" / "topnd_en.gbc").read_bytes()
     try:
-        return repoint.verify(built, dump, repoints.plan(dump, repoint.make_codec()))
+        plan = repoints.plan(dump, repoint.make_codec())
+        result = repoint.verify(built, dump, plan)
+        production = (ROOT / "build" / "topnd_en_vwf.gbc").read_bytes()
+        repoint.verify(production, dump, plan)
+        return result
     except repoint.RepointError as exc:
         raise RuntimeError(str(exc))
 
@@ -1055,6 +1136,190 @@ def t_personality_labels():
     return "18 full English insertion labels, including the first HONEST entry"
 
 
+def t_tactics():
+    import tactics
+    labels = ("USE ARTS", "NO ART", "HEAL HP", "MIXED", "AIM FAR", "GUARD")
+    for name in ("topnd_en.gbc", "topnd_en_vwf.gbc"):
+        rom = (ROOT / "build" / name).read_bytes()
+        if rom[0x13DFB0:0x13DFB7] != b"WHO?  \0":
+            raise RuntimeError(f"{name}: battle tactics prompt must clear six cells")
+        for index, label in enumerate(labels):
+            first, second = tactics.HELP[index]
+            for table, expected in ((0xF925, label), (0xF961, first.ljust(18) + second.ljust(14))):
+                site = table + 2 * index
+                addr = 0x8000 + int.from_bytes(rom[site:site+2], "little")
+                data = ins.encode(expected) + b"\0"
+                if rom[addr:addr+len(data)] != data:
+                    raise RuntimeError(f"{name}: invalid tactics entry at {site:X}")
+        if rom[0x1080C:0x1081B] != bytes.fromhex("21 44 d4 06 0e 22 3c 05 20 fb af 22 22 22 22"):
+            raise RuntimeError(f"{name}: tactics must clear the last four cells")
+    return "six tactics and two-row help in both builds"
+
+
+def t_inventory_help():
+    """Follow bank 9 pointers for item IDs 1-239, including original ASCII labels."""
+    for name in ("topnd_en.gbc", "topnd_en_vwf.gbc"):
+        rom = (ROOT / "build" / name).read_bytes()
+        for site in range(0x25C9D, 0x25E7B, 2):
+            addr = 0x20000 + int.from_bytes(rom[site:site+2], "little")
+            if not 0x25E99 <= addr < 0x26E36:
+                raise RuntimeError(f"{name}: unexpected help pointer at {site:X}")
+            line = rom[addr:rom.index(0, addr, addr+17)]
+            if not line.strip() or any(c != 0xA1 and not 32 <= c <= 90 for c in line):
+                raise RuntimeError(f"{name}: invalid item help at {addr:X}: {line!r}")
+            if 0x25D81 <= site < 0x25DA1:
+                amount = (60, 40, 80, 120, 70, 250, 200, 160, 220, 300, 450, 520,
+                          710, 980, 1800, 10000)[(site-0x25D81)//2]
+                if line != ins.encode(f"ADDS {amount} FOOD."):
+                    raise RuntimeError(f"{name}: incorrect food amount at {addr:X}")
+    return "239 inventory descriptions in both builds"
+
+
+def t_secret_memo():
+    import re
+    import quest_memo
+
+    for name in ("topnd_en.gbc", "topnd_en_vwf.gbc"):
+        rom = (ROOT / "build" / name).read_bytes()
+        if rom[0x12443:0x12449] != b"QUESTS":
+            raise RuntimeError(f"{name}: missing Secret Memo heading")
+        for n in range(1, 31):
+            expected = quest_memo.ROWS.get(n, "").split("|")
+            for field in range(-1, 8):
+                site = (0xE825 + 2*(n-1) if field == -1 else
+                        0xE978 + 16*(n-1) + 2*field)
+                addr = 0x8000 + int.from_bytes(rom[site:site+2], "little")
+                if not (0xE861 <= addr < 0xE978 if field == -1 else
+                        0xEB58 <= addr < 0xF924 or 0xFC00 <= addr < 0x10000):
+                    raise RuntimeError(f"{name}: invalid memo pointer at {site:X}")
+                line = rom[addr:rom.index(0, addr, min(addr+17, 0x10000))]
+                cells = re.sub(rb"\x04(?:[\xda\xdb]|\xc0[\x06\x07])", b"XXXXXX", line)
+                if not re.fullmatch(rb"[ A-Z0-9!?.:\xa1]+", cells) or len(cells) > (11 if field == -1 else 16):
+                    raise RuntimeError(f"{name}: memo {n} field {field} invalid: {line!r}")
+                if 0 <= field < len(expected) and expected[field] and line != ins.encode(expected[field]):
+                    raise RuntimeError(f"{name}: memo {n} field {field} differs from script")
+        for site in (0xE984, 0xE994, 0xE9A4, 0xE9C4, 0xE9D4, 0xE9F4,
+                     0xEA04, 0xEA14, 0xEA24, 0xEA44, 0xEA54, 0xEB54):
+            addr = 0x8000 + int.from_bytes(rom[site:site+2], "little")
+            year = b"4203" if site in (0xE9C4, 0xE9D4, 0xEA54) else b"4408"
+            if rom[addr:addr+14] != year + b" VALHALLA\0":
+                raise RuntimeError(f"{name}: wrong memo location at {site:04X}")
+
+
+def t_battle_commands():
+    """The battle cursor uses three fixed rows and columns zero and six."""
+    for name in ("topnd_en.gbc", "topnd_en_vwf.gbc"):
+        rom = (ROOT / "build" / name).read_bytes()
+        rows = rom[0x13DF91:0x13DFB0].split(b"\0", 1)[0].split(b"\x01")
+        if len(rows) != 3 or rom[0x13DFAF] != 0:
+            raise RuntimeError(f"{name}: expected three terminated battle command rows")
+        for row, (left, right) in zip(rows, [(b"SKILL", b"ITEM"), (b"ATK", b"TAC"), (b"DEF", b"RUN")]):
+            if row[:6] != left.ljust(6) or row[6:] != right:
+                raise RuntimeError(f"{name}: battle cursor misaligned on {row!r}")
+    return "all six commands aligned in both ROMs"
+
+
+def t_field_notices():
+    """Read the bank-1 messages that the script extractor skips."""
+    notices = {
+        0x4D45: "NO ROOM FOR{01}{05E8FD}!",
+        0x4D58: "IT WAS EMPTY!",
+        0x4D66: "{04E8FD} POISONED!",
+        0x4D75: "{04E8FD} IS NUMB!",
+        0x4D82: "{04E8FD} PETRIFIED",
+        0x4DDB: "NEW FORM!",
+    }
+    for name in ("topnd_en.gbc", "topnd_en_vwf.gbc"):
+        rom = (ROOT / "build" / name).read_bytes()
+        for address, message in notices.items():
+            expected = ins.encode(message) + b"\0"
+            if rom[address:address + len(expected)] != expected:
+                raise RuntimeError(f"{name} has an invalid field notice at {address:#x}")
+    return "six bank-1 notices in both builds, including name and item selectors"
+
+
+def t_expanded_redirects():
+    """Follow every production redirect, including the first stream after a bank rollover."""
+    import vwf_expanded as ex
+    from vwf_expanded_text import ENTRIES
+    rom = (ROOT / "build" / "topnd_en_vwf.gbc").read_bytes()
+    pos = ex.TABLE_BANK * 0x4000 + ex.TABLE - 0x4000
+    seen = set()
+    banks = set()
+    while pos < (ex.TABLE_BANK + 1) * 0x4000 and rom[pos]:
+        src, lo, hi, out_lo, out_hi, bank = rom[pos:pos + 6]
+        address = src * 0x4000 + (hi * 256 + lo) - 0x4000
+        if address in seen or address not in ENTRIES or not 0x40 <= hi < 0x80:
+            raise RuntimeError(f"invalid redirect source at {pos:#x}")
+        payload = ins.encode(ENTRIES[address]) + b"\0"
+        ptr = out_hi * 256 + out_lo
+        if bank not in ex.h.DIALOGUE_BANKS or not 0x4000 <= ptr <= 0x8000 - len(payload):
+            raise RuntimeError(f"invalid destination for {address:#x}")
+        start = bank * 0x4000 + ptr - 0x4000
+        if rom[start:start + len(payload)] != payload:
+            raise RuntimeError(f"wrong expanded text for {address:#x}")
+        banks.add(bank)
+        seen.add(address)
+        pos += 6
+    if seen != set(ENTRIES) or pos >= (ex.TABLE_BANK + 1) * 0x4000:
+        raise RuntimeError("missing expanded redirects or table terminator")
+    return f"{len(seen)} streams in {len(banks)} banks"
+
+
+def t_arcana_reward_starts():
+    """Card rewards must translate from the live string start, not the extractor's old six-byte suffix."""
+    starts = (0x64690, 0x64FD5, 0x65C3F, 0x6647B, 0x6700D,
+              0x6CC2E, 0x6D768, 0x6E610, 0x6FCE2,
+              0x71293, 0x72158, 0x73838,
+              0x7B0AE, 0x7BDDA, 0xABE09)
+    original = ins.ROM.read_bytes()
+    built = (ROOT / "build" / "topnd_en_vwf.gbc").read_bytes()
+    extracts = ins.extracted_japanese()
+    rows = {row[2] for row in ins.load_translations()}
+    english = ins.encode("GOT ARCANA CARD.|")
+    if (cs.pointer_prefix_length(original, 0x928E1)
+            or not extracts.get(0x928E1, "").startswith("アルカナカードを22")
+            or 0x928E1 not in rows or 0x928E7 in rows
+            or not built[0x928E1:].startswith(ins.encode("YOU HAVE ALL 22 ARCANA CARDS!|"))):
+        raise RuntimeError("Misty must read the full Arcana string at 0928E1")
+    for addr in starts:
+        if cs.pointer_prefix_length(original, addr):
+            raise RuntimeError(f"Arcana prefix mistaken for a pointer table at {addr:#x}")
+        if not extracts.get(addr, "").startswith("アルカナカード") or addr not in rows or addr + 6 in rows:
+            raise RuntimeError(f"Arcana extract or translation starts at the wrong address: {addr:#x}")
+        if built[addr:addr + len(english)] != english:
+            raise RuntimeError(f"Arcana reward still has an untranslated prefix at {addr:#x}")
+    return f"{len(starts)} complete Arcana reward messages"
+
+
+def t_personality_result_labels():
+    """The two result panels' raw glyph lists and fixed five-cell trait rows must be English."""
+    import menu
+
+    original = ins.ROM.read_bytes()
+    built = (ROOT / "build" / "topnd_en_vwf.gbc").read_bytes()
+    patches = [(at, old, new) for at, old, new, why in menu.BYTES
+               if why.startswith("personality result:")]
+    if len(patches) != 2 + 6 + 6 + 3 + 6 + 3:
+        raise RuntimeError(f"expected two glyph lists and 24 trait rows, got {len(patches)} patches")
+    for at, old, new in patches:
+        if original[at:at + len(old)] != old or built[at:at + len(new)] != new:
+            raise RuntimeError(f"personality result patch missing at {at:#x}")
+        if len(new) == 6 and (new[0] != 5 or any(tile and not 0x2B <= tile <= 0x44 for tile in new[1:])):
+            raise RuntimeError(f"personality label exceeds its five-cell English glyph region at {at:#x}")
+    return "both glyph lists and all 24 trait rows are English within the bar boundary"
+
+
+def t_postvictory_choice_prompts():
+    """The question must finish on the same page and retain the wait marker before its choices."""
+    built = (ROOT / "build" / "topnd_en_vwf.gbc").read_bytes()
+    for at, question in ((0xA0013, "TRUST IN FATE?|"), (0xA0098, "WHO IS ARCHE?|")):
+        expected = ins.encode(question) + b"\0"
+        if built[at:at + len(expected)] != expected:
+            raise RuntimeError(f"postvictory choice prompt or page marker is missing at {at:#x}")
+    return "both full questions pause before their choices"
+
+
 def main():
     fast = "--fast" in sys.argv
     print("== checks")
@@ -1066,6 +1331,15 @@ def main():
     check("story-name selectors include their operands", t_name_selector_operands)
     check("dungeon floor-item names are English", t_floor_item_names)
     check("personality insertion labels are English", t_personality_labels)
+    check("Arcana rewards begin in English", t_arcana_reward_starts)
+    check("expanded dialogue redirects", t_expanded_redirects)
+    check("dungeon and form notices", t_field_notices)
+    check("battle command layout", t_battle_commands)
+    check("Secret Memo heading and locations", t_secret_memo)
+    check("inventory help fits one line", t_inventory_help)
+    check("tactics labels and help panel", t_tactics)
+    check("personality result labels are English", t_personality_result_labels)
+    check("postvictory choice prompts are complete", t_postvictory_choice_prompts)
     check("overlapping translations are consistent", t_translation_overlaps)
     check("pointer tables are refused", t_pointer_guard)
     check("build touches only translated bytes", t_only_translated_bytes)

@@ -41,7 +41,7 @@ STATUS = {
     "glyphs": " ACDEFGIKLMNOPQRSTUVXY",
     "runs_at": 0x1160E,
     "runs": [
-        "SKILL", "EQUIP", "ITEMS", "PARTY", "TACT", "STATS", "QUIT",
+        "SKILL", "EQUIP", "ITEMS", "PARTY", "TACT", "STATS", "PAUSE",
         "LV", "NEXT",
         [0xFB, 0xFC],          # HP / TP bar fragments, unchanged
         [0xFD, 0xFC],
@@ -245,6 +245,34 @@ SKILLS = {
 # (offset, old_bytes, new_bytes, why). `menu_patch` validates `old` against the Japan dump and refuses a write whose
 # target is not untouched, so a stale offset fails the build instead of shipping.
 BYTES = [
+    # The extractor skips the common katakana prefix before each error number.
+    *((address + offset, bytes.fromhex("77 9a b0") + f"NO.0{number}".encode("ascii"),
+       f"ERROR 0{number}".encode("ascii"), f"printer error {number}")
+      for offset in (0, 0x16D)
+      for number, address in enumerate((0xB7D7, 0xB7F9, 0xB81F, 0xB83D), 1)),
+    # The renderer uploads 32 tiles. Map 18 on row one, 14 on row two,
+    # and blank the remaining four cells rather than reading unrelated art.
+    (0x10803, bytes.fromhex("06 02 0e 60 c5 e5 06 12 79 22 3c 05 20 fb e1 c1 11 40 00 19 79 c6 12 4f 05 20 e9 c9"),
+     bytes.fromhex("06 12 3e 60 22 3c 05 20 fb 21 44 d4 06 0e 22 3c 05 20 fb af 22 22 22 22 c9 00 00 00"),
+     "tactics help: map only uploaded tiles"),
+    # The preview loads eight costume tiles at 82. The seven-cell name box
+    # previously skipped the Japanese costume marker and lost the first letter.
+    (0x30985, b"\x3e\x83", b"\x3e\x82", "tailor preview: first English tile"),
+    (0x4EC3, bytes.fromhex("04 d9 a6 d0 d9 00"), b"TO \x04\xd9\0", "tailor: switch to boy"),
+    (0x4EC9, bytes.fromhex("04 da a6 d0 d9 00"), b"TO \x04\xda\0", "tailor: switch to girl"),
+    (0x12B71, bytes.fromhex("11 95 96 97 96 98 99 9a 92 9b 9c 9d f8 9e 9f a0 a1 a2"),
+     bytes.fromhex("11 9d 93 9e 93 9f a0 a1 9f 97 9e 9b a1 94 9e 9e 9e 9e"),
+     "tailor log: never ordered"),
+    (0x12B83, bytes.fromhex("11 95 96 97 96 98 99 9a a3 a4 9c 9d f8 a5 a6 a0 a1 a2"),
+     bytes.fromhex("11 95 9c 9d 9d 93 94 9e 93 9f a0 a1 9f 9e 9e 9e 9e 9e"),
+     "tailor log: unavailable"),
+    # The original ASCII Arcana labels bypass the Japanese string extractor.
+    (0x26AB4, b" 9:THE HEMIT", b"9:THE HERMIT", "Arcana 9 inventory"),
+    (0x26ADA, b" 12:THE HANGED MAN", b"12: HANGED MAN\0\0\0\0", "Arcana 12 inventory"),
+    (0x26AF7, b" 14:TEMPERACE", b"14:TEMPERANCE", "Arcana 14 inventory"),
+    (0x12443, bytes.fromhex("c0 c9 cf da 0b c4"), b"QUESTS", "Secret Memo heading"),
+    # Bank 3 request records have only twelve bytes for year and town.
+    (0xFC00, bytes(28), b"4408 VALHALLA\0" b"4203 VALHALLA\0", "shared memo locations"),
     # --- the "you suspended the game" message (see the block above it) ---
     # 0x127F4 is a 0x00-terminated GLYPH list - glyph i is uploaded to tile 0x20 + i - and the 8 runs below address those
     # tiles. Written as English it also stops being the main consumer of は/い/え from the shared list, which is what
@@ -263,15 +291,15 @@ BYTES = [
     # 'SUSPEND.'
     (0x1279E, bytes.fromhex("09fa37293b3c282ef92d"),
      bytes.fromhex("09252625272328292a24"), "suspend message run at 0x1279E"),
-    # 'YOUR RECORD IS'
+    # ONE USE ONLY.
     (0x127A8, bytes.fromhex("0e353d33363cf8242ef92ff9303132"),
-     bytes.fromhex("0e312c262d242d232f2c2d29242e25"), "suspend message run at 0x127A8"),
-    # 'LOST IF YOU'
+     bytes.fromhex("0e2c282324262523242c2832312a24"), "suspend message run at 0x127A8"),
+    # TO KEEP IT
     (0x127B7, bytes.fromhex("0b33fa3e2a2bf92b303d3b24"),
-     bytes.fromhex("0b322c252b242e3324312c26"), "suspend message run at 0x127B7"),
-    # 'RESUME. SAVE AT'
+     bytes.fromhex("0b2b2c2430232327242e2b24"), "suspend message run at 0x127B7"),
+    # SAVE AT A
     (0x127C3, bytes.fromhex("1033363c233d352a2cf93ff8243433403c"),
-     bytes.fromhex("102d23252622232a242521342324212b24"), "suspend message run at 0x127C3"),
+     bytes.fromhex("102521342324212b242124242424242424"), "suspend message run at 0x127C3"),
     # 'MEMORY STONE.'
     (0x127D4, bytes.fromhex("0e38293a3b4121422a3e3c282ef92d"),
      bytes.fromhex("0e2223222c2d3124252b2c28232a24"), "suspend message run at 0x127D4"),
@@ -530,12 +558,14 @@ TITLE = {
         0x48, 0x46, 0x52,
     ]),
     "raw": [
-        # Two more title lines, count-prefixed runs of 13 tiles: ko-su-chi-yu-mu-wo-ko-u-ka-n-su-ru and
+        # Two more title lines: 13-tile costume trade and the shortened print-character option (10 tiles), which fit
+        # the save-present menu without ending halfway through a word. The Japanese lines are
+        # ko-su-chi-yu-mu-wo-ko-u-ka-n-su-ru and
         # kya-ra-ku-ta--wo-i-n-ki-tsu-su-ru. They only appear once a save exists, which is why they went unnoticed.
         (0x11468, b"\x0d\x64\x65\x66\x67\x62\x68\x69\x5f\x5a\x53\x5c\x6a\x57",
-         "B6 C0 B4 B0 B3 B1 BF B7 BA B8 C1 B9 B8", "costume change line"),
+         "B8 C2 B4 BD B1 BF B7 BA B8 C1 B9 B8 BB", "TRADE OUTFITS"),
         (0x11476, b"\x0d\x6b\x6c\x6d\x6e\x6f\x62\x69\xf9\x5c\x50\x70\x6a\x57",
-         "BC C2 B9 B0 B8 BF B6 C0 B4 C2 B4 B6 BF", "print character line"),
+         "BC C2 B9 B0 B8 BF B6 C0 B4 C2", "print character option"),
     ],
     "tiles": [
         (0x1143E,
@@ -556,9 +586,7 @@ SCREENS.append(TITLE)
 # prompt and the "nothing here" line all index that list, and the three help rows at 0x11765/0x11777/0x11788 index it
 # too - which is why partial slot edits garbled them in rounds 5-7.
 #
-# This uses relocate instead: the list is copied to free space with its 38 glyphs untouched and 12 letter slots appended
-# (38..49 -> tiles 0xC8..0xD3), and ONLY the tab row and the two short runs are re-pointed. The help rows keep their
-# original slots, so they stay correct Japanese instead of turning to garbage.
+# Preserve the original slots and append English tiles C8..D9 for labels and help.
 SKILLS_PAGE = {
     "name": "skills page (tab, prompt, empty line)",
     "relocate": (0x13B00, 0x3886C),
@@ -575,6 +603,9 @@ SKILLS_PAGE = {
     "frame_at": 0x1169E,
     "frame": {0: "0E C8 C9 CA 0E 00 00 00 00 0E 00 00 00 00 00 00 00 00 00 0E"},
     "raw": [
+        (0x11744, bytes.fromhex("04 a5 a6 a5 f9"), "CF CE CB D3", "single target: ONE"),
+        (0x11749, bytes.fromhex("04 a7 a6 a5 f9"), "D4 CA CA D3", "all targets: ALL"),
+        (0x1175E, bytes.fromhex("06 b5 ac f9 b6 b7 b8"), "D9 CE C8 CB CD D3", "UNSET"),
         (0x1174E, b"\x06\xa8\xa9\xaa\xab\xac\xad", "C8 CB CA CB CC CD", "use-a-skill prompt"),
         (0x11755, b"\x08\xae\xaf\xb0\xb1\xb2\xb3\xb4\xa6", "CE CF CD D0 D1 CE D2 D3", "nothing-here line"),
         # The help rows carry engine-filled placeholders: the 0x00 bytes are overwritten with icons after the run is
@@ -621,6 +652,9 @@ EQUIP_PAGE = {
         # EQPできません -> NO EQUIP (the run is 8 tiles; N/space/U/I are the four appended slots)
         (0x118C4, bytes.fromhex("08 8D 8E 8F B5 A2 B2 B3 B4"),
          "B8 B6 B9 8D 8E BA BB 8F", "equipment: EQPできません -> NO EQUIP"),
+        # なにもありません -> NONE (same 8-tile run; N/O/N/E at appended slots, then spaces)
+        (0x118BB, bytes.fromhex("08 AE AF B0 B1 A7 B2 B3 B4"),
+         "B8 B6 B8 8D B9 B9 B9 B9", "equipment: なにもありません -> NONE"),
     ],
 }
 SCREENS.append(EQUIP_PAGE)
@@ -897,6 +931,26 @@ BYTES += [
     (0x21B90, b"\x7d\x6a", b"\x35\x7c", "change menu: header draw site -> 0x7C35"),
     (0x21BAC, b"\x85\x6a", b"\x3e\x7c", "change menu: 特技 draw site -> 0x7C3E"),
     (0x2182B, b"\xce\x6a", b"\x45\x7c", "change menu: 特技のかず draw site -> 0x7C45"),
+    *((site, (old - 0x8000).to_bytes(2, "little"), target.to_bytes(2, "little"),
+       "Secret Memo year and town") for site, old, target in (
+        (0xE984, 0xEBB4, 0x7C00), (0xE994, 0xEC2C, 0x7C00),
+        (0xE9A4, 0xECA2, 0x7C00), (0xE9C4, 0xED8D, 0x7C0E),
+        (0xE9D4, 0xEE09, 0x7C0E), (0xE9F4, 0xEEF6, 0x7C00),
+        (0xEA04, 0xEF62, 0x7C00), (0xEA14, 0xEFE0, 0x7C00),
+        (0xEA24, 0xF050, 0x7C00), (0xEA44, 0xF13D, 0x7C00),
+        (0xEA54, 0xF1BB, 0x7C0E), (0xEB54, 0xF907, 0x7C00),
+    )),
+    # Bank 1 dungeon notices bypass the dialogue corpus. Keep the live item/name selectors.
+    (0x4D45, bytes.fromhex("05 e8 fd ca 01 ba da b2 0d ae b3 20 d3 c3 cf be dd a1 00"),
+     b"NO ROOM FOR\x01\x05\xe8\xfd!".ljust(19, b"\0"), "dungeon: item limit"),
+    (0x4D58, bytes.fromhex("c5 b6 d0 ca 20 b6 d7 af 1a 14 bc c0 a1 00"),
+     b"IT WAS EMPTY!\0", "dungeon: empty chest"),
+    (0x4D66, bytes.fromhex("04 e8 fd ca a4 15 b8 a6 b3 b9 cf bc c0 a1 00"),
+     b"\x04\xe8\xfd POISONED!".ljust(15, b"\0"), "dungeon: poison"),
+    (0x4D75, bytes.fromhex("04 e8 fd ca a4 92 8e bc cf bc c0 a1 00"),
+     b"\x04\xe8\xfd IS NUMB!\0", "dungeon: paralysis"),
+    (0x4D82, bytes.fromhex("04 e8 fd ca a4 be b7 b6 bc cf bc c0 a1 00"),
+     b"\x04\xe8\xfd PETRIFIED\0", "dungeon: petrification"),
     # --- the personality-change messages (bank 11 code loads these bank-1 templates) ---
     # The text engine prints 「<05E8FD>」 + a fixed suffix; the control inserts the new trait name. They are in bank 1
     # at 0x4DB4.., not in the dialogue extract, and are why beta8 still showed \u300cGENTLE\u300d\u306b\u306a\u3063\u305f.
@@ -910,6 +964,8 @@ BYTES += [
      bytes.fromhex("a2 05 e8 fd a3 20 20 00"), "personality change: から -> quoted name"),
     (0x4DD1, bytes.fromhex("a2 05 e8 fd a3 c6 c5 af c0 00"),
      bytes.fromhex("49 53 20 a2 05 e8 fd a3 20 00"), "personality change: になった -> IS (second copy)"),
+    (0x4DDB, bytes.fromhex("b9 b2 c0 b2 07 20 bc dd b6 bc c0 00"),
+     b"NEW FORM!".ljust(12, b"\0"), "battle: form evolved"),
     # --- the battle-result window title <アイテム> ---
     # The run 06 71..76 at bank 11 0x5DF7 draws six tiles from the glyph list at 0x5DFE (prefix 20 01 50, base 0x70):
     # slot 1 is <, 2..5 are アイテム, 6 is >. Only slots 2..5 change, so the run and the brackets stay put.
@@ -925,17 +981,42 @@ BYTES += [
 ]
 
 # --- the four remaining UI runs (review queue 1) ---------------------------------------------------------
-# 1) The form/stats panel (0x12607, base 0x8D) has 23 unused slots. Seven of them become the letters and
-#    space the two costume-restriction labels need; the run counts are fixed at 9, so the labels are
-#    `B ONLY` and `G ONLY` padded with the new space slot.
+# Tailor material selection and preview share the alphabet at tile 8D.
+_order_letters = "ABCDEFGHIJKLMNOPQRSTUVWXYZ ?"
+BYTES.append((0x1260A, bytes.fromhex("c2d2a6beddc0b8bcc311bbc5c6d9b6d71415dad8cfbd3fd3b1ae0de7"),
+              _order_letters.encode(), "tailor preview alphabet"))
+for _at, _jp, _label in (
+    (0x12507, "0e168d8e8f909192939495939697f9", "FIRST COSTUME"),
+    (0x12516, "0e178d8e8f909192939495939697f9", "SECOND COSTUME"),
+    (0x12529, "0f98998f8d939a9bfa9c919d939697f9", "WHAT TO MAKE?"),
+    (0x12539, "04168d8e1f", "ONE:"),
+    (0x1253e, "04178d8e1f", "TWO:"),
+    (0x12543, "0a9e9f8f8d93a0a1a29ba3", "WHICH ONE?"),
+    (0x1254e, "089899a4a5a0a19091", "NONE"),
+    (0x12557, "0494a6a71f", "GOT:"),
+    (0x1255c, "03a8a9aa", "GLD"),
+    (0x12560, "038d939a", "YES"),
+    (0x12564, "03ac8e9a", "NO"),
+    (0x12568, "0e1ff2a2ad99ae9aafb0b19daea1a2", ":CAN WEAR NOW"),
+    (0x12577, "0e1ff3a196ae9aafb0b19daea19091", ":NOT READY"),
+    (0x12586, "0e1fb2b3b4b5b6b7b1a5f9a19091b8", ":WRONG SIZE"),
+    (0x12595, "05b9bab49bbb", "ARTS"),
+    (0x1259b, "04afbcbdae", "ATK"),
+    (0x125a0, "04bebcbfa6", "DEF"),
+    (0x125a5, "04c0a0a693", "INT"),
+    (0x125aa, "04a2c1ac97", "AGI"),
+    (0x125c1, "12b2c28dc3bc9800c4c5c6c7c8c5c9cac7cbb8", "MUST MASTER FIRST"),
+    # The preview writes a two-digit value into cells 13 and 14.
+    (0x125d4, "12a79190f9ccf9cc91b100a5b00000c28dc3bc", "STILL NEED     EXP"),
+    (0x125e7, "0bb3b4b5b6b7b1a5f9a19091", "WRONG SIZE"),
+    (0x125f3, "09cdceb4cf9091c3bcd0", "B ONLY"),
+    (0x125fd, "09cdd1b4cf9091c3bcd0", "G ONLY"),
+):
+    _old = bytes.fromhex(_jp)
+    _tiles = bytes(0x1F if c == ":" else 0x8D + _order_letters.index(c)
+                   for c in _label.ljust(_old[0]))
+    BYTES.append((_at, _old, _old[:1] + _tiles, "tailor: " + _label))
 BYTES += [
-    (0x1260B, bytes.fromhex("D2 A6 BE DD C0 B8 BC C3 11 BB C5 C6 D9 B6 D7"),
-     bytes.fromhex("42 47 BE DD C0 B8 4F 4E 4C BB C5 C6 59 B6 20"),
-     "form panel: unused slots -> B G O N L Y space"),
-    (0x125F3, bytes.fromhex("09 CD CE B4 CF 90 91 C3 BC D0"),
-     bytes.fromhex("09 8E 9C 94 95 96 9A 9C 9C 9C"), "form panel: boy only -> B ONLY"),
-    (0x125FD, bytes.fromhex("09 CD D1 B4 CF 90 91 C3 BC D0"),
-     bytes.fromhex("09 8F 9C 94 95 96 9A 9C 9C 9C"), "form panel: girl only -> G ONLY"),
     # 2) The Druaga floor banner list (0x12D72, base 0x30) moves to bank 4's free gap and gains
     #    N O T H I G space at slots 17..23. NOTHING (8) fits the 0x12D69 run; FLOOR needs a five-tile
     #    run, so it moves to 0x13D80 and the 0x12D65 immediate is re-pointed.
@@ -1048,20 +1129,17 @@ BYTES += [
      "costume info: redirect E0..E7 glyph uploads to unused E8..EF"),
 ]
 
-# 2) order/possession panel: `オーダメイド` (6 tiles) -> CUSTOM, by appending C U S T O M to the list.
+# 2) The log loads this relocated alphabet, not the original at 12B95.
+# Keep the GOT count at 92..94 and CUSTOM at A7..AC.
 ORDER_MADE = {
     "name": "order/possession panel (order made)",
     "relocate": (0x13C4D, 0x36BF9),
     "base": 0x92,
-    "raw_glyphs": bytes.fromhex(
-        "20 01 72"
-        "BC AE 0D 78 B0 F1 95 75 F5 C0 BA C4 B1 D8 CF BE DD BD D9 14 B7"
-        "43 55 53 54 4F 4D"
-        "00"),
-    "raw": [
-        (0x11894, bytes.fromhex("06 95 96 97 98 99 9A"),
-         "A7 A8 A9 AA AB AC", "order made -> CUSTOM"),
-    ],
+    # Keep the shared runs 0x11890/0x11894 unchanged: under this list their tiles 0x92..0x94
+    # spell GOT and 0x95..0x9A spell CUSTOM; under the equipment page's 0x13C80 list the same
+    # tiles spell BDG and ACCESS. The tailors' two extra runs use the appended slots 9..15.
+    "raw_glyphs": bytes.fromhex("20 01 72") + b"GOTCUSTOMYAN RDE".ljust(21) + b"\0",
+    "raw": [],
 }
 SCREENS.append(ORDER_MADE)
 
@@ -1081,3 +1159,49 @@ DRUAGA_PANEL = {
     ],
 }
 SCREENS.append(DRUAGA_PANEL)
+
+# The personality-change result screens in bank 11 use a shared 34-glyph upload list at tile 0x2B and five-cell
+# label rows. The boy and girl each have six trait rows; a second copy of the girl and late-game rows uses the same
+# list. Keep the five-cell budget (the bar begins immediately after it) and preserve the three '?' placeholder rows.
+# These records are outside the 0x00-terminated dialogue corpus, so insert.py never sees them.
+RESULT_GLYPHS_JP = bytes.fromhex(
+    "BD C5 B5 CB AE B3 B7 DD C8 AF B9 C2 F1 B0 7B D3 B2 D4 D8 C9 0E C1 AC D2 DB 0D DC D9 C0 AD C4 11 BE 3F")
+RESULT_GLYPHS_EN = b"ABCDEFGHIJKLMNOPQRSTUVWXYZ????????"
+assert len(RESULT_GLYPHS_JP) == len(RESULT_GLYPHS_EN) == 34
+for _at in (0x2F964, 0x2F9EC):
+    BYTES.append((_at, RESULT_GLYPHS_JP, RESULT_GLYPHS_EN, "personality result: English glyph list"))
+
+
+def _result_row(text):
+    """Five cells, right-aligned against the left edge of the trait bar."""
+    assert 1 <= len(text) <= 5 and all("A" <= c <= "Z" for c in text)
+    return bytes([5] + [0] * (5 - len(text)) + [0x2B + ord(c) - ord("A") for c in text])
+
+
+_RESULT_MALE = (
+    ("05 00 00 2B 2C 2D", "KIND"),
+    ("05 2E 2F 30 31 32", "FUNNY"),
+    ("05 00 33 34 35 36", "EAGER"),
+    ("05 00 00 37 38 39", "DARK"),
+    ("05 2D 3A 3B 3C 3D", "CARE"),
+    ("05 00 3A 3E 3F 31", "KEEN"),
+)
+_RESULT_FEMALE = (
+    ("05 00 00 2B 2C 2D", "KIND"),
+    ("05 00 2D 40 41 42", "PLAY"),
+    ("05 00 2D 3B 43 35", "CHARM"),
+    ("05 00 3B 44 45 46", "MEAN"),
+    ("05 00 3B 47 45 3D", "GRACE"),
+    ("05 00 3A 3E 3F 31", "KEEN"),
+)
+_RESULT_LATE = (
+    ("05 40 48 30 44 36", "LOYAL"),
+    ("05 00 49 3A 4A 40", "PALS"),
+    ("05 00 00 3C 4B 3B", "WILD"),
+)
+for _base, _rows in ((0x2F8D1, _RESULT_MALE), (0x2F901, _RESULT_FEMALE),
+                     (0x2F931, _RESULT_LATE), (0x2F989, _RESULT_FEMALE),
+                     (0x2F9B9, _RESULT_LATE)):
+    for _index, (_old, _english) in enumerate(_rows):
+        BYTES.append((_base + 6 * _index, bytes.fromhex(_old), _result_row(_english),
+                      f"personality result: {_english} row"))

@@ -13,7 +13,7 @@ from progress_vwf_saved_pages import border_cells
 
 CASES = (
     ("martel", "rooms.state", False,
-     ["A STATUE OF MARTEL.", "SHE IS THE SPIRIT OF", "THE WORLD TREE YGGDRASIL.",
+     ["A STATUE OF MARTEL.", "SHE IS THE SPIRIT OF", "THE WORLD TREE YGGDRASILL.",
       "DURING THE DHAOS WAR,", "SHE SAVED HIS SOUL", "AND HIS HOMEWORLD."],
      "WAIT... JUST NOW... DID YOU SEE SOMETHING?", 0x91),
     ("pet", "pet_prompt_entry.state", True,

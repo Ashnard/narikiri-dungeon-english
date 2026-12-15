@@ -113,7 +113,7 @@ def main() -> int:
             if safe and page_source in harness.VWF_NATIVE_PAGE_STARTS:
                 reason = "camera_page_start"
             elif safe:
-                if harness.page_fits_vwf(compact, glyph_for_code, widths, dynamic_strings):
+                if harness.page_fits_vwf_context(compact, glyph_for_code, widths, dynamic_strings):
                     chunks = [candidate]
                 else:
                     chunks = harness.split_page_vwf(candidate, glyph_for_code, widths,

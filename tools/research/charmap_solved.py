@@ -368,6 +368,12 @@ def pointer_prefix_length(data, addr):
         return 0
     run = data[addr:end]
     bank = addr // 0x4000
+    # アルカナカードを... begins with three byte pairs that coincidentally look like valid big-endian
+    # pointers. Their targets are unrelated text inside the bank, so the generic heuristic used to discard
+    # アルカナー and export only the suffix. The game starts these reward messages at `addr`.
+    # Misty's reading follows the same noun with 22 instead of a line break.
+    if run.startswith(bytes.fromhex("74 9c 79 88 79 b0 f5 a6")):
+        return 0
     # Two byte orders exist. Bank 5's tables are little-endian (9E 47 = 0x479E). Bank 3's are big-endian
     # (73 11 = 0x7311, values stepping by each neighbouring string's length). Trying only little-endian found nothing
     # there, so the table came out as one giant "string" and the real lines inside it were never extracted.
