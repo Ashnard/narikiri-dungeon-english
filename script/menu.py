@@ -1053,6 +1053,12 @@ BYTES += [
 # at page entry removes the leftovers without touching a label. The uploader is the page's own
 # `CALL 09DD` (A=0x42, source in the current bank 4); the zero source is the 96-byte ROM run at
 # 0x13661 (bank 4 CPU 0x7661), copied 3 times as 96+96+64 bytes.
+#
+# The cave is entered with CALL +0x61 from 0x10A00; it must finish with RET so control resumes at
+# 0x4A03 with the pushed return address consumed. An earlier JP 0x4A03 left that return address on
+# the stack, so the page routine ran twice: its stale RET re-entered 0x4A03 with clobbered registers
+# and a bogus glyph upload overwrote the CHG-list name tiles (E0..E7), the frame corner tiles (04..06)
+# and F6/F7. RET is the root fix for that double execution (D44).
 BYTES += [
     (0x10A00, bytes.fromhex("21 27 5E"), bytes.fromhex("CD 61 00"),
      "encyclopedia: page entry -> blank the stale row-14 tiles"),
@@ -1060,8 +1066,8 @@ BYTES += [
      bytes.fromhex("3E 42 21 61 76 11 D0 88 01 60 00 CD DD 09 "
                    "3E 42 21 61 76 11 30 89 01 60 00 CD DD 09 "
                    "3E 42 21 61 76 11 90 89 01 40 00 CD DD 09 "
-                   "21 27 5E C3 03 4A"),
-     "encyclopedia: blank VRAM 88D0..89CF (tiles 8D..9C) then run the page entry"),
+                   "21 27 5E C9 00 00"),
+     "encyclopedia: blank VRAM 88D0..89CF (tiles 8D..9C), then RET to the page entry"),
 ]
 
 # The costume-info page's graphics upload writes the change menu's first font tile over VRAM 0x9000,
@@ -1095,38 +1101,23 @@ BYTES += [
 
 # The pause-menu cursor arrow is tile 02 in the 0x8800 tile-data window (VRAM 0x9020). The status page
 # blanks 0x9020 on entry and the menu does not re-upload it; the CHG list also loses its cursor. A VBlank
-# hook restores the cursor on both screens. On the CHG list it restores the two border tiles whose art is
-# overwritten by the info page. The info page's glyph writes to E0..E7 are redirected to E8..EF, preserving
-# the dynamic child-name graphics for the return to the list.
+# hook restores the cursor on both screens. The info page's name/border corruption was the doubled page
+# entry fixed at the row-14 cave above (D44); its glyph upload is the game's native call again.
 BYTES += [
     (0x0040, bytes.fromhex("C3 D6 C8"), bytes.fromhex("C3 7F 3F"),
-     "menu cursor: VBlank hook restores cursor, child name and CHG border"),
+     "menu cursor: VBlank hook restores cursor on pause and CHG screens"),
     (0x3F7F, bytes(78), bytes.fromhex(
         "F5 E5 D5 C5 FA 20 98 FE 0E 20 35 FA 22 98 FE 50 28 11 "
         "FE AA 28 02 18 28 "
-        "00 00 00 00 00 00 00 00 CD FA 20 "
+        "00 00 00 00 00 00 00 00 00 00 00 "
         "FA C5 D1 5F FA C6 D1 57 7A D6 98 FE 04 30 03 3E 02 12 "
         "21 D0 3F 11 20 90 06 10 CD C6 3F "
         "C1 D1 E1 F1 C3 D6 C8 "
         "2A 12 13 05 20 FA C9"),
-     "menu cursor: VBlank cave (restore list border art and cursor tile)"),
-    (0x20FA, bytes(23), bytes.fromhex(
-        "21 E0 3F 11 60 8F 06 10 CD C6 3F "
-        "21 F0 3F 11 70 8F 06 10 CD C6 3F C9"),
-     "costume list: restore border tile art F6/F7 after info page"),
-    (0x3FE0, bytes(32), bytes.fromhex(
-        "00 00 10 10 30 30 7e 7e fe fe 7e 7e 30 30 10 10 "
-        "00 00 10 10 18 18 fc fc fe fe fc fc 18 18 10 10"),
-     "costume list: border tile art F6/F7 source"),
+     "menu cursor: VBlank cave (restore cursor tile and cursor cell)"),
     (0x3FD0, bytes(16), bytes.fromhex(
         "00 00 C0 C0 F0 F0 FC FC FF FF FC FC F0 F0 C0 C0"),
      "menu cursor: arrow tile 02 source"),
-    (0x0995, bytes.fromhex("CD DD 09"), bytes.fromhex("CD 1F 3F"),
-     "costume info: call name-preserving glyph upload shim"),
-    (0x3F1F, bytes(26), bytes.fromhex(
-        "F5 FA 20 98 FE 2B 20 0D 7A FE 8E 20 08 7B FE 80 30 03 "
-        "C6 80 5F F1 CD DD 09 C9"),
-     "costume info: redirect E0..E7 glyph uploads to unused E8..EF"),
 ]
 
 # 2) The log loads this relocated alphabet, not the original at 12B95.

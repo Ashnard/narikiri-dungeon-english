@@ -29,7 +29,8 @@ This repo appears on the Minh-Nhat Ton-That Localization site
   - `44_change_menu_list.png` / `45_change_menu_detail.png` - the narikiri change menu from the player's save: the
     list (`CHG`, `ON RM SEE`, `FIGHTR .....CP60`) and the detail page (`WEAR ESC`, `SKILLS`, `CP 0/60`, `ATK DEF INT AGI`),
     the beta8 fix; `46_item_possession_got.png` - the item menu's possession count now reads `GOT: 1`.
-  - `rc1/` - the 13-image gallery captured from the RC1 4 MiB VWF build for
+  - `rc1/` - the 14-image gallery captured from the RC1 4 MiB VWF build for
     [`../release-notes-rc1.md`](../release-notes-rc1.md): title, name entry, VWF story/house dialogue, Olive
-    Village, world and local maps, pause menu, costume list/info, Witch Tower dungeon, tool shop and equipment page.
+    Village, world and local maps, pause menu, costume list/info and clean return (D44), Witch Tower dungeon,
+    tool shop and equipment page.
 - `docs/cover.jpg` is added automatically from IGDB. Replace it to fix a wrong match.

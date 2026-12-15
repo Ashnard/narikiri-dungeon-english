@@ -782,7 +782,7 @@ ROW14_CAVE = bytes.fromhex(
     "3E 42 21 61 76 11 D0 88 01 60 00 CD DD 09 "
     "3E 42 21 61 76 11 30 89 01 60 00 CD DD 09 "
     "3E 42 21 61 76 11 90 89 01 40 00 CD DD 09 "
-    "21 27 5E C3 03 4A"
+    "21 27 5E C9 00 00"
 )
 
 
@@ -790,8 +790,10 @@ def t_encyclopedia_row14():
     """The change-menu blank tile and the encyclopedia's stale row 14 must be cleared.
 
     Tile 0x00 is the empty cell on the change menu list, detail and encyclopedia. Its source tile at
-    file 0xAA3AB is blanked, so the page's own upload writes a blank tile. The page entry also copies
-    a zero run over tiles 0x8D..0x9C (VRAM 0x88D0..0x89CF), which is the row the page never writes.
+    file 0xAA3AB is blanked, so the page's own upload writes a blank tile. The page entry copies
+    a zero run over tiles 0x8D..0x9C (VRAM 0x88D0..0x89CF), which is the row the page never writes,
+    then returns with RET to 0x4A03 (a JP there left a return address on the stack and re-ran the
+    page entry with clobbered registers, overwriting the CHG-list name and frame tiles).
     """
     built = (ROOT / "build" / "topnd_en.gbc").read_bytes()
     bad = []
@@ -843,29 +845,21 @@ def t_status_blank():
 CURSOR_CAVE = bytes.fromhex(
     "F5 E5 D5 C5 FA 20 98 FE 0E 20 35 FA 22 98 FE 50 28 11 "
     "FE AA 28 02 18 28 "
-    "00 00 00 00 00 00 00 00 CD FA 20 "
+    "00 00 00 00 00 00 00 00 00 00 00 "
     "FA C5 D1 5F FA C6 D1 57 7A D6 98 FE 04 30 03 3E 02 12 "
     "21 D0 3F 11 20 90 06 10 CD C6 3F "
     "C1 D1 E1 F1 C3 D6 C8 "
     "2A 12 13 05 20 FA C9"
 )
 CURSOR_ARROW = bytes.fromhex("00 00 C0 C0 F0 F0 FC FC FF FF FC FC F0 F0 C0 C0")
-BORDER_TILES = bytes.fromhex(
-    "21 E0 3F 11 60 8F 06 10 CD C6 3F "
-    "21 F0 3F 11 70 8F 06 10 CD C6 3F C9"
-)
-BORDER_TILES_DATA = bytes.fromhex(
-    "00 00 10 10 30 30 7E 7E FE FE 7E 7E 30 30 10 10 "
-    "00 00 10 10 18 18 FC FC FE FE FC FC 18 18 10 10"
-)
 
 
 def t_cursor_restore():
-    """The pause-menu cursor arrow must survive the status page.
+    """The pause-menu and CHG-list cursor arrow must survive the status/info pages.
 
     The status page blanks VRAM 0x9020 (tile 02 in the 0x8800 window), which is the pause cursor's
     arrow, and the menu does not re-upload it after the stats pop. The VBlank cave restores the tile and
-    repaints the cursor cell whenever the SKILL column is on screen.
+    repaints the cursor cell whenever the SKILL or CHG column is on screen.
     """
     built = (ROOT / "build" / "topnd_en.gbc").read_bytes()
     bad = []
@@ -873,15 +867,11 @@ def t_cursor_restore():
         bad.append(f"VBlank vector is {built[0x0040:0x0043].hex(' ')}, expected C3 7F 3F")
     if built[0x3F7F:0x3F7F + len(CURSOR_CAVE)] != CURSOR_CAVE:
         bad.append("cursor VBlank cave at 0x3F7F is missing or changed")
-    if built[0x20FA:0x20FA + len(BORDER_TILES)] != BORDER_TILES:
-        bad.append("costume-border tile restore routine at 0x20FA is missing or changed")
-    if built[0x3FE0:0x3FE0 + len(BORDER_TILES_DATA)] != BORDER_TILES_DATA:
-        bad.append("costume-border tile data at 0x3FE0 is missing or changed")
     if built[0x3FD0:0x3FD0 + len(CURSOR_ARROW)] != CURSOR_ARROW:
         bad.append("cursor arrow tile at 0x3FD0 is missing or changed")
     if bad:
         raise RuntimeError("; ".join(bad))
-    return "pause cursor and costume-list border are restored every VBlank"
+    return "pause-menu and CHG-list cursor are restored every VBlank"
 
 
 TRIAL_ROOMS = [
@@ -1047,15 +1037,17 @@ def t_baseline_menu():
 
 
 def t_costume_name_block():
-    """The info page must redirect its temporary E0..E7 glyph upload and preserve the child name."""
+    """The info page must use its native glyph upload and keep the selected-name sources intact.
+
+    The page entry's row-14 cave now returns with RET (see t_encyclopedia_row14), so the page runs
+    once and its native glyph upload no longer overwrites the CHG-list name tiles E0..E7. The old
+    redirect shim and border-copy workaround are gone.
+    """
     built = (ROOT / "build" / "topnd_en.gbc").read_bytes()
-    shim = bytes.fromhex(
-        "F5 FA 20 98 FE 2B 20 0D 7A FE 8E 20 08 7B FE 80 30 03 "
-        "C6 80 5F F1 CD DD 09 C9")
-    if built[0x0995:0x0998] != bytes.fromhex("CD 1F 3F"):
-        raise RuntimeError("font upload call does not use the name-preserving shim")
-    if built[0x3F1F:0x3F1F + len(shim)] != shim:
-        raise RuntimeError("name-preserving font upload shim at 0x3F1F is missing")
+    if built[0x0995:0x0998] != bytes.fromhex("CD DD 09"):
+        raise RuntimeError("font upload call is not the native CALL 09DD")
+    if built[0x3F1F:0x3F1F + 26] != bytes(26):
+        raise RuntimeError("old name-shim area at 0x3F1F is not clear")
     if built[0xAA0FB:0xAA13B] != bytes.fromhex(
             "00 00 00 00 70 70 02 02 72 72 04 04 08 08 70 70 "
             "00 00 FC FC 04 04 08 08 10 10 30 30 48 48 84 84 "
@@ -1068,7 +1060,7 @@ def t_costume_name_block():
             "00 00 A2 A2 52 52 52 52 04 04 08 08 10 10 60 60 "
             "00 00 7C 7C 00 00 FE FE 10 10 10 10 20 20 C0 C0"):
         raise RuntimeError("selected-name glyph source at 0xAA13B was changed")
-    return "costume-info glyph uploads preserve the child-name tiles"
+    return "costume-info uses its native glyph upload; selected-name sources intact"
 
 
 def t_status_name_field():
@@ -1356,8 +1348,8 @@ def main():
     check("battle item header row is skipped", t_ltphe_header)
     check("encyclopedia row 14 is blanked", t_encyclopedia_row14)
     check("status page tile 00 is blanked", t_status_blank)
-    check("pause cursor and costume border are restored", t_cursor_restore)
-    check("costume-info child name is preserved", t_costume_name_block)
+    check("pause and CHG-list cursor are restored", t_cursor_restore)
+    check("costume-info name tiles are preserved natively", t_costume_name_block)
     check("status list stops before the name field", t_status_name_field)
     check("unsafe Beta26/B-return menu changes are absent", t_baseline_menu)
     check("menu lists stay off the name field", t_name_field)
