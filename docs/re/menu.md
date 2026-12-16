@@ -81,8 +81,9 @@ at `0x11585`, which is how the frame table was found rather than guessed.
 4. Rewrite the runs, keeping the same **number** of runs (positions come from the bytecode).
 5. Verify by booting to the screen and reading the map, then by screenshot.
 
-`tools/menu_patch.py` does 2-4 with validation; `script/menu.py` holds the translated data, and `tools/build.py` runs it
-after `insert.py`. The status screen is done this way.
+`tools/menu_patch.py` does 2-4 with validation; `script/menu.py` holds the translated data, and the classic stage
+`tools/build_classic.py` (run automatically by the main `tools/build.py`) invokes it after `insert.py`. The status
+screen is done this way.
 
 ### The status screen, worked example (done)
 

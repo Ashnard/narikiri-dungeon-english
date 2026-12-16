@@ -3,8 +3,8 @@
 
 Every numbered release keeps its own build next to the working ROMs:
 
-    build/topnd_en.gbc             # working classic build (build.py writes this)
-    build/topnd_en_vwf.gbc         # working 4 MiB VWF build (build_vwf.py writes this)
+    build/topnd_en_vwf.gbc         # main 4 MiB VWF build (build.py writes this)
+    build/topnd_en.gbc             # 2 MiB classic base (build_classic.py; intermediate/classic snapshot source)
     build/topnd_en_rcNN.gbc        # snapshot for release candidate NN
     build/topnd_en_betaNN.gbc      # snapshot for historical Beta NN (--label beta)
     dist/Narikiri Dungeon GBC English RCNN.bps / .ips
@@ -19,8 +19,9 @@ Usage:
     python -X utf8 tools/snapshot_build.py 42 --label beta
     python -X utf8 tools/snapshot_build.py 1 --force   # replace an existing snapshot
 
-The source defaults to build/topnd_en.gbc (the 2 MiB classic build). Use --source for the
-4 MiB VWF build so a VWF release candidate gets its own immutable snapshot.
+The source defaults to the main VWF build build/topnd_en_vwf.gbc for release candidates (rc)
+and to the 2 MiB classic base build/topnd_en.gbc for historical Betas (beta). Pass --source to
+override either default.
 
 The tool refuses to overwrite a snapshot with a different SHA-1 unless --force is given, so a
 release number cannot silently change after it has been sent out for testing.
@@ -31,7 +32,8 @@ import shutil
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-BUILD = ROOT / "build" / "topnd_en.gbc"
+BUILD_MAIN = ROOT / "build" / "topnd_en_vwf.gbc"
+BUILD_CLASSIC = ROOT / "build" / "topnd_en.gbc"
 
 
 def sha1(path):
@@ -45,12 +47,13 @@ def main():
     ap.add_argument("--label", choices=("rc", "beta"), default="rc",
                     help="snapshot family (default rc; use beta for historical Betas)")
     ap.add_argument("--source", type=Path, default=None,
-                    help="ROM to snapshot (default build/topnd_en.gbc)")
+                    help="ROM to snapshot (default: build/topnd_en_vwf.gbc for rc, build/topnd_en.gbc for beta)")
     ap.add_argument("--force", action="store_true", help="replace an existing snapshot")
     args = ap.parse_args()
 
-    source = BUILD if args.source is None else (args.source if args.source.is_absolute()
-                                                else ROOT / args.source)
+    default = BUILD_MAIN if args.label == "rc" else BUILD_CLASSIC
+    source = default if args.source is None else (args.source if args.source.is_absolute()
+                                                  else ROOT / args.source)
     if not source.is_file():
         try:
             label = source.relative_to(ROOT)

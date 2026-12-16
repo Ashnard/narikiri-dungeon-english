@@ -55,5 +55,5 @@ Screenshots for documentation live in `work/` (gitignored); copy the ones worth 
      `I AM SYLPH, THE WIND SPIRIT.` / `SHOW ME YOUR COURAGE.`) and the battle starts.
 - `tools/research/font_bank_test.py` drives exactly this route as its second scenario, so it doubles as a regression
   check that the save still reaches the battle.
-- A stale `build/topnd_en.gbc.ram` beside the shipped ROM is why a plain run of `build/topnd_en.gbc` boots into the file
-  menu instead of a new game; delete it for a cold start.
+- A stale `build/topnd_en_vwf.gbc.ram` (or `build/topnd_en.gbc.ram` for the classic base) beside the ROM is why a plain
+  run boots into the file menu instead of a new game; delete it for a cold start.

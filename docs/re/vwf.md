@@ -24,10 +24,12 @@ haiku. The original 17-byte slot remains intact, and the word-boundary guard pas
 
 ## Implementation progress (2026-11-16)
 
-Work is on branch `vwf-japanese-baseline`. `tools/build_vwf.py` rebuilds the 2 MB English ROM from the pinned Japanese
-dump (`rom.sha1`, SHA-1 `ef322f4160ceebd8da67758ebd73225190af6d23`), then creates a separate 4 MB
-`build/topnd_en_vwf.gbc`. The ordinary `build/topnd_en.gbc` remains a 2 MB build. The output report records the
-Japanese-source hash, base hash, text eligibility counts, and VWF ROM hash.
+Work is on branch `vwf-japanese-baseline`. As of D46, the main build is the 4 MiB VWF build: `tools/build.py`
+rebuilds the 2 MiB classic base `build/topnd_en.gbc` from the pinned Japanese dump (`rom.sha1`, SHA-1
+`ef322f4160ceebd8da67758ebd73225190af6d23`) via `tools/build_classic.py`, then applies the VWF renderer to emit
+the main 4 MiB `build/topnd_en_vwf.gbc`. `tools/build_vwf.py` remains a compatibility alias for `tools/build.py`;
+the 2 MiB classic base is still available for structural checks and historical Beta snapshots. The output report
+records the Japanese-source hash, base hash, text eligibility counts, and VWF ROM hash.
 
 The Pixuf generator produces the 60-glyph table (`font.bin`, 480 bytes; `widths.bin`, 60 bytes) and a golden renderer. Code `0x27` maps to a dedicated pixel heart for the localized English pages that retain the game heart symbol.
 `tools/vwf_core.py` models the one-bit line blit, expands it to 16 2bpp tiles, and encodes the live 8-byte queue

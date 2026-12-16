@@ -23,7 +23,7 @@ ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "tools" / "research"))
 import nd  # noqa: E402
 
-ROM = ROOT / "build" / "topnd_en.gbc"
+ROM = ROOT / "build" / "topnd_en_vwf.gbc"
 JP_SAVE = ROOT / "rom" / "Tales of Phantasia - Narikiri Dungeon (Japan).sav"
 VWF_COSTUME_SAVE = ROOT.parent / "tests" / "costume-menu-bug" / "test_save.sav"
 OUT = ROOT / "work" / "qa" / "routes"
@@ -206,7 +206,7 @@ def main():
     ap.add_argument("--list", action="store_true")
     ap.add_argument("--save", type=Path, help="override the route's battery save (for save-specific QA)")
     ap.add_argument("--rom", type=Path, default=ROM,
-                    help="ROM to test (defaults to build/topnd_en.gbc)")
+                    help="ROM to test (defaults to main VWF build build/topnd_en_vwf.gbc)")
     args = ap.parse_args()
     ROM = args.rom.resolve()
     if args.list:

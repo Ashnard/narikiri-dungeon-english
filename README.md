@@ -81,6 +81,9 @@ Patch details:
 - **Equipment accessory preview completed (D45):** the stat labels `ATK`, `DEF`, `INT`, `AGI` and the `GOT` possession
   count replace the last Japanese runs on the accessory selection/preview screen; verified from the user's save for
   LASH and MINA.
+- **Main build is now the VWF build (D46):** `tools/build.py` is the main entrypoint and emits the 4 MiB
+  `build/topnd_en_vwf.gbc`; the 2 MiB classic builder moved to `tools/build_classic.py` (with `tools/build_vwf.py` kept
+  as an alias). Snapshot, BPS, QA-route and boot-check defaults now follow the main VWF build.
 - Gallery added under [`docs/screenshots/rc1/`](docs/screenshots/rc1/) and documented in
   [`docs/release-notes-rc1.md`](docs/release-notes-rc1.md).
 
@@ -131,15 +134,16 @@ cd <repo>
 # 2,097,152 bytes, SHA-1 ef322f4160ceebd8da67758ebd73225190af6d23
 python -X utf8 tools/check_rom.py
 
-# Build the classic 2 MiB ROM and the 4 MiB VWF ROM
+# Build the main 4 MiB VWF ROM (this also refreshes the 2 MiB classic base build/topnd_en.gbc)
 python -X utf8 tools/build.py
-python -X utf8 tools/build_vwf.py
+# Optional: build only the 2 MiB classic base (for Beta42/structural checks)
+python -X utf8 tools/build_classic.py
 
 # Run the 47 checks (text, slots, boot, menus, title art, battle names, VWF, etc.)
 python -X utf8 tools/check.py
 
-# Snapshot RC1 (4 MiB VWF) and Beta42 (2 MiB classic)
-python -X utf8 tools/snapshot_build.py 1 --source build/topnd_en_vwf.gbc
+# Snapshot RC1 (main 4 MiB VWF build) and Beta42 (2 MiB classic base)
+python -X utf8 tools/snapshot_build.py 1
 python -X utf8 tools/make_bps.py --target build/topnd_en_rc1.gbc --out "dist/Narikiri Dungeon GBC English RC1.bps"
 
 python -X utf8 tools/snapshot_build.py 42 --label beta
@@ -147,7 +151,9 @@ python -X utf8 tools/make_bps.py --target build/topnd_en_beta42.gbc --out "dist/
 ```
 
 Release snapshots are kept as `build/topnd_en_rcNN.gbc` for release candidates and `build/topnd_en_betaNN.gbc` for
-historical Betas. The rebuilt latest ROMs are `build/topnd_en.gbc` (2 MiB) and `build/topnd_en_vwf.gbc` (4 MiB).
+historical Betas. The main rebuilt ROM is `build/topnd_en_vwf.gbc` (4 MiB VWF); `build/topnd_en.gbc` is the 2 MiB
+classic base used as the VWF intermediate, by structural checks, and for historical Beta snapshots. `tools/build_vwf.py`
+remains available as a compatibility alias for `tools/build.py`.
 
 ## Documentation
 

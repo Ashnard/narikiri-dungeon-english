@@ -17,8 +17,9 @@ Format, for reference:
 
 Varints are byuu's numbered form; signed values are stored as `(abs << 1) | sign`.
 
-    python -X utf8 tools/make_bps.py                  # write dist/topnd_en.bps and verify it round-trips
+    python -X utf8 tools/make_bps.py                  # main VWF build -> dist/topnd_en.bps and verify
     python -X utf8 tools/make_bps.py --check dist/x.bps
+    python -X utf8 tools/make_bps.py --target build/topnd_en_beta42.gbc --out dist/beta42.bps
 """
 from __future__ import annotations
 
@@ -29,7 +30,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 DUMP = ROOT / "rom" / "Tales of Phantasia - Narikiri Dungeon (Japan).gbc"
-BUILD = ROOT / "build" / "topnd_en.gbc"
+BUILD = ROOT / "build" / "topnd_en_vwf.gbc"
 DEFAULT_OUT = ROOT / "dist" / "topnd_en.bps"
 
 

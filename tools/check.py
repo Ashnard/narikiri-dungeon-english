@@ -338,25 +338,29 @@ def t_data_prefix():
 
 
 def t_build_boots():
-
-    rom = ROOT / "build" / "topnd_en.gbc"
-    if not rom.is_file():
-        raise RuntimeError("no build yet (run tools/build.py)")
+    """The main VWF build and the classic base must both boot to a text screen."""
     script = ROOT / "tools" / "research" / "verify_screen.py"
-    out = ROOT / "work" / "qa" / "check_boot.png"
-    out.parent.mkdir(parents=True, exist_ok=True)
+    out_dir = ROOT / "work" / "qa"
+    out_dir.mkdir(parents=True, exist_ok=True)
     # The probe imports PyBoy from the vendored directory; put it on the child's path so `check.py` works on its own.
     env = os.environ.copy()
     if PYLIBS.is_dir():
         env["PYTHONPATH"] = os.pathsep.join(filter(None, [str(PYLIBS), env.get("PYTHONPATH", "")]))
-    result = subprocess.run([sys.executable, "-X", "utf8", str(script), "--rom", str(rom),
-                             "--presses", "0", "--out", str(out)], capture_output=True, text=True,
-                            cwd=str(ROOT / "tools" / "research"), env=env)
-    if result.returncode != 0:
-        raise RuntimeError((result.stderr or result.stdout).strip()[:300])
-    if "no text box" in result.stdout:
-        raise RuntimeError("build booted but no text box appeared")
-    return "boots with text on screen"
+    for label, filename, out_name in (
+            ("main VWF build", "topnd_en_vwf.gbc", "check_boot.png"),
+            ("classic base", "topnd_en.gbc", "check_boot_classic.png")):
+        rom = ROOT / "build" / filename
+        if not rom.is_file():
+            raise RuntimeError(f"no {label} yet (run tools/build.py)")
+        out = out_dir / out_name
+        result = subprocess.run([sys.executable, "-X", "utf8", str(script), "--rom", str(rom),
+                                 "--presses", "0", "--out", str(out)], capture_output=True, text=True,
+                                cwd=str(ROOT / "tools" / "research"), env=env)
+        if result.returncode != 0:
+            raise RuntimeError(f"{label}: {(result.stderr or result.stdout).strip()[:300]}")
+        if "no text box" in result.stdout:
+            raise RuntimeError(f"{label} booted but no text box appeared")
+    return "main VWF build and classic base boot with text on screen"
 
 
 def t_title_art():
@@ -385,11 +389,11 @@ def t_title_art():
 def t_menu_applied():
     """The built ROM must contain the menu-screen patch, not just the dialogue text.
 
-    `build.py` applies insert.py and then menu_patch.py in place. Reproducing both here catches the failure mode where a
-    build is made by insert.py alone and every menu screen silently reverts to Japanese.
+    `build_classic.py` applies insert.py and then menu_patch.py in place. Reproducing both here catches the failure
+    mode where a build is made by insert.py alone and every menu screen silently reverts to Japanese.
     """
     import menu_patch
-    import build as build_mod
+    import build_classic as build_mod
     data = ins.ROM.read_bytes()
     rows = ins.load_translations()
     expected = bytearray(data)
