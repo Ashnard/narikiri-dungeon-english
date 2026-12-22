@@ -9,14 +9,20 @@ that is no longer in the repository; the comment itself holds what still matters
 | --- | --- |
 | Release candidate | RC3, ROM SHA-1 `5e0e4e4f3189f7ff17af018fc347da7e857feaaf`; release notes are on the [releases page](../../../releases) |
 | Addon | QOL and QOL Plus - [guide](qol-addon.md) |
-| Checks | `tools/check.py` 51/51; dialogue audit 0 fallback pages, 0 row overflows |
+| Checks | `tools/check.py` 52/52; dialogue audit 0 fallback pages, 0 row overflows |
 
 `main` is the only development branch.
 
-## Since RC3, not released (D56)
+## Since RC3, not released (D56, D57)
 
-- **Dialogue is in upper and lower case**, with apostrophes in the redirected lines. Menus, the name screen, item and skill
-  names, and names or labels inserted into dialogue stay in capitals (`The girl is MEL...`).
+- **Menus, labels, names, descriptions and battle text use the small font too**, in upper and lower case, with longer words
+  where there is room (`Equip`, `Accessories`, `Story items`). Names of characters show as `Kilu`; the ROM stores `KILU`.
+- **Fixed: the form `ACTOR` read `ACTORMEL`** in earlier releases: the girl's default name was stored over its end mark.
+- Tested in the emulator: all 28 menu pages by forcing them open (pages 25-28 show no text that way, so they are unseen), a battle's
+  item menus, the place banner with three names, kana names from a Japanese save, item, shop, costume and order-log pages on
+  QOL Plus.
+- **Dialogue is in upper and lower case**, with apostrophes in the redirected lines. Names inserted into it follow the same
+  rule (`The girl is Mel...`).
 - Names from Japanese saves still show their kana in dialogue; tested with three of the 27 shared codes, the rest by check.
 - Line 2 of a page no longer starts with a stray space when line 1 is full.
 - Tested: 143 pages from the whole script, the opening and house scenes, 200 button timings, five menu and battle routes,
@@ -38,8 +44,8 @@ that is no longer in the repository; the comment itself holds what still matters
 
 - A full playthrough; real hardware; boss battles with the QOL addon.
 - The floor-item name in a dungeon menu, which moved up one pixel with the dialogue text in RC3, has not been seen on screen.
-- Shop, tailor / order panel, memory-stone save, link trade and printer screens. The tailor panel and the save screen have
-  no scripted route; `check.py` guards their text statically.
+- Tailor orders with materials, link trade with a partner, printer errors, the Tower of Druaga pages and the battle result
+  screen in the small font. `check.py` proves their labels and text statically. A battle on QOL Plus.
 - Quest routes through save and reload, the concert, and natural Scout Orb encounters.
 
 ## Tooling gap

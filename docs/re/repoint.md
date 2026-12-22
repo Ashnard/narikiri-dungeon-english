@@ -83,7 +83,7 @@ so a new region never claims space another step is already using:
 
 | region | owner |
 |---|---|
-| bank 3 tail `0xFA71`..`0x10000` | `form_descriptions.py`, and beta15's `MEL` |
+| bank 3 tail `0xFA72`..`0x10000` | `form_descriptions.py`, and beta15's `MEL` |
 | bank 4 relocated glyph-list slots | `menu_patch.py` (fixed slots, not a bump allocator) |
 | bank 126 | `name_patch.py` (the battle vocabulary) |
 

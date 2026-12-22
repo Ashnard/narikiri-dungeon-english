@@ -3,8 +3,8 @@
 Every font or glyph sheet the build reads ends up inside the released patch, so its licence must allow that. One row
 per file; a font with no known licence doesn't go into a release.
 
-Current state: **the released 4 MiB build draws dialogue with Pixuf** (CC0), rasterised by `tools/make_font_vwf.py` from
-`../fonts/Pixuf.ttf`, next to the repository folder. Menus still use the game's own 8x8 sheet. **m3x6** was the
+Current state: **the main build draws dialogue and menus with Pixuf** (CC0), rasterised by `tools/make_font_vwf.py` from
+`../fonts/Pixuf.ttf`, next to the repository folder. Up to RC3 menus used the game's own 8x8 sheet. **m3x6** was the
 alternative (D24) and is not in any build. Measured at 1:1 they hold 31 and 34 glyphs a
 line where the original font holds 16 (`docs/screenshots/47_vwf_font_mock.png`). The measurement tool is
 `tools/research/font_survey.py`; `tools/research/vwf_mock.py` is the pen-positioning proof - its 1-byte advance table
@@ -35,7 +35,8 @@ Mixed case was made by a rough rule, so the page counts are estimates.
 - A narrow font alone gains nothing in menus: they draw one tile per letter. Labels must be drawn into shared tiles, as
   `tools/floor_item_vwf.py` already does for floor items. In Pixuf `Equipment` fits the 5 tiles that hold `EQUIP` now.
 - All dialogue now uses upper and lower case Pixuf (D56): a-z on codes `0x61`-`0x7A`, text one pixel higher so the tails of
-  g, j, p, q, y and the comma fit. Packed menu labels are not tested; they need enough free tiles on each screen.
+  g, j, p, q, y and the comma fit. Menus followed in D57; their digits are drawn five pixels wide in
+  `tools/menu_text.py`, because Pixuf's look scattered at one digit per tile.
 
 ## Measured 2026-11-08
 

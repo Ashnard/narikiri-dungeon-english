@@ -892,12 +892,12 @@ BYTES += [
     # The girl's DEFAULT NAME. The name-entry screen opens with the name already filled from the string its pointer
     # names, and the JP string there is メル - two glyphs and a terminator, at bank 3 file 0xE60C. The English had to
     # be "ML" because the prompt "GIRL NAME? (MAX 4)" starts at the very next byte (0xE60F) and has its own pointer.
-    # So "MEL" is written into bank 3's zero tail (file 0xFA71, CPU 0x7A71) and the name's pointer in the text table is
+    # So "MEL" is written into bank 3's zero tail (file 0xFA78, CPU 0x7A78) and the name's pointer in the text table is
     # repointed to it; the prompt and its pointer are untouched. The table starts at file 0xC001 (the bank id is at
     # 0xC000) and lists CPU addresses: 0xC003 DIO, 0xC005 メル -> here, 0xC007 KLUE, with the prompts at 0xC02D/0xC02F/
     # 0xC031. Verified on screen: the field opens as `MEL` and the prompt still reads "GIRL NAME? (MAX 4)".
-    (0xFA71, bytes(4), b"MEL\x00", "girl default name -> MEL (relocated into bank 3's zero tail)"),
-    (0xC005, bytes.fromhex("0C 66"), bytes.fromhex("71 7A"), "girl default name pointer -> 0x7A71"),
+    (0xFA78, bytes(4), b"MEL\x00", "girl default name -> MEL (relocated into bank 3's zero tail)"),
+    (0xC005, bytes.fromhex("0C 66"), bytes.fromhex("78 7A"), "girl default name pointer -> 0x7A78"),
     # --- the costume encyclopedia page (the change menu's SEE) ------------------------------------------------
     # The page has its OWN glyph list at file 0x11E27 (`20 01 8D` -> base tile 0xAD, 32 slots, tiles 0xAD..0xCC),
     # uploaded at 0x10A00 (`LD HL,0x5E27`), and draws its labels from count-prefixed runs whose addresses are code

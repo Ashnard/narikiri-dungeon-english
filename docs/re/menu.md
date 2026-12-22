@@ -4,6 +4,24 @@ Status: **solved enough to translate** (verified by patch-and-observe). The dial
 screens; they have their own data and renderer. Everything here was proven by patching a byte, booting, and reading the
 background map, not by inference from the disassembly alone.
 
+## The small font in menus (D57)
+
+The rest of this page describes the original structures and the 2 MiB base. The main build changes only how they are drawn;
+the number of cells stays the same, so no layout moves.
+
+| Text | Original route | Main build |
+|---|---|---|
+| Printed strings (names, descriptions, messages) | bank 0 `0x1236`/`0x123F`, one tile per letter | `tools/menu_text.py`, bank `0xA0`: letters packed side by side. Two spaces or code `0x7E` start a new column |
+| Fixed labels (tile numbers in runs and frame rows) | glyph list uploaded by bank 0 `0x0959` | `tools/label_tiles.py`, bank `0xA1`: after the upload, pictures of whole labels replace the letters. Labels: `script/menu_labels.py` |
+| Letters drawn singly (name keyboard, digits) | font sheet `2A:590B` | the sheet itself holds the small capitals, `menu_text.shrink_sheet` |
+
+- `script/menu_casing.py` lists the strings that get small letters; `tools/menu_case.py` converts them. Default names and typed
+  answers must stay in capitals: the game compares them with the player's input.
+- Codes `0x61`-`0x7A` are a-z in ROM text and kana in RAM text, as in dialogue. A capital in a RAM name that directly follows
+  another letter is drawn small.
+- The graphics queue is `C200`-`C4FF`, position in `C6BC`. The fullest page seen reaches `C3C7`.
+- To see any page: open the pause menu and set `CAD7` (page number, 1-28) before `0A:4F0D` reads the table at `4FAF`.
+
 ## Why the normal extractor misses it
 
 `TEXT_BANKS`/`TEXT_REGIONS` hold 0x00-terminated strings drawn by the dialogue engine. Menu screens are drawn from

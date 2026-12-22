@@ -20,7 +20,7 @@ import vwf_rom_harness as harness  # noqa: E402
 ROM = ROOT / "build" / "topnd_en_vwf.gbc"
 STATE = ROOT / "work" / "vwf" / "story_04c0_dispatch.state"
 OUTPUT = ROOT / "work" / "vwf" / "story_04c0_vwf_current.png"
-TEXT = "MY HOME HAS{01}FOUR ROOMS."
+TEXT = "My Home has{01}four rooms."
 
 
 def vram_bank(pb, bank: int, start: int, end: int) -> bytes:

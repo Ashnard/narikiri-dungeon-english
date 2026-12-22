@@ -150,6 +150,7 @@ SHIFTED = 0xD0F5
 CHAR_CODE = 0xD0F6
 GLYPH_ID = 0xD0F7
 WORD_WIDTH = 0xD0F8
+NAME_END = 0xD0F9
 ASM_LABELS: dict[str, int] = {}
 FLUSH_LABELS: dict[str, int] = {}
 DISPATCH_LABELS: dict[str, int] = {}
@@ -1164,6 +1165,26 @@ def routine() -> bytes:
     return code
 
 
+def name_letter(a: Asm, name_end: int, done: str) -> None:
+    """E = code - 0x20 of a character stored in RAM: point E at its glyph, then jump to `done`.
+
+    RAM holds the names of the characters: kana from a Japanese save, capitals from this translation. A capital that comes
+    straight after another letter of the same name is drawn small (D57). `name_end` remembers the low byte of the source
+    pointer after that letter; C707 already points past the character being drawn.
+    """
+    a.emit(0x7B, 0xD6, KANA_CODES[0] - 0x20, 0xFE, len(KANA_CODES))
+    a.jr(0x30, "not_kana")
+    a.emit(0xC6, KANA_INDEX, 0x5F)
+    a.jr(0x18, done)
+    a.label("not_kana")
+    a.emit(0x7B, 0xD6, 0x21, 0xFE, 26)            # A-Z?
+    a.jr(0x30, done)
+    a.emit(0x21, name_end & 0xFF, name_end >> 8, 0x56,      # D = end of the last letter
+           0xFA, 0x07, 0xC7, 0x77, 0x3D, 0xBA)              # remember this one; does it follow directly?
+    a.jr(0x20, done)
+    a.emit(0x7B, 0xC6, 0x20, 0x5F)                # the small letter
+
+
 def live_glyph_routine(measure_addr: int = 0x3F1F,
                        page_flag_addr: int | None = None) -> bytes:
     """Consume one game-decoded character from B and add its pixels to the page bitmap."""
@@ -1212,10 +1233,11 @@ def live_glyph_routine(measure_addr: int = 0x3F1F,
     a.jr(0x28, "period")
     a.emit(0xD6, 0x20, 0x5F,
            0xFA, 0x08, 0xC7, 0xCB, 0x7F)          # text in ROM (C708 < 0x80) has a-z on 0x60-0x7A
-    a.jr(0x28, "index_ready")
-    a.emit(0x7B, 0xD6, KANA_CODES[0] - 0x20, 0xFE, len(KANA_CODES))
-    a.jr(0x30, "index_ready")
-    a.emit(0xC6, KANA_INDEX, 0x5F)                # a name in RAM has kana there
+    a.jr(0x20, "in_ram")
+    a.emit(0xAF, 0xEA, NAME_END & 0xFF, NAME_END >> 8)
+    a.jr(0x18, "index_ready")
+    a.label("in_ram")
+    name_letter(a, NAME_END, "index_ready")
     a.label("index_ready")
     a.emit(0x16, LOOKUP_ADDR >> 8, 0x1A)
     a.jr(0x18, "glyph_id")
@@ -2144,6 +2166,14 @@ def build_full_translated(english_path: Path, output_path: Path) -> dict[str, ob
     floor_item_vwf.apply(rom, source, golden_tiles)
     import vwf_expanded
     expanded_dialogue = vwf_expanded.apply(rom, source)
+    import menu_text
+    menu_strings = menu_text.apply(rom, (lookup, widths, widths_ascii, glyphs))
+    import menu_case
+    menu_case.mark(rom, MARKER_BASE)
+    menu_letters = menu_case.apply(rom)
+    menu_text.shrink_sheet(rom, (lookup, widths, widths_ascii, glyphs), text_insert.ENGLISH)
+    import label_tiles
+    menu_labels = label_tiles.apply(rom, (lookup, widths, widths_ascii, glyphs))
     checksum(rom)
     output_path.parent.mkdir(parents=True, exist_ok=True)
     output_path.write_bytes(rom)
@@ -2152,7 +2182,7 @@ def build_full_translated(english_path: Path, output_path: Path) -> dict[str, ob
         "english_base_sha1": hashlib.sha1(english).hexdigest(),
         "vwf_output_sha1": hashlib.sha1(rom).hexdigest(),
         "output_size": len(rom), "renderer": "selective full-corpus VWF with native fallback",
-        "expanded_dialogue": expanded_dialogue,
+        "expanded_dialogue": expanded_dialogue, "menu_text": menu_strings, "menu_labels": menu_labels, "menu_case": menu_letters,
         "font_glyphs": len(widths), "name_entry_patch_records_confirmed": name_entry_rows,
         "name_input_codes": sorted(name_codes), "text_processing": text_stats,
         "marker_bitmap": {"offset": f"{MARKER_BASE:06X}", "bytes": len(marker_bits),

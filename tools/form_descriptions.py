@@ -28,7 +28,7 @@ BUILD = ROOT / "build" / "topnd_en.gbc"
 
 TABLE = 0xC674          # bank 3, 16-bit CPU addresses, one per form
 BANK = 0x4000           # bank-3 CPU address -> 0xC000 + (addr - 0x4000)
-TAIL = 0xFA80           # first free byte of bank 3's zero tail (0xFA71 holds beta15's "MEL")
+TAIL = 0xFA80           # first free byte of bank 3's zero tail (0xFA78 holds beta15's "MEL")
 TAIL_END = 0xFF20       # tools/quiz_answers.py owns the rest of the tail
 CELLS = 32              # the page's two rows of 16
 FILL = 0x20             # space

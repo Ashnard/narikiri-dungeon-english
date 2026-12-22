@@ -22,8 +22,8 @@ Sources, in order of authority:
   characters in the released variable-width build.
 
 ## Style rules
-- **Write the scripts in capitals.** Menus use the game's own font, which has no lowercase (`docs/re/text.md`). The build
-  turns dialogue into upper and lower case (D56). A new name needs an entry in `script/casing.py`, or it loses its capital.
+- **Write the scripts in capitals.** The build turns dialogue (D56) and menus (D57) into upper and lower case. A new name
+  needs an entry in `script/casing.py`, or `script/menu_casing.py` for menus only, or it loses its capital.
 - Punctuation map: 「」 -> "...", 『』 -> '...', ・・・ -> ..., ！？ -> !?, 、 -> , (or drop), ー -> - where it is a
   long vowel in a borrowed word.
 - Two lines per dialogue page; a page break is a stored control code and every line break is a stored `0x0D`, so keep

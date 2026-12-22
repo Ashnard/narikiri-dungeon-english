@@ -241,7 +241,7 @@ def t_item_names():
     import costume_names
     names = costume_names.plan(dump)
     for name in ("topnd_en.gbc", "topnd_en_vwf.gbc"):
-        image = (ROOT / "build" / name).read_bytes()
+        image = menu_image(name)
         for rw in repoints.item_list_rewrites(dump, repoint.make_codec()):
             payload = bytearray(rw.payload)
             for at, data in names:      # costume_names.py re-points the costume rows of the same list table
@@ -476,7 +476,7 @@ def t_battle_names():
     """
     import name_patch
     for name in ("topnd_en.gbc", "topnd_en_vwf.gbc"):
-        built = (ROOT / "build" / name).read_bytes()
+        built = menu_image(name)
         result = name_patch.verify(built)
         for skill, label in ((39, b"WAR CRY "), (41, b"FOCUS   "), (42, b"CHI HEAL"),
                              (47, b"FIRESHOT"), (48, b"ICE SHOT"), (201, b"DASH ATK")):
@@ -647,7 +647,7 @@ def t_shop_labels():
     """
     import shop_list
     for name in ('topnd_en.gbc', 'topnd_en_vwf.gbc'):
-        labels = shop_list.verify((ROOT / 'build' / name).read_bytes())
+        labels = shop_list.verify(menu_image(name))
     return ', '.join(text.strip() for text in labels.values())
 
 
@@ -737,7 +737,7 @@ def t_remaining_ui_runs():
         checks.append((f'skill {label}', run, skills['relocate'][0], skills['base'], label))
     bad = []
     for name in ("topnd_en.gbc", "topnd_en_vwf.gbc"):
-        image = (ROOT / "build" / name).read_bytes()
+        image = menu_image(name)
         # Decode the five live Scout Orb rows, including the original cursor order.
         for row, text in enumerate(("BATTLE", "FREQUENCY?", "LOW", "MID", "HIGH")):
             pos = 0x2989E + 5 * row
@@ -941,7 +941,7 @@ def t_map_names():
     try:
         plan = repoints.plan(dump, repoint.make_codec())
         result = repoint.verify(built, dump, plan)
-        production = (ROOT / "build" / "topnd_en_vwf.gbc").read_bytes()
+        production = menu_image("topnd_en_vwf.gbc")
         repoint.verify(production, dump, plan)
         return result
     except repoint.RepointError as exc:
@@ -1156,7 +1156,7 @@ def t_tactics():
     import tactics
     labels = ("USE ARTS", "NO ART", "HEAL HP", "MIXED", "AIM FAR", "GUARD")
     for name in ("topnd_en.gbc", "topnd_en_vwf.gbc"):
-        rom = (ROOT / "build" / name).read_bytes()
+        rom = menu_image(name)
         if rom[0x13DFB0:0x13DFB7] != b"WHO?  \0":
             raise RuntimeError(f"{name}: battle tactics prompt must clear six cells")
         for index, label in enumerate(labels):
@@ -1175,7 +1175,7 @@ def t_tactics():
 def t_inventory_help():
     """Follow bank 9 pointers for item IDs 1-239, including original ASCII labels."""
     for name in ("topnd_en.gbc", "topnd_en_vwf.gbc"):
-        rom = (ROOT / "build" / name).read_bytes()
+        rom = menu_image(name)
         for site in range(0x25C9D, 0x25E7B, 2):
             addr = 0x20000 + int.from_bytes(rom[site:site+2], "little")
             if not 0x25E99 <= addr < 0x26E36:
@@ -1196,7 +1196,7 @@ def t_secret_memo():
     import quest_memo
 
     for name in ("topnd_en.gbc", "topnd_en_vwf.gbc"):
-        rom = (ROOT / "build" / name).read_bytes()
+        rom = menu_image(name)
         if rom[0x12443:0x12449] != b"QUESTS":
             raise RuntimeError(f"{name}: missing Secret Memo heading")
         for n in range(1, 31):
@@ -1225,7 +1225,7 @@ def t_secret_memo():
 def t_battle_commands():
     """The battle cursor uses three fixed rows and columns zero and six."""
     for name in ("topnd_en.gbc", "topnd_en_vwf.gbc"):
-        rom = (ROOT / "build" / name).read_bytes()
+        rom = menu_image(name)
         rows = rom[0x13DF91:0x13DFB0].split(b"\0", 1)[0].split(b"\x01")
         if len(rows) != 3 or rom[0x13DFAF] != 0:
             raise RuntimeError(f"{name}: expected three terminated battle command rows")
@@ -1246,7 +1246,7 @@ def t_field_notices():
         0x4DDB: "NEW FORM!",
     }
     for name in ("topnd_en.gbc", "topnd_en_vwf.gbc"):
-        rom = (ROOT / "build" / name).read_bytes()
+        rom = menu_image(name)
         for address, message in notices.items():
             expected = ins.encode(message) + b"\0"
             if rom[address:address + len(expected)] != expected:
@@ -1305,6 +1305,133 @@ def t_dialogue_tails():
     return "comma and full stop differ; the bottom row is kept for tails"
 
 
+MENU_EDITS = {}
+
+
+def menu_letters(rom, base):
+    """Addresses of the codes 0x61-0x7A in the strings that script/menu_casing.py lists, control codes skipped."""
+    import menu_case
+    import menu_casing
+    starts = set()
+    for start, end, _style in menu_casing.RANGES:
+        while start < end:
+            starts.add(start)
+            start = rom.index(0, start) + 1
+    for table, count in ((menu_casing.QUIZ[0] + 2 * menu_casing.QUIZ[1], menu_casing.QUIZ[1]),
+                         (menu_casing.QUESTS[0], menu_casing.QUESTS[1] * 8)):
+        for at in range(table, table + 2 * count, 2):
+            starts.add(table // 0x4000 * 0x4000 - 0x4000 + int.from_bytes(rom[at:at + 2], "little"))
+    found = set()
+    for at in starts:
+        start, letters, japanese = at, set(), False
+        while rom[at]:
+            size = menu_case.token_length(rom, at)
+            if size == 1 and ins.DIALOGUE["a"] <= rom[at] <= ins.DIALOGUE["z"]:
+                letters.add(at)
+            japanese |= size == 1 and rom[at] >= 0x80 and rom[at] != 0xA1 and rom[at] not in menu_case.QUOTES
+            at += size
+        # an unused original string holds kana codes, and what the base has as well is data or kana
+        if not japanese and rom[start:at] != base[start:at]:
+            found |= letters
+    return found
+
+
+def menu_edits():
+    """{address: byte with capitals} of every menu cell and letter the small font changed in the main build (D57).
+
+    Proves each one on the way: casing the capitals again gives the same text, and a label's tiles, looked up in the
+    pictures the ROM uploads for that page, show the label drawn in the small font.
+    """
+    if MENU_EDITS:
+        return MENU_EDITS
+    import label_tiles
+    import menu_case
+    import menu_labels
+    import menu_text
+    import vwf_rom_harness as vwf
+    base = (ROOT / "build" / "topnd_en.gbc").read_bytes()
+    rom = (ROOT / "build" / "topnd_en_vwf.gbc").read_bytes()
+    edits = {}
+    capitals = bytearray(rom)
+    for at in menu_letters(rom, base):
+        capitals[at] -= ins.DIALOGUE["a"] - ord("A")
+    again = bytearray(capitals)
+    menu_case.apply(again)
+    wrong = next((at for at in range(len(base)) if again[at] != rom[at]), None)
+    if wrong is not None:
+        raise RuntimeError(f"menu text at {wrong:#x} is {rom[wrong]:02X}, script/menu_casing.py gives {again[wrong]:02X}")
+    for at, old, new in menu_text.COLUMNS:
+        if base[at:at + len(old)] != old or capitals[at:at + len(new)] != new:
+            raise RuntimeError(f"menu columns at {at:#x} are not the expected ones")
+        capitals[at:at + len(old)] = old
+    edits.update((at, capitals[at]) for at in range(len(base)) if capitals[at] != rom[at])
+
+    # follow bank A1 the way the uploader does: end of the glyph list -> blocks of (target, length, source)
+    bank = label_tiles.BANK * 0x4000 - 0x4000
+
+    def word(cpu):
+        return int.from_bytes(rom[bank + cpu:bank + cpu + 2], "little")
+
+    if rom[bank + 0x4000] != label_tiles.BANK or rom[menu_text.BANK * 0x4000] != menu_text.BANK:
+        raise RuntimeError("a menu font bank does not start with its own id")
+    uploads, at = {}, label_tiles.INDEX
+    while word(at):
+        shown, block = {}, word(at + 2)
+        while word(block):
+            target, length, source = (word(block + i) for i in (0, 2, 4))
+            for i in range(0, length, 16):
+                shown[(target + i >> 4) & 0xFF] = rom[bank + source + i:bank + source + i + 16]
+            block += 6
+        uploads[word(at)] = shown
+        at += 4
+    font = label_tiles.Font(vwf.font_tables())
+    for page in menu_labels.PAGES:
+        end = 0x4000 + label_tiles.glyph_list(rom, page["list"])[1] % 0x4000
+        shown = uploads[end]
+        for at, cells, text, option in ((*label, None)[:4] for label in page["labels"]):
+            right = text.startswith(">")
+            text = text.lstrip(">")
+            want = font.picture(text, cells, right) if text else [bytes(16)] * cells
+            for i, tile in enumerate(rom[at:at + cells]):
+                filler = tile == option or tile == page.get("blank")       # the frame's line, or the page's empty tile
+                if shown.get(tile, bytes(16) if filler else None) != want[i]:
+                    raise RuntimeError(f"{page['name']}: cell {i} of {text!r} at {at + i:#x} shows another picture")
+                if tile != base[at + i]:
+                    edits[at + i] = base[at + i]
+    MENU_EDITS.update(edits)
+    return MENU_EDITS
+
+
+def menu_image(name):
+    """A build for the checks that know menus in capitals: the main build with its proven small-font edits undone."""
+    rom = bytearray((ROOT / "build" / name).read_bytes())
+    if name == "topnd_en_vwf.gbc":
+        for at, byte in menu_edits().items():
+            rom[at] = byte
+    return bytes(rom)
+
+
+def t_menu_font():
+    """Menu strings and labels are in the small font, and nothing the player's typing is compared with has changed."""
+    import menu_casing
+    import vwf_rom_harness as vwf
+    edits = menu_edits()
+    base = (ROOT / "build" / "topnd_en.gbc").read_bytes()
+    rom = (ROOT / "build" / "topnd_en_vwf.gbc").read_bytes()
+    table, count = menu_casing.QUIZ
+    for i in range(count):
+        at = 0x8000 + int.from_bytes(rom[table + 2 * i:table + 2 * i + 2], "little")
+        end = base.index(0, at)
+        if rom[at:end + 1] != base[at:end + 1]:
+            raise RuntimeError(f"default name or typed answer {i} at {at:#x} is no longer in capitals")
+    for at in menu_letters(rom, base):
+        if not rom[vwf.MARKER_BASE + (at >> 3)] >> (at & 7) & 1:
+            raise RuntimeError(f"small letter at {at:#x} would be kana in the dialogue renderer, which prints place names")
+    if len(edits) < 10000:
+        raise RuntimeError(f"only {len(edits)} menu cells use the small font")
+    return f"{len(edits)} menu letters and cells"
+
+
 def t_dialogue_case():
     """a-z share their codes with kana, so only text the variable-width renderer draws may use them (D56).
 
@@ -1323,7 +1450,7 @@ def t_dialogue_case():
             if len(raw) > 1 or raw[0] not in vwf.KANA_CODES:
                 continue
             if not dialogue_case.is_story(address):
-                if rom[at] != base[at]:
+                if rom[at] != base[at] and at not in menu_edits():
                     raise RuntimeError(f"menu text at {address:#x} has a small letter")
                 continue
             if not rom[vwf.MARKER_BASE + (at >> 3)] >> (at & 7) & 1:
@@ -1417,7 +1544,7 @@ def t_personality_result_labels():
     import menu
 
     original = ins.ROM.read_bytes()
-    built = (ROOT / "build" / "topnd_en_vwf.gbc").read_bytes()
+    built = menu_image("topnd_en_vwf.gbc")
     patches = [(at, old, new) for at, old, new, why in menu.BYTES
                if why.startswith("personality result:")]
     if len(patches) != 2 + 6 + 6 + 3 + 6 + 3:
@@ -1455,6 +1582,7 @@ def main():
     check("expanded dialogue redirects", t_expanded_redirects)
     check("dialogue comma keeps its tail", t_dialogue_tails)
     check("small letters only where the new font draws", t_dialogue_case)
+    check("menus use the small font", t_menu_font)
     check("typed answers match their dialogue", t_typed_answers)
     check("BPS patches use the published format", t_bps_format)
     check("dungeon and form notices", t_field_notices)

@@ -12,6 +12,7 @@ ORIGINAL = bytes.fromhex("cd f7 04 16 4b 0d cd d9 06 54 5d 3e 10 cd 36 12")
 def apply(image, source, tiles_for_text):
     sys.path.insert(0, str(ROOT / "script"))
     from dungeon_items import ITEMS
+    from menu_case import title
     if source[HOOK:HOOK + len(ORIGINAL)] != ORIGINAL or image[HOOK:HOOK + len(ORIGINAL)] != ORIGINAL:
         raise ValueError("floor-item menu call site changed")
     if any(image[BASE:BASE + 0x4000]):
@@ -27,7 +28,7 @@ def apply(image, source, tiles_for_text):
     image[BASE] = BANK  # The stock far-call trampoline reads the bank ID here.
     image[BASE + 0x10:BASE + 0x10 + len(code)] = code
     for index, (_jp, english) in enumerate(ITEMS):
-        tiles = tiles_for_text(english)
+        tiles = tiles_for_text(title(english))
         if any(any(tile) for tile in tiles[16:]):
             raise ValueError(f"floor item {index} exceeds the one-line menu field: {english}")
         payload = b"".join(tiles[:16])

@@ -85,7 +85,7 @@ MAP_NAMES_KEPT = [(0x4EB8, "バッジ"), (0x4EBC, "アクセサリー"), (0x4EC3
 # Free space the other build steps own, listed here so `--spaces` is the one place to look before claiming any.
 # `owner` is which tool bump-allocates there; repoint must not write into those regions.
 FREESPACE = [
-    ("bank 3 zero tail (form descriptions, MEL)", 3, 0xFA71, 0x10000, "form_descriptions.py"),
+    ("bank 3 zero tail (form descriptions, MEL)", 3, 0xFA72, 0x10000, "form_descriptions.py"),
     ("bank 4 relocated menu glyph lists", 4, 0x12AD4, 0x14000, "menu_patch.py (fixed slots)"),
     ("bank 126 free space (battle vocabulary)", 126, 0x1F8000, 0x200000, "name_patch.py"),
 ]
