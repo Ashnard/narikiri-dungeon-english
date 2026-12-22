@@ -16,7 +16,7 @@ the quiz are all in English, with a proportional font for the dialogue.
 You need your own dump of the Japanese game (2 MiB `.gbc`) and a patcher that supports BPS, such as
 [Flips](https://github.com/Alcaro/Flips).
 
-1. Download `Narikiri Dungeon GBC English RC2.bps` from [Releases](../../releases).
+1. Download `Narikiri Dungeon GBC English RC3.bps` from [Releases](../../releases).
 2. In Flips, choose **Apply Patch**, pick the `.bps` file, then your Japanese ROM.
 3. Start the new 4 MiB ROM from a cold boot. Existing battery saves should carry over, but back them up first; do not
    load savestates made on another version.
@@ -24,14 +24,14 @@ You need your own dump of the Japanese game (2 MiB `.gbc`) and a patcher that su
 | File | SHA-1 |
 | --- | --- |
 | Japanese ROM (input) | `ef322f4160ceebd8da67758ebd73225190af6d23` |
-| English RC2 (result) | `ee912a3bb7e315d549818a24cfd2686afd9afa11` |
+| English RC3 (result) | `5e0e4e4f3189f7ff17af018fc347da7e857feaaf` |
 
 If the patcher rejects your ROM, it is a different or modified dump. Patches from RC1 or the Betas do not work in normal
-patchers; use RC2.
+patchers; use RC3.
 
 ### Optional: quality-of-life addon
 
-Apply **one** of these to the English RC2 ROM, in the same way:
+Apply **one** of these to the English RC3 ROM, in the same way:
 
 | Addon | What it does |
 | --- | --- |

@@ -7,13 +7,25 @@ that is no longer in the repository; the comment itself holds what still matters
 
 | | |
 | --- | --- |
-| Release candidate | RC2, ROM SHA-1 `ee912a3bb7e315d549818a24cfd2686afd9afa11`; release notes are on the [releases page](../../../releases) |
+| Release candidate | RC3, ROM SHA-1 `5e0e4e4f3189f7ff17af018fc347da7e857feaaf`; release notes are on the [releases page](../../../releases) |
 | Addon | QOL and QOL Plus - [guide](qol-addon.md) |
-| Checks | `tools/check.py` 49/49; dialogue audit 0 fallback pages, 0 row overflows |
+| Checks | `tools/check.py` 50/50; dialogue audit 0 fallback pages, 0 row overflows |
 
 `main` is the only development branch.
 
-## Before publishing RC2
+## Fixed in RC3 (D55)
+
+- **Names missing or wrong in redirected dialogue.** At `09C215`, RC2 showed `DIO AND MY HOME` for `DIO AND MEL.` in 12 of
+  200 button timings; RC3 is right in 200 of 200. The dialogue banks lacked their own number in the first byte.
+- The comma in dialogue looked like a full stop: its tail was cut off.
+- The blank third column of the name keyboard still typed small kana and a comma. It types spaces now.
+
+## Lowercase test
+
+`tools/research/build_lowercase_test.py` writes `build/topnd_en_lowercase_test.gbc`: the opening in upper and lower case,
+the rest as in the main build. Open question: Japanese saves with kana names on codes `0x60`-`0x7A` would show Latin letters.
+
+## To do
 
 - `.bps` files made before RC2 are not standard BPS (D52). Do not hand them out; withdraw any that were.
 - `docs/forum-post.md` still needs download links. Its screenshots, and the README's, are from RC1.
@@ -21,6 +33,7 @@ that is no longer in the repository; the comment itself holds what still matters
 ## Not verified
 
 - A full playthrough; real hardware; boss battles with the QOL addon.
+- The floor-item name in a dungeon menu, which moved up one pixel with the dialogue text in RC3, has not been seen on screen.
 - Shop, tailor / order panel, memory-stone save, link trade and printer screens. The tailor panel and the save screen have
   no scripted route; `check.py` guards their text statically.
 - Quest routes through save and reload, the concert, and natural Scout Orb encounters.

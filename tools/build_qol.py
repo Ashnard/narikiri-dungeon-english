@@ -6,7 +6,7 @@ It never touches the translation build. It reads build/topnd_en_vwf.gbc (or --so
     plus   qol + half as many random encounters + double enemy EXP, CP and GALD (not the fixed CP bonus per battle)
 
     python -X utf8 tools/build_qol.py                       # build/topnd_en_qol.gbc and build/topnd_en_qol_plus.gbc
-    python -X utf8 tools/build_qol.py --source build/topnd_en_rc2.gbc --bps 2
+    python -X utf8 tools/build_qol.py --source build/topnd_en_rc3.gbc --bps 3
                                                             # the same, plus dist/ addon patches for that release
 
 How each part works is in docs/qol-addon.md. Every write checks the bytes it replaces, and code caves must be empty.

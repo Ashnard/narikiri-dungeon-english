@@ -509,9 +509,13 @@ def t_name_keys():
                            f"expected {ascii_codes}")
             if dump[off:off + 5] != bytes.fromhex(kana):
                 bad.append(f"{label} at {off:#07X}: the dump no longer holds {kana}")
+    for at, kana in menu._BLANK_KEYS:            # the invisible third column, up to the MODE and DONE codes
+        for off in (at, at + 0x91):
+            if built[off:off + 15] != b" " * 13 + b"\x01\x02":
+                bad.append(f"hidden keys at {off:#07X} read {built[off:off + 15].hex(' ')}")
     if bad:
         raise RuntimeError(f"{len(bad)} key-code row(s) are wrong, first: {bad[0]}")
-    return f"{len(rows) * 2} key rows store ASCII"
+    return f"{len(rows) * 2} key rows store ASCII, hidden keys type a space"
 
 
 def t_name_mode_page():
@@ -1275,7 +1279,29 @@ def t_expanded_redirects():
         pos += 6
     if seen != set(ENTRIES) or pos >= (ex.TABLE_BANK + 1) * 0x4000:
         raise RuntimeError("missing expanded redirects or table terminator")
-    return f"{len(seen)} streams in {len(banks)} banks"
+    for bank in banks:
+        if rom[bank * 0x4000] != bank:
+            raise RuntimeError(f"bank {bank:02X} does not start with its own id, so inserted names can break (D55)")
+    return f"{len(seen)} streams in {len(banks)} banks, each with its bank id"
+
+
+def t_dialogue_tails():
+    """The comma must keep its tail, or it looks like a full stop (D55)."""
+    import vwf_rom_harness as vwf
+    rom = (ROOT / "build" / "topnd_en_vwf.gbc").read_bytes()
+    base = vwf.FONT_BANK * 0x4000 - 0x4000
+
+    def rows(glyph):
+        at = base + vwf.FONT_ADDR + 8 * glyph
+        return rom[at:at + 8]
+
+    charset = (vwf.OUT / "charset.txt").read_text(encoding="utf-8")
+    comma = rows(rom[base + vwf.LOOKUP_ADDR + ins.ENGLISH[","] - 0x20])
+    stop = rows(charset.index("."))
+    letter = rows(rom[base + vwf.LOOKUP_ADDR + ord("A") - 0x20])
+    if comma == stop or not comma[7] or stop[7] or letter[7] or not letter[6]:
+        raise RuntimeError(f"comma {comma.hex()}, full stop {stop.hex()}, A {letter.hex()}")
+    return "comma and full stop differ; the bottom row is kept for tails"
 
 
 def t_bps_format():
@@ -1389,6 +1415,7 @@ def main():
     check("personality insertion labels are English", t_personality_labels)
     check("Arcana rewards begin in English", t_arcana_reward_starts)
     check("expanded dialogue redirects", t_expanded_redirects)
+    check("dialogue comma keeps its tail", t_dialogue_tails)
     check("typed answers match their dialogue", t_typed_answers)
     check("BPS patches use the published format", t_bps_format)
     check("dungeon and form notices", t_field_notices)

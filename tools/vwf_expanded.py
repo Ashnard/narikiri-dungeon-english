@@ -28,6 +28,9 @@ TABLE = 0x4200
 TABLE_END = 0x8000
 STUB = 0x7D90                            # bank 5, inside the freed table area
 FETCH_CALL = 0x14086
+# Each payload bank holds its own id in its first byte, like every stock bank: an interrupt handler restores the ROM bank
+# from that byte. RC2 lacked it, so an interrupt inside the stock name-control reader (bank 0, 13CD) mapped a wrong bank
+# and an inserted name came out missing or wrong (D55).
 
 
 def fetch_helper(source_banks):
@@ -95,7 +98,8 @@ def apply(rom, source):
     bank_start = bank * 0x4000
     if any(rom[bank_start:bank_start + 0x4000]):
         raise ValueError("expanded-dialogue bank is occupied")
-    offset = 0
+    rom[bank_start] = bank
+    offset = 1
     records = bytearray()
     report = []
     # Insertion order, not address order: existing payload offsets stay stable
@@ -120,12 +124,13 @@ def apply(rom, source):
             raise ValueError(f"expanded dialogue changes final page wait at {address:06X}")
         if offset + len(payload) > 0x4000:
             bank = next(banks, None)
-            if bank is None or len(payload) > 0x4000:
+            if bank is None or len(payload) > 0x3FFF:
                 raise ValueError("expanded-dialogue banks exhausted")
             bank_start = bank * 0x4000
             if bank_start + 0x4000 > len(rom) or any(rom[bank_start:bank_start + 0x4000]):
                 raise ValueError(f"expanded-dialogue bank {bank:02X} unavailable")
-            offset = 0
+            rom[bank_start] = bank
+            offset = 1
         original_bank = address // 0x4000
         original_ptr = 0x4000 + address % 0x4000
         destination = 0x4000 + offset

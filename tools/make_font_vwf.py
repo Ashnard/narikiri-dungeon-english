@@ -31,7 +31,7 @@ FONT_FILE = "Pixuf.ttf"
 SIZE = 8                 # Pixuf's design size
 LINE_PX = 128            # 16 tiles: the field the engine already owns (E0..EF)
 TILES = LINE_PX // 8
-BASELINE = 7             # bottom row of the 8 px cell
+BASELINE = 6             # leaves the bottom row for tails: at 7 the comma was cut down to a full stop (D55)
 SPECIAL_GLYPHS = {"♥": (0, 0x66, 0xFF, 0xFF, 0x7E, 0x3C, 0x18, 0)}
 SPECIAL_WIDTHS = {"♥": 8}
 

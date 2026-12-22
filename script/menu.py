@@ -501,10 +501,16 @@ for _at, _kana, _ascii, _label in _NAME_KEY_ROWS:
     BYTES.append((_at, bytes.fromhex(_kana), bytes.fromhex(_ascii), "name-entry key codes: " + _label + " (copy 1)"))
     BYTES.append((_at + 0x91, bytes.fromhex(_kana), bytes.fromhex(_ascii), "name-entry key codes: " + _label + " (copy 2)"))
 
-# The keyboard's two leftover kana-mark keys (right side, row 3) typed 0xA5 and 0xA4, codes no English answer uses.
-# They become blank space keys: four code rows, and the pair of tile numbers 0x42/0x43 the screen writes for them.
-for _at in (0x239A9, 0x239F0, 0x23A3A, 0x23A81):
-    BYTES.append((_at, bytes.fromhex("a5 a4"), b"  ", "name-entry kana-mark keys -> space"))
+# The keyboard's third column (above MODE and DONE) is drawn blank, but its small-kana, kana-mark and comma keys still
+# typed. All become space keys (D50, D55): four code rows, and the pair of tile numbers 0x42/0x43 the screen writes for
+# the kana marks. The codes 01 and 02 that follow are MODE and DONE.
+_BLANK_KEYS = [
+    (0x2399F, "af20acadaea7a8a9aaaba5a42e"),    # page 2 (MODE)
+    (0x239E6, "72206f70716a6b6c6d6ea5a42e"),    # page 1 (default)
+]
+for _at, _kana in _BLANK_KEYS:
+    for _copy in (_at, _at + 0x91):
+        BYTES.append((_copy, bytes.fromhex(_kana), b" " * 13, "name-entry hidden keys -> space"))
 BYTES.append((0x23944, bytes.fromhex("3e 42 22 3c"), bytes.fromhex("3e 00 22 00"), "name-entry kana-mark tiles -> blank"))
 
 # Small in-place text swaps: a page tab or similar label drawn from its own glyph list, where the box already has a
