@@ -10,12 +10,17 @@ Format, for reference:
     varint source-size, varint target-size, varint metadata-size, metadata
     actions, then uint32le source-crc32, target-crc32, patch-crc32
 
-    action 0x00-0x7F  SourceRead: copy (op & 0x7F) + 1 bytes from the source, in lockstep
-    action 0x80-0xBF  TargetRead: (op & 0x3F) + 1 literal bytes follow
-    action 0xC0-0xDF  SourceCopy: (op & 0x1F) + 1 bytes from the source at a signed relative offset
-    action 0xE0-0xFF  TargetCopy: (op & 0x1F) + 1 bytes from the target at a signed relative offset
+    every action is one varint, ((length - 1) << 2) | command:
+    command 0  SourceRead: copy from the source at the current OUTPUT offset
+    command 1  TargetRead: length literal bytes follow
+    command 2  SourceCopy: signed varint moves the source cursor, then copy from it
+    command 3  TargetCopy: signed varint moves the target cursor, then copy from it (may overlap the output end)
 
-Varints are byuu's numbered form; signed values are stored as `(abs << 1) | sign`.
+Varints are byuu's numbered form; signed values are stored as `(abs << 1) | sign`. Both cursors start at 0 and advance
+with each copy. Specification: https://github.com/Alcaro/Flips/blob/master/bps_spec.md
+
+Patches written before RC2 (Beta1-Beta42, RC1) used a private one-byte action layout that no standard patcher reads;
+this module no longer reads them either (D52).
 
     python -X utf8 tools/make_bps.py                  # main VWF build -> dist/topnd_en.bps and verify
     python -X utf8 tools/make_bps.py --check dist/x.bps
@@ -93,35 +98,34 @@ def decode(patch: bytes, source: bytes) -> bytes:
     if source_size != len(source):
         raise ValueError(f"patch expects a {source_size}-byte source, got {len(source)}")
     target = bytearray()
-    source_pos = 0
+    source_pos = target_pos = 0
     while pos < payload_end:
-        op = patch[pos]
-        pos += 1
-        if op <= 0x7F:
-            length = (op & 0x7F) + 1
-            chunk = source[source_pos:source_pos + length]
-            if len(chunk) != length:
+        action, pos = read_varint(patch, pos)
+        command, length = action & 3, (action >> 2) + 1
+        if len(target) + length > target_size:
+            raise ValueError("patch writes past the target size")
+        if command == 0:
+            if len(target) + length > len(source):
                 raise ValueError("SourceRead runs past the end of the source")
-            target += chunk
-            source_pos += length
-        elif op <= 0xBF:
-            length = (op & 0x3F) + 1
+            target += source[len(target):len(target) + length]
+        elif command == 1:
             target += patch[pos:pos + length]
             pos += length
-        elif op <= 0xDF:
-            length = (op & 0x1F) + 1
+        elif command == 2:
             offset, pos = read_signed(patch, pos)
             source_pos += offset
+            if source_pos < 0 or source_pos + length > len(source):
+                raise ValueError("SourceCopy points outside the source")
             target += source[source_pos:source_pos + length]
             source_pos += length
         else:
-            length = (op & 0x1F) + 1
             offset, pos = read_signed(patch, pos)
-            start = len(target) + offset
-            if start < 0:
-                raise ValueError("TargetCopy points before the start of the output")
-            for i in range(length):                 # byte by byte: the copy may overlap itself
-                target.append(target[start + i])
+            target_pos += offset
+            if not 0 <= target_pos < len(target):
+                raise ValueError("TargetCopy points outside the output so far")
+            for _ in range(length):                 # byte by byte: the copy may overlap itself
+                target.append(target[target_pos])
+                target_pos += 1
 
     if len(target) != target_size:
         raise ValueError(f"patch produced {len(target)} bytes, expected {target_size}")
@@ -141,12 +145,30 @@ def decode(patch: bytes, source: bytes) -> bytes:
 
 # ----------------------------------------------------------------------------- encoder
 
-MAX_LEN = {"source": 32, "target": 32, "literal": 64}
 INDEX_KEY = 4
+MAX_CANDIDATES = 64
+SOURCE_READ_ENOUGH = 32     # an unmoved run this long is taken without searching for anything better
+
+
+def match_length(a: bytes, p: int, b: bytes, i: int) -> int:
+    """Length of the common run of a[p:] and b[i:], by doubling steps (a may be b: runs overlap freely)."""
+    limit = min(len(a) - p, len(b) - i)
+    length, step = 0, 16
+    while length < limit:
+        n = min(step, limit - length)
+        if a[p + length:p + length + n] == b[i + length:i + length + n]:
+            length += n
+            step *= 2
+        elif n == 1:
+            break
+        else:
+            step = max(1, n // 2)
+            limit = length + n - 1      # the difference is within these n bytes
+    return length
 
 
 def encode(source: bytes, target: bytes, metadata: bytes = b"") -> bytes:
-    """Greedy delta: longest match in the source, else in the target already emitted, else literal bytes."""
+    """Greedy delta: unmoved source bytes, else the longest source or earlier-output match, else literal bytes."""
     out = bytearray(b"BPS1")
     write_varint(out, len(source))
     write_varint(out, len(target))
@@ -154,66 +176,62 @@ def encode(source: bytes, target: bytes, metadata: bytes = b"") -> bytes:
     out += metadata
 
     index: dict[bytes, list[int]] = {}
-    for p in range(0, len(source) - INDEX_KEY + 1):
-        index.setdefault(source[p:p + INDEX_KEY], []).append(p)
+    if len(source) != len(target):      # a same-size patch (the QOL addon) only changes bytes in place
+        for p in range(0, len(source) - INDEX_KEY + 1):
+            places = index.setdefault(source[p:p + INDEX_KEY], [])
+            if len(places) < MAX_CANDIDATES:
+                places.append(p)
 
     target_index: dict[bytes, int] = {}            # last position of each 4-byte key already emitted
-    source_pos = 0
+    source_pos = target_pos = 0
     literals = bytearray()
 
+    def action(command: int, length: int) -> None:
+        write_varint(out, ((length - 1) << 2) | command)
+
     def flush_literals() -> None:
-        nonlocal literals
-        i = 0
-        while i < len(literals):
-            chunk = literals[i:i + MAX_LEN["literal"]]
-            out.append(0x80 | (len(chunk) - 1))
-            out.extend(chunk)
-            i += len(chunk)
-        literals = bytearray()
+        if literals:
+            action(1, len(literals))
+            out.extend(literals)
+            literals.clear()
 
     i = 0
     while i < len(target):
-        best_len = 0
-        best_kind = ""
-        best_pos = -1
+        best_len = match_length(source, i, target, i) if i < len(source) else 0
+        best_kind = "read"
+        best_pos = i
 
         key = target[i:i + INDEX_KEY]
-        if len(key) == INDEX_KEY:
-            for p in index.get(key, ())[:64]:
-                length = 0
-                limit = min(MAX_LEN["source"], len(target) - i)
-                while length < limit and source[p + length] == target[i + length]:
-                    length += 1
+        if best_len < SOURCE_READ_ENOUGH and len(key) == INDEX_KEY:
+            for p in index.get(key, ()):
+                length = match_length(source, p, target, i)
                 if length > best_len:
                     best_len, best_kind, best_pos = length, "source", p
             tp = target_index.get(key)
             if tp is not None:
-                length = 0
-                limit = min(MAX_LEN["target"], len(target) - i)
-                while length < limit and target[tp + length] == target[i + length]:
-                    length += 1
+                length = match_length(target, tp, target, i)
                 if length > best_len:
                     best_len, best_kind, best_pos = length, "target", tp
 
         if best_len >= INDEX_KEY:
             flush_literals()
-            if best_kind == "source":
-                out.append(0xC0 | (best_len - 1))
+            if best_kind == "read":
+                action(0, best_len)
+            elif best_kind == "source":
+                action(2, best_len)
                 write_signed(out, best_pos - source_pos)
                 source_pos = best_pos + best_len
             else:
-                out.append(0xE0 | (best_len - 1))
-                write_signed(out, best_pos - i)
+                action(3, best_len)
+                write_signed(out, best_pos - target_pos)
+                target_pos = best_pos + best_len
             for k in range(i, i + best_len):
                 target_index[target[k:k + INDEX_KEY]] = k
             i += best_len
         else:
             literals.append(target[i])
-            for k in range(i, min(i + 1, len(target) - INDEX_KEY + 1)):
-                target_index[target[k:k + INDEX_KEY]] = k
+            target_index[key] = i
             i += 1
-            if len(literals) == MAX_LEN["literal"]:
-                flush_literals()
     flush_literals()
 
     out += crc32(source).to_bytes(4, "little")

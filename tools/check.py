@@ -238,10 +238,16 @@ def t_item_names():
     if bad:
         raise RuntimeError(f"{len(bad)} item name(s) are not English, first: item {bad[0][0]} is {bad[0][1]!r}, "
                            f"expected {bad[0][2]!r}")
+    import costume_names
+    names = costume_names.plan(dump)
     for name in ("topnd_en.gbc", "topnd_en_vwf.gbc"):
         image = (ROOT / "build" / name).read_bytes()
         for rw in repoints.item_list_rewrites(dump, repoint.make_codec()):
-            if not image.startswith(rw.payload, rw.offset):
+            payload = bytearray(rw.payload)
+            for at, data in names:      # costume_names.py re-points the costume rows of the same list table
+                if rw.offset <= at < rw.offset + len(payload):
+                    payload[at - rw.offset:at - rw.offset + len(data)] = data
+            if not image.startswith(bytes(payload), rw.offset):
                 raise RuntimeError(f"{name}: incorrect {rw.why} at {rw.offset:#x}")
         for index, (_, full) in repoints.ITEM_NAMES.items():
             slot = 0x27B00 + 2 * (82 + index)
@@ -419,6 +425,10 @@ def t_menu_applied():
     import repoint
     import repoints
     repoint.apply(expected, data, repoints.plan(data, repoint.make_codec()))
+    import costume_names
+    costume_names.apply(expected, data)
+    import quiz_answers
+    quiz_answers.apply(expected)
     import title_art
     title_art.apply(expected, data)
     import form_descriptions
@@ -1077,14 +1087,14 @@ def t_status_name_field():
     """The status glyph list must stop before the pause menu's party-name tiles 0xDB..0xDF.
 
     The list is 82 glyphs from base 0x89, so it ends at tile 0xDA and its terminator is at
-    0x13D00 + 85. The P/space/R/M glyphs were moved to 0xA3..0xA6; the TRN run proves the remap.
+    0x13D00 + 85. The P/space/R/M glyphs were moved to 0xA3..0xA6; the EXP run proves the remap.
     """
     built = (ROOT / "build" / "topnd_en.gbc").read_bytes()
     bad = []
     if built[0x13D00 + 85] != 0:
         bad.append(f"status list still runs past 0xDA: byte at 0x13D55 is {built[0x13D55]:#04x}")
-    if built[0x11C77:0x11C7B] != bytes.fromhex("03 D0 A5 D2"):
-        bad.append(f"TRN run is {built[0x11C77:0x11C7B].hex(' ')}, expected 03 D0 A5 D2")
+    if built[0x11C77:0x11C7B] != bytes.fromhex("03 D3 D4 A3"):
+        bad.append(f"EXP run is {built[0x11C77:0x11C7B].hex(' ')}, expected 03 D3 D4 A3")
     if bad:
         raise RuntimeError("; ".join(bad))
     return "status list stops before the party-name tiles 0xDB..0xDF"
@@ -1268,6 +1278,50 @@ def t_expanded_redirects():
     return f"{len(seen)} streams in {len(banks)} banks"
 
 
+def t_bps_format():
+    """make_bps must read a patch assembled by hand from the BPS specification, and write one it can read back.
+
+    A round trip alone proved nothing: until RC2 the encoder and decoder shared the same non-standard layout (D52).
+    """
+    import zlib
+    import make_bps
+    source, target = b"abcdefgh", b"abcdXYdefXYde"
+    body = (b"BPS1" + bytes([0x88, 0x8D, 0x80])     # sizes 8 and 13, no metadata
+            + bytes([0x8C])                         # SourceRead 4
+            + bytes([0x85]) + b"XY"                 # TargetRead 2
+            + bytes([0x8A, 0x86])                   # SourceCopy 3, cursor +3
+            + bytes([0x8F, 0x88]))                  # TargetCopy 4, cursor +4
+    body += zlib.crc32(source).to_bytes(4, "little") + zlib.crc32(target).to_bytes(4, "little")
+    patch = body + zlib.crc32(body).to_bytes(4, "little")
+    if make_bps.decode(patch, source) != target:
+        raise RuntimeError("the hand-made specification patch decodes wrongly")
+    if make_bps.decode(make_bps.encode(source, target), source) != target:
+        raise RuntimeError("round trip differs")
+    return "all four actions follow the published format"
+
+
+def t_typed_answers():
+    """Every typed answer is stored, reachable, short enough for its field, and shown by the dialogue that teaches it."""
+    import quiz_answers as quiz
+    from vwf_expanded_text import ENTRIES
+    taught = {8: 0x73A68, 11: 0x8B95D, 12: 0x83BD5, 13: 0x796F1, 14: 0x7972E, 15: 0x79777, 16: 0x797D1,
+              17: 0x79A3D, 18: 0x79A76, 19: 0x79ABF}
+    if set(taught) != set(quiz.ANSWERS):
+        raise RuntimeError("a typed answer has no dialogue line listed here")
+    for name in ("topnd_en.gbc", "topnd_en_vwf.gbc"):
+        rom = (ROOT / "build" / name).read_bytes()
+        for entry, (answer, _prompt) in quiz.ANSWERS.items():
+            at = 0xC000 + int.from_bytes(rom[quiz.TABLE + 2 * entry:quiz.TABLE + 2 * entry + 2], "little") - 0x4000
+            if rom[at:rom.index(0, at)] != ins.encode(answer):
+                raise RuntimeError(f"{name}: typed answer {entry} is not {answer!r}")
+            if rom[quiz.LIMITS + entry] != len(answer) + 1:
+                raise RuntimeError(f"{name}: typed answer {entry} has the wrong length limit")
+    for entry, address in taught.items():
+        if quiz.ANSWERS[entry][0] not in ENTRIES[address]:
+            raise RuntimeError(f"line {address:#x} does not show the answer {quiz.ANSWERS[entry][0]!r}")
+    return f"{len(taught)} answers in both builds"
+
+
 def t_arcana_reward_starts():
     """Card rewards must translate from the live string start, not the extractor's old six-byte suffix."""
     starts = (0x64690, 0x64FD5, 0x65C3F, 0x6647B, 0x6700D,
@@ -1335,6 +1389,8 @@ def main():
     check("personality insertion labels are English", t_personality_labels)
     check("Arcana rewards begin in English", t_arcana_reward_starts)
     check("expanded dialogue redirects", t_expanded_redirects)
+    check("typed answers match their dialogue", t_typed_answers)
+    check("BPS patches use the published format", t_bps_format)
     check("dungeon and form notices", t_field_notices)
     check("battle command layout", t_battle_commands)
     check("Secret Memo heading and locations", t_secret_memo)

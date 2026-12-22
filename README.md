@@ -4,9 +4,10 @@ Unofficial English fan translation of **Tales of Phantasia: Narikiri Dungeon** (
 The game was released only in Japan; every menu, dialogue line and battle term is translated here.
 This repository holds the source text, build tools and patch notes - no game data.
 
-- **Current release candidate:** RC1, 4 MiB VWF build
+- **Current release candidate:** RC2, 4 MiB VWF build
+- **Optional addon:** faster text and battles, automatic running - [`docs/qol-addon.md`](docs/qol-addon.md)
 - **Stable 2 MiB patch:** Beta42
-- **Status and release notes:** [`docs/release-notes-rc1.md`](docs/release-notes-rc1.md)
+- **Status and release notes:** [`docs/release-notes-rc2.md`](docs/release-notes-rc2.md)
 
 **Just want to play?** Download a patch from [Releases](../../releases), or build one from your own dump with the
 [build steps](#build-your-own-patched-rom) below.
@@ -36,21 +37,24 @@ The full gallery is also in [`docs/screenshots/rc1/`](docs/screenshots/rc1/).
 
 | Release | ROM | ROM SHA-1 | Patch |
 | --- | --- | --- | --- |
-| **RC1** (current, 4 MiB VWF) | `build/topnd_en_rc1.gbc` | `4277beffbb331644c6acefbad482c8b7569bf6b9` | `dist/Narikiri Dungeon GBC English RC1.bps` |
-| **Beta42** (stable, 2 MiB classic) | `build/topnd_en_beta42.gbc` | `CDC37A895A58987AFAA97723C5F7F1957B6A330A` | `dist/Narikiri Dungeon GBC English Beta42.bps` / `.ips` |
+| **RC2** (current, 4 MiB VWF) | `build/topnd_en_rc2.gbc` | `ee912a3bb7e315d549818a24cfd2686afd9afa11` | `dist/Narikiri Dungeon GBC English RC2.bps` |
+| RC1 (4 MiB VWF) | `build/topnd_en_rc1.gbc` | `4277beffbb331644c6acefbad482c8b7569bf6b9` | patch file unusable, see below |
+| **Beta42** (stable, 2 MiB classic) | `build/topnd_en_beta42.gbc` | `CDC37A895A58987AFAA97723C5F7F1957B6A330A` | `dist/Narikiri Dungeon GBC English Beta42.ips` |
 
 Patch details:
 
-| | RC1 | Beta42 |
+| | RC2 | Beta42 |
 | --- | --- | --- |
-| Patch SHA-1 | `113ff12731993a7326bb57f1989a8a3bbded53ae` (478,470 B) | BPS `05bdbb1d7cefa1646d16d89022afe8694f62e3b9` / IPS `4055af21be215c048929b75d1c14d35e1b013863` |
+| Patch SHA-1 | `77fa2699970f6724da393c54501defcc9ddbe35c` (197,124 B) | IPS `4055af21be215c048929b75d1c14d35e1b013863` |
 | Applies to | 2 MiB Japanese dump, SHA-1 `ef322f4160ceebd8da67758ebd73225190af6d23` | same dump |
-| Result | 4 MiB ROM, byte-identical to `build/topnd_en_rc1.gbc` | 2 MiB ROM, byte-identical to `build/topnd_en_beta42.gbc` |
-| Format | BPS only - IPS cannot express a 2 MiB-to-4 MiB expansion | BPS (preferred) or IPS |
+| Result | 4 MiB ROM, byte-identical to `build/topnd_en_rc2.gbc` | 2 MiB ROM, byte-identical to `build/topnd_en_beta42.gbc` |
+| Format | BPS only - IPS cannot express a 2 MiB-to-4 MiB expansion | IPS |
 
-- Apply `dist/Narikiri Dungeon GBC English RC1.bps` (identical to `dist/Narikiri-Dungeon-English-VWF-2026-12-15.bps`)
-  to a clean dump with any BPS patcher. The patch verifies both CRCs and expands the ROM to 4 MiB.
-- For IPS-only tools or a smaller ROM, use `dist/Narikiri Dungeon GBC English Beta42.bps` or `.ips`.
+- Apply `dist/Narikiri Dungeon GBC English RC2.bps` to a clean dump with a BPS patcher. The patch verifies both CRCs
+  and expands the ROM to 4 MiB. The QOL addon, if wanted, is applied to the result.
+- **The `.bps` files of RC1 and Beta1-Beta42 were written in a non-standard format and do not work in normal patchers**
+  (D52). The Beta `.ips` files are not affected.
+- For IPS-only tools or a smaller ROM, use `dist/Narikiri Dungeon GBC English Beta42.ips`.
 - Keep a copy of your battery save before switching builds, and cold boot after patching.
 - Do not share patched ROMs; only patches are distributed here.
 
@@ -65,7 +69,13 @@ Patch details:
 | Change menu | English list and encyclopedia pages (`CHG`, `ON RM SEE`, `WEAR ESC`, `SKILLS`, `GOT`, `CP`, stats) |
 | Battle vocabulary | 544 enemy/attack/magic/move names across 858 repointed records; English battle item panel |
 | Glyph census | 95 census kana runs: 17 live English, **0 live Japanese**, 78 not drawn; 0 live Japanese runs outside |
-| Verification | `tools/check.py` **47/47** including cold boot; `check_rom.py` ok; RC1 BPS round-trip byte-identical |
+| Verification | `tools/check.py` **49/49** including cold boot; RC2 BPS checked with a second, specification-based decoder |
+
+### Changes in RC2
+
+Full list in [`docs/release-notes-rc2.md`](docs/release-notes-rc2.md): 256 reviewed lines, corrected costume recipes,
+English typed quiz answers, unclipped costume names, no kana marks on the keyboard, and a patch file in the real BPS
+format.
 
 ### Changes in RC1
 
@@ -139,15 +149,15 @@ python -X utf8 tools/build.py
 # Optional: build only the 2 MiB classic base (for Beta42/structural checks)
 python -X utf8 tools/build_classic.py
 
-# Run the 47 checks (text, slots, boot, menus, title art, battle names, VWF, etc.)
+# Run the 49 checks (text, slots, boot, menus, title art, battle names, VWF, etc.)
 python -X utf8 tools/check.py
 
-# Snapshot RC1 (main 4 MiB VWF build) and Beta42 (2 MiB classic base)
-python -X utf8 tools/snapshot_build.py 1
-python -X utf8 tools/make_bps.py --target build/topnd_en_rc1.gbc --out "dist/Narikiri Dungeon GBC English RC1.bps"
+# Snapshot RC2 (main 4 MiB VWF build) and write its patch
+python -X utf8 tools/snapshot_build.py 2
+python -X utf8 tools/make_bps.py --target build/topnd_en_rc2.gbc --out "dist/Narikiri Dungeon GBC English RC2.bps"
 
-python -X utf8 tools/snapshot_build.py 42 --label beta
-python -X utf8 tools/make_bps.py --target build/topnd_en_beta42.gbc --out "dist/Narikiri Dungeon GBC English Beta42.bps"
+# Optional QOL addon patches for RC2
+python -X utf8 tools/build_qol.py --source build/topnd_en_rc2.gbc --bps 2
 ```
 
 Release snapshots are kept as `build/topnd_en_rcNN.gbc` for release candidates and `build/topnd_en_betaNN.gbc` for

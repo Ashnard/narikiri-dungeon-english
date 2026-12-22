@@ -501,6 +501,12 @@ for _at, _kana, _ascii, _label in _NAME_KEY_ROWS:
     BYTES.append((_at, bytes.fromhex(_kana), bytes.fromhex(_ascii), "name-entry key codes: " + _label + " (copy 1)"))
     BYTES.append((_at + 0x91, bytes.fromhex(_kana), bytes.fromhex(_ascii), "name-entry key codes: " + _label + " (copy 2)"))
 
+# The keyboard's two leftover kana-mark keys (right side, row 3) typed 0xA5 and 0xA4, codes no English answer uses.
+# They become blank space keys: four code rows, and the pair of tile numbers 0x42/0x43 the screen writes for them.
+for _at in (0x239A9, 0x239F0, 0x23A3A, 0x23A81):
+    BYTES.append((_at, bytes.fromhex("a5 a4"), b"  ", "name-entry kana-mark keys -> space"))
+BYTES.append((0x23944, bytes.fromhex("3e 42 22 3c"), bytes.fromhex("3e 00 22 00"), "name-entry kana-mark tiles -> blank"))
+
 # Small in-place text swaps: a page tab or similar label drawn from its own glyph list, where the box already has a
 # fixed number of cells. `old` must match the Japan dump exactly and the English must have the same glyph count, so
 # nothing moves - the same tiles simply render different characters.
@@ -764,7 +770,7 @@ STATS_DETAIL = {
         (0x11C7B, b"\x05\xae\xa8\xf9\xad\x89", "D2 D3 D4 D0 DC", "a-to-ik-tsu -> NEXT"),
         (0x11C34, b"\x06\xac\xa3\xa7\xad\x9a\x9d", "D2 D5 D6 D7 D8 D3", "mi-ju-ku-mo-no -> NOVICE"),
         (0x11C84, b"\x08\xa3\x93\xaa\xf9\x96\xf9\x96\x93", "D9 D7 DA D3 DC D4 DB", "ji-n-se-i-ke-i-ke-n -> LIFE XP (7 cells)"),
-        (0x11C77, b"\x03\xb8\xb9\xfc", "D0 DD D2", "na-ri-<icon> -> TRN (narikiri gauge, 3 cells)"),
+        (0x11C77, b"\x03\xb8\xb9\xfc", "D3 D4 DB", "EXP, as in the dump (its own three tiles are reused above)"),
         # Row 14's other requirement label: `ke-i-ta-i-re-be-ru` = けいたいレベル, drawn at row 14 col 11 when the form
         # needs a LEVEL instead of experience (bank 12 CPU 0x5698 checks the form record's first byte against 3).
         (0x11C66, b"\x07\x96\xf9\xa6\xf9\xb3\xb4\xb5", "DA D5 DD DE DC D9 D6", "ke-i-ta-i level -> FORM LV"),

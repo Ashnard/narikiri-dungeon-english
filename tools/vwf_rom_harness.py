@@ -259,6 +259,9 @@ def dynamic_label_strings(image: bytes | bytearray,
             encoded_control = 0x050000 | (control_class << 8) | selector
             table[encoded_control] = (text, sum(widths[char] for char in text))
     for encoded_control, source_at in DYNAMIC_FIXED_CONTROLS.items():
+        if source_at >= 0x25554:  # costume names 1 and 2: costume_names.py moves them, so follow the table.
+            entry = 0x25354 + 2 * (encoded_control - 0x05D8)
+            source_at = bank_start + int.from_bytes(image[entry:entry + 2], "little") - 0x4000
         terminator = image.find(b"\0", source_at)
         if terminator <= source_at:
             continue
@@ -652,6 +655,9 @@ def prepare_full_translation(image: bytearray, source: bytes) -> tuple[bytearray
     import form_descriptions
     description_rows = form_descriptions.entries(source)
     description_addresses = {off for _table, off in description_rows}
+    # costume_names.py repacks these strings; the translation rows only document the original slots.
+    import costume_names
+    repacked_name_rows = costume_names.string_addresses(source)
     # These records carry a two-byte type prefix ("1 " / "2 "), while the
     # SKL screen also addresses their English body directly at +2. The manual
     # translation intentionally writes that body so both readers get the same
@@ -777,7 +783,7 @@ def prepare_full_translation(image: bytearray, source: bytes) -> tuple[bytearray
             continue
         slot = end - address
         if image[address:address + len(original)] != original or image[address + len(original)] != 0:
-            if address in description_addresses:
+            if address in description_addresses or address in repacked_name_rows:
                 counts["native_fixed_layout"] += 1
                 continue
             if (image[address:address + 2] in (b"1 ", b"2 ") and

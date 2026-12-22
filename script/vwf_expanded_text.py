@@ -1295,3 +1295,7 @@ ENTRIES = {
         "...YOU TWO, THANK YOU.|PLEASE TAKE THIS...|"
     ),
 }
+
+from vwf_review_text import REVIEW_ENTRIES  # noqa: E402
+
+ENTRIES.update(REVIEW_ENTRIES)      # an address already above keeps its place, so earlier payloads stay in order
