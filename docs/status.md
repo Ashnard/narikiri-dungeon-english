@@ -51,7 +51,6 @@ that is no longer in the repository; the comment itself holds what still matters
 ## To do
 
 - `.bps` files made before RC2 are not standard BPS (D52). Do not hand them out; withdraw any that were.
-- The README's screenshots are from RC1, except the title and the story dialogue.
 
 ## Not verified
 

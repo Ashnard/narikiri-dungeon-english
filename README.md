@@ -7,9 +7,9 @@ the quiz are all in English, with a proportional font for the dialogue.
 
 | | | |
 |:---:|:---:|:---:|
-| ![Title screen](docs/screenshots/rc4/01_title.png) | ![Story dialogue](docs/screenshots/rc4/02_story.png) | ![Olive Village](docs/screenshots/rc1/05_village_olive.png) |
-| ![World map](docs/screenshots/rc1/06_world_map.png) | ![Pause menu](docs/screenshots/rc1/08_pause_menu.png) | ![Costume page](docs/screenshots/rc1/10_costume_info.png) |
-| ![Shop](docs/screenshots/rc1/12_shop_menu.png) | ![Witch Tower](docs/screenshots/rc1/11_tower_dungeon.png) | ![Accessory stats](docs/screenshots/rc1/15_accessory_stats.png) |
+| ![Title screen](docs/screenshots/rc4/01_title.png) | ![Story dialogue](docs/screenshots/rc4/02_story.png) | ![Olive Village](docs/screenshots/rc4/03_village.png) |
+| ![World map](docs/screenshots/rc4/04_world_map.png) | ![Battle against Arche](docs/screenshots/rc4/05_battle.png) | ![Status page](docs/screenshots/rc4/06_status.png) |
+| ![Costume book](docs/screenshots/rc4/07_costume_book.png) | ![Costume shop](docs/screenshots/rc4/08_shop.png) | ![Witch Tower](docs/screenshots/rc4/09_witch_tower.png) |
 
 ## How to patch
 

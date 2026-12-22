@@ -1,6 +1,6 @@
 # Screenshots
 
-- `rc4/` - the title and story dialogue at RC4; used by the main `README.md`.
-- `rc1/` - the 4 MiB build, taken at RC1; some are used by the main `README.md`. The font and wording changed since, so
-  retake them before a final release.
+- `rc4/` - the showcase in the main `README.md`, taken at RC4 (480x432, three times the Game Boy's size). For `05_battle`
+  the kana names of a Japanese save were replaced in memory with the default English names.
+- `rc1/` - taken at RC1, with the old capital font. Kept for `docs/decisions.md` and `tools/research/font_mock.py`.
 - `37`, `41`, `47` - evidence for `docs/re/name-entry.md` and `docs/fonts.md`.
