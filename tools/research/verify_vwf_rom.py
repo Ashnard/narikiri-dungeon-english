@@ -103,7 +103,7 @@ def main() -> int:
             border_before = read_border()
             border_tile_f0_before = bytes(pb.memory[0x8F00:0x8F10])
         active_vwf_flush = True
-        expansions.append((pb.memory[harness.LINE], bytes(pb.memory[0xD400:0xD600])))
+        expansions.append((pb.memory[harness.LINE], bytes(pb.memory[harness.LINE_TILES:harness.LINE_TILES + 0x200])))
 
     pb.hook_register(0x80, FLUSH_HOOK := (harness.FLUSH_ADDR + harness.FLUSH_LABELS["queue"]), queue_built, None)
     flush_return = harness.FLUSH_ADDR + len(harness.live_flush_routine()) - 1
@@ -132,9 +132,9 @@ def main() -> int:
             executor_events.append({"pc": pb.register_file.PC, "hl": hl,
                                     "source": f"{source:04X}",
                                     "queue": (pb.memory[0xC748] | (pb.memory[0xC749] << 8))})
-        if active_vwf_flush and 0xD400 <= source < 0xD600 and not (source & 0x0F):
+        if active_vwf_flush and 0 <= source - harness.LINE_TILES < 0x200 and not (source & 0x0F):
             sources.add(source)
-            if source == 0xD5E0:
+            if source == harness.LINE_TILES + 0x1E0:
                 waiting_for_copy = True
 
     def tile_copy_done(_):
@@ -181,7 +181,7 @@ def main() -> int:
         snap[2][2:17] == list(range(0xF1, 0x100)) for snap in snapshots[:len(harness.TEXT_PAGES)]))
     borders_match = (border_before is not None and len(snapshots) >= len(harness.TEXT_PAGES) and
                      all(snap[3] == border_before for snap in snapshots[:len(harness.TEXT_PAGES)]))
-    expected_sources = set(range(0xD400, 0xD5F0, 16))
+    expected_sources = set(range(harness.LINE_TILES, harness.LINE_TILES + 0x1F0, 16))
     mismatch_first = [i for i, (a, b) in enumerate(zip(first_page, expected_fixture_tiles[0])) if a != b]
     mismatch_second = [i for i, (a, b) in enumerate(zip(second_page, expected_fixture_tiles[1])) if a != b]
     mismatch_third = [i for i, (a, b) in enumerate(zip(third_page, expected_fixture_tiles[2])) if a != b]

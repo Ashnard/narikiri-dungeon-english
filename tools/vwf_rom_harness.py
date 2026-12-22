@@ -58,15 +58,23 @@ STANDARD_TILE_IDS_ADDR = 0x5900
 VWF_WRAM_BANK = 2
 COPY_WRAPPER_ADDR = 0x7A00
 COPY_CALL_SITE = 0x4D0A
-PAGE_ACTIVE = 0xD2FC
-PAGE_CHECKED = 0xD2FD
-MARKER_SOURCE_BANK = 0xD2FB
-PAGE_DRAWN = 0xD2FA
+RAM_INIT_ADDR = 0x7A50              # bank 1; tools/build_qol.py puts a cave at 7A28-7A3F
+RAM_INIT_CALL_SITE = 0x4044         # CALL 0650: the boot code fills C000-DFFF with AA
+# The original Game Boy has no WRAM banks: "bank 2" is the game's own RAM there. Everything the renderer keeps must
+# therefore stay inside DA00-DE7F, which the game never uses in either mode (docs/re/vwf.md, "Renderer RAM").
+LINE_BITMAP = 0xDA00                # two 16x8-byte line bitmaps, page aligned
+LINE_TILES = 0xDB00                 # DB00-DCFF: the same lines as 32 tiles
+RENDERER_VARS = 0xDDE0              # DDE0-DDFF: all the variables below, cleared at boot
+RENDERER_VARS_SIZE = 0x20
+PAGE_ACTIVE = 0xDDFC
+PAGE_CHECKED = 0xDDFD
+MARKER_SOURCE_BANK = 0xDDFB
+PAGE_DRAWN = 0xDDFA
 PAGE_BITMAP = PAGE_DRAWN
-PAGE_NAME_CONTROL = 0xD2FE
-PAGE_NAME_SEEN = 0xD2F7
-PAGE_NAME_LINE = 0xD2F8
-PAGE_NAME_PEN = 0xD2FF
+PAGE_NAME_CONTROL = 0xDDFE
+PAGE_NAME_SEEN = 0xDDF7
+PAGE_NAME_LINE = 0xDDF8
+PAGE_NAME_PEN = 0xDDFF
 MARKER_BASE = 0x204000
 MARKER_SIZE = 0x40000
 MAX_INPUT_NAME_CHARS = 4
@@ -141,16 +149,16 @@ VWF_NATIVE_PAGE_STARTS: set[int] = set()
 # lands on the beginning of its translated page, including the consumed space
 # after each 0x02 page control.
 VWF_PRESERVE_LAYOUT_ROWS = {0x09C3D9, 0x09C3E9, 0x09C404}
-PEN = 0xD0F0
-LINE = 0xD0F1
-WIDTH = 0xD0F2
-ROW_COUNT = 0xD0F3
-GLYPH_ROW = 0xD0F4
-SHIFTED = 0xD0F5
-CHAR_CODE = 0xD0F6
-GLYPH_ID = 0xD0F7
-WORD_WIDTH = 0xD0F8
-NAME_END = 0xD0F9
+PEN = 0xDDE0
+LINE = 0xDDE1
+WIDTH = 0xDDE2
+ROW_COUNT = 0xDDE3
+GLYPH_ROW = 0xDDE4
+SHIFTED = 0xDDE5
+CHAR_CODE = 0xDDE6
+GLYPH_ID = 0xDDE7
+WORD_WIDTH = 0xDDE8
+NAME_END = 0xDDE9
 ASM_LABELS: dict[str, int] = {}
 FLUSH_LABELS: dict[str, int] = {}
 DISPATCH_LABELS: dict[str, int] = {}
@@ -1202,7 +1210,7 @@ def live_glyph_routine(measure_addr: int = 0x3F1F,
         a.jr(0x20, "sync_line")
         a.label("start_page")
         a.emit(0x3E, 0x01, 0xEA, page_flag_addr & 0xFF, page_flag_addr >> 8,
-               0x21, 0x00, 0xD3, 0x01, 0x00, 0x01)
+               0x21, 0x00, LINE_BITMAP >> 8, 0x01, 0x00, 0x01)
         a.label("clear_bitmap")
         a.emit(0xAF, 0x22, 0x0B, 0x78, 0xB1)
         a.jr(0x20, "clear_bitmap")
@@ -1216,7 +1224,7 @@ def live_glyph_routine(measure_addr: int = 0x3F1F,
         a.jr(0x20, "sync_line")
         a.emit(0xFA, 0x05, 0xC7, 0xB7)
         a.jr(0x20, "sync_line")
-        a.emit(0x21, 0x00, 0xD3, 0x01, 0x00, 0x01)
+        a.emit(0x21, 0x00, LINE_BITMAP >> 8, 0x01, 0x00, 0x01)
         a.label("clear_bitmap")
         a.emit(0xAF, 0x22, 0x0B, 0x78, 0xB1)
         a.jr(0x20, "clear_bitmap")
@@ -1304,7 +1312,7 @@ def live_glyph_routine(measure_addr: int = 0x3F1F,
     a.emit(0x3E, 0x08, 0xEA, ROW_COUNT & 0xFF, ROW_COUNT >> 8,
            0xFA, PEN & 0xFF, PEN >> 8, 0xE6, 0x07)
     a.emit(0xFA, PEN & 0xFF, PEN >> 8, 0xCB, 0x3F, 0xCB, 0x3F, 0xCB, 0x3F, 0x5F,
-           0x16, 0xD3, 0xFA, LINE & 0xFF, LINE >> 8, 0xB7)
+           0x16, LINE_BITMAP >> 8, 0xFA, LINE & 0xFF, LINE >> 8, 0xB7)
     a.jr(0x28, "blit_row")
     a.emit(0x7B, 0xC6, 0x80, 0x5F)
     a.label("blit_row")
@@ -1494,7 +1502,7 @@ def marker_check_routine(expanded_bank: int | None = None) -> bytes:
     a.jr(0x28, "active_keep")
     a.emit(0x3E, 0x5A, 0xEA, PAGE_ACTIVE & 0xFF, PAGE_ACTIVE >> 8,
            0xAF, 0xEA, PAGE_DRAWN & 0xFF, PAGE_DRAWN >> 8,
-           0x21, 0x00, 0xD3, 0x01, 0x00, 0x01)
+           0x21, 0x00, LINE_BITMAP >> 8, 0x01, 0x00, 0x01)
     a.label("clear_page_bitmap")
     a.emit(0xAF, 0x22, 0x0B, 0x78, 0xB1)
     a.jr(0x20, "clear_page_bitmap")
@@ -1511,14 +1519,14 @@ def marker_check_routine(expanded_bank: int | None = None) -> bytes:
 
 
 def display_copy_wram_wrapper() -> bytes:
-    """Select WRAM bank 2 only for VWF tile sources in D400..D5FF."""
+    """Select WRAM bank 2 only for VWF tile sources (LINE_TILES, two pages)."""
     a = Asm(COPY_WRAPPER_ADDR)
     # Preserve the caller's SVBK: VBlank may interrupt the dispatcher while
     # it is using bank 2, so restoring a hard-coded bank 1 corrupts page state.
     a.emit(0xC5, 0xE5, 0xF0, 0x70, 0xE6, 0x07, 0x47,
-           0x23, 0x23, 0x23, 0x7E, 0xFE, 0xD4)
+           0x23, 0x23, 0x23, 0x7E, 0xFE, LINE_TILES >> 8)
     a.jr(0x28, "copy_bank2")
-    a.emit(0xFE, 0xD5)
+    a.emit(0xFE, (LINE_TILES >> 8) + 1)
     a.jr(0x28, "copy_bank2")
     a.emit(0x3E, 0x01, 0xE0, 0x70)
     a.jr(0x18, "copy_selected")
@@ -1526,6 +1534,24 @@ def display_copy_wram_wrapper() -> bytes:
     a.emit(0x3E, VWF_WRAM_BANK, 0xE0, 0x70)
     a.label("copy_selected")
     a.emit(0xE1, 0xCD, 0xF8, 0x15, 0xF5, 0x78, 0xE0, 0x70, 0xF1, 0xC1, 0xC9)
+    return a.resolve()
+
+
+def ram_init_routine() -> bytes:
+    """Do the boot code's RAM fill, then clear the renderer's variables.
+
+    On the original Game Boy the fill leaves AA in them, which reads as "a name was just inserted" on the first page.
+    In colour mode they are in bank 2, which nothing else clears.
+    """
+    a = Asm(RAM_INIT_ADDR)
+    a.emit(0xCD, 0x50, 0x06)
+    a.select_wram(VWF_WRAM_BANK)
+    a.emit(0x21, RENDERER_VARS & 0xFF, RENDERER_VARS >> 8, 0x06, RENDERER_VARS_SIZE, 0xAF)
+    a.label("clear")
+    a.emit(0x22, 0x05)
+    a.jr(0x20, "clear")
+    a.select_wram(1)
+    a.emit(0xC9)
     return a.resolve()
 
 
@@ -1885,9 +1911,9 @@ def live_flush_routine() -> bytes:
                0x78, 0xCB, 0x3F, 0xCB, 0x3F, 0xCB, 0x3F, 0xC6, 0x98, 0x22,
                0xD1, 0xC1)
 
-    a.emit(0xF3, 0x11, 0x00, 0xD4, 0x0E, 0x00)
+    a.emit(0xF3, 0x11, 0x00, LINE_TILES >> 8, 0x0E, 0x00)
     a.label("top_tile")
-    a.emit(0x79, 0x6F, 0x26, 0xD3, 0x06, 0x08)
+    a.emit(0x79, 0x6F, 0x26, LINE_BITMAP >> 8, 0x06, 0x08)
     a.label("top_row")
     a.emit(0x7E, 0x12, 0x13, 0x12, 0x13, 0x7D, 0xC6, 0x10, 0x6F, 0x05)
     a.jr(0x20, "top_row")
@@ -1895,13 +1921,13 @@ def live_flush_routine() -> bytes:
     a.jr(0x20, "top_tile")
     a.emit(0x0E, 0x00)
     a.label("bottom_tile")
-    a.emit(0x79, 0xC6, 0x80, 0x6F, 0x26, 0xD3, 0x06, 0x08)
+    a.emit(0x79, 0xC6, 0x80, 0x6F, 0x26, LINE_BITMAP >> 8, 0x06, 0x08)
     a.label("bottom_row")
     a.emit(0x7E, 0x12, 0x13, 0x12, 0x13, 0x7D, 0xC6, 0x10, 0x6F, 0x05)
     a.jr(0x20, "bottom_row")
     a.emit(0x0C, 0x79, 0xFE, 0x10)
     a.jr(0x20, "bottom_tile")
-    a.emit(0x21, STREAM_WRAM & 0xFF, STREAM_WRAM >> 8, 0x11, 0x00, 0xD4, 0x0E, 0x00)
+    a.emit(0x21, STREAM_WRAM & 0xFF, STREAM_WRAM >> 8, 0x11, 0x00, LINE_TILES >> 8, 0x0E, 0x00)
     a.label("queue")
     # Resolve this slot through the standard E0..EF/F1..FF dialogue tile table.
     a.emit(0xE5, 0xD5, 0x79, 0x6F, 0x26, 0x59, 0x7E)
@@ -2063,6 +2089,7 @@ def build_full_translated(english_path: Path, output_path: Path) -> dict[str, ob
     marker_stub = marker_read_stub()
     dispatch_code = full_dispatch_routine()
     copy_wrapper = display_copy_wram_wrapper()
+    ram_init = ram_init_routine()
     if len(glyph_code) > FLUSH_ADDR - ROUTINE_ADDR:
         raise SystemExit(f"glyph routine overlaps page flush code ({len(glyph_code)} bytes)")
     if FLUSH_ADDR + len(flush_code) > 0x4800:
@@ -2100,6 +2127,12 @@ def build_full_translated(english_path: Path, output_path: Path) -> dict[str, ob
     if any(source[COPY_WRAPPER_ADDR:COPY_WRAPPER_ADDR + len(copy_wrapper)]) or any(
             english[COPY_WRAPPER_ADDR:COPY_WRAPPER_ADDR + len(copy_wrapper)]):
         raise SystemExit("WRAM-aware display-copy wrapper cave is occupied")
+    if COPY_WRAPPER_ADDR + len(copy_wrapper) > RAM_INIT_ADDR:
+        raise SystemExit("display-copy wrapper overlaps the renderer RAM init")
+    for image in (source, english):
+        if (image[RAM_INIT_CALL_SITE:RAM_INIT_CALL_SITE + 3] != bytes.fromhex("CD 50 06") or
+                any(image[RAM_INIT_ADDR:RAM_INIT_ADDR + len(ram_init)])):
+            raise SystemExit("boot RAM fill or the renderer RAM init cave changed")
     for at, count, label in ((hook_sites["wrap"], 7, "wrap hook"),
                              (hook_sites["glyph"], 3, "glyph hook"),
                              (hook_sites["control"], 3, "control hook"),
@@ -2115,6 +2148,8 @@ def build_full_translated(english_path: Path, output_path: Path) -> dict[str, ob
     import menu_names
     full_names = menu_names.apply(rom, source, (lookup, widths, widths_ascii, glyphs))
     rom[COPY_WRAPPER_ADDR:COPY_WRAPPER_ADDR + len(copy_wrapper)] = copy_wrapper
+    rom[RAM_INIT_ADDR:RAM_INIT_ADDR + len(ram_init)] = ram_init
+    rom[RAM_INIT_CALL_SITE:RAM_INIT_CALL_SITE + 3] = bytes((0xCD, RAM_INIT_ADDR & 0xFF, RAM_INIT_ADDR >> 8))
     marker_bits, text_stats = prepare_full_translation(rom, source)
     if text_stats["base_differences"]:
         raise SystemExit(

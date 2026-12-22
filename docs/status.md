@@ -15,6 +15,8 @@ that is no longer in the repository; the comment itself holds what still matters
 
 ## Since RC3, not released (D56, D57, D58)
 
+- **Fixed: stray dots over dialogue on the original Game Boy** (not Color), also in RC3. The text renderer shared memory with
+  the game there (`docs/re/vwf.md`, "Renderer RAM"). Tested: the first 40 pages, same text tiles as in colour mode.
 - **Names are spelled out**: item and skill lists show full names (`Demon Sword`, `Stubborn Badge`), and so do costumes
   (`Fire Swordsman`), monsters (`Needle Shell`) and battle messages (`Attack up`). The battle message box fits its text.
 - **Fixed: battle messages with a name** ran together in RC3 (`APPLE GELSTOLE`), and small letters in them came out as kana

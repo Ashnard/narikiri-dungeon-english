@@ -300,7 +300,7 @@ def main() -> int:
         if flush_active:
             hl = pb.register_file.HL
             source = pb.memory[hl + 2] | (pb.memory[hl + 3] << 8)
-            if source == 0xD5E0:
+            if source == harness.LINE_TILES + 0x1E0:
                 waiting_for_final_tile = True
 
     def copy_done(_):

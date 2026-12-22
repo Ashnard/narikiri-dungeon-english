@@ -64,7 +64,7 @@ def capture(pb, label, report):
                  "checked": pb.memory[harness.PAGE_CHECKED],
                  "drawn": pb.memory[harness.PAGE_DRAWN],
                  "line": pb.memory[harness.LINE], "pen": pb.memory[harness.PEN],
-                 "bitmap_nonzero": sum(value != 0 for value in pb.memory[0xD300:0xD400])}
+                 "bitmap_nonzero": sum(value != 0 for value in pb.memory[harness.LINE_BITMAP:harness.LINE_BITMAP + 0x100])}
     pb.memory[0xFF70] = old_svbk or 1
     tm = pb.tilemap_background
     border = {str(row): [tm.tile_identifier(col, row) for col in range(20)]
@@ -254,7 +254,7 @@ def main():
                                 "hl": pb.register_file.HL,
                                 "de": (pb.register_file.D << 8) | pb.register_file.E,
                                 "bc": (pb.register_file.B << 8) | pb.register_file.C,
-                                "stream_head": bytes(pb.memory[0xD400:0xD420]).hex()})
+                                "stream_head": bytes(pb.memory[harness.LINE_TILES:harness.LINE_TILES + 0x20]).hex()})
     pb.hook_register(0x80, harness.FLUSH_ADDR + harness.FLUSH_LABELS["queue"], flush_queue, None)
     for label in ("wrap_entry", "wrap_vwf", "glyph_entry", "stock_glyph", "page_entry",
                   "stock_page", "term_entry", "native_terminator"):

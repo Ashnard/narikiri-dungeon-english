@@ -234,9 +234,19 @@ bitmap of the line and re-emits only the tiles a new glyph touched.
 | glyph bitmaps, 1 bit per pixel, 8 rows, left-aligned to the pen | font bank (new ROM bank `0x80`) | 59 glyphs x 8 B = 472 B |
 | advance per glyph, 1 byte | same bank, right after | 59 B |
 | charset (glyph order) | build-time only (`work/vwf/charset.txt`) | - |
-| line 1 bitmap: 16 bytes per row x 8 rows | WRAM (candidate `0xD300`, to be re-verified per scene) | 128 B |
-| line 2 bitmap | +0x80 | 128 B |
-| pen x per line, current tile, dirty flags | +0x100 | ~8 B |
+| line 1 bitmap: 16 bytes per row x 8 rows | WRAM `0xDA00` | 128 B |
+| line 2 bitmap | `0xDA80` | 128 B |
+| both lines as 32 2bpp tiles | `0xDB00`-`0xDCFF` | 512 B |
+| pen, line, page flags | `0xDDE0`-`0xDDFF`, cleared at boot | 32 B |
+
+### Renderer RAM
+
+In colour mode these addresses are in WRAM bank 2. **The original Game Boy has no WRAM banks**, so there the same
+addresses are the game's own RAM. Up to RC3 the buffers sat at `D0F0`, `D2F7`-`D5FF`: on a DMG the game's lists showed up
+as dots over the text, and the renderer overwrote game variables around `D484`. So keep renderer data inside
+`DA00`-`DE7F` (free part: `DD00`-`DDDF`, `DE00`-`DE7F`). The boot code fills RAM with `AA`; `D957`-`DE7F` still held it
+in all 2,395 savestates in `work/`, and the only code found using any of it is bank `0B` (`D957`-`D95D`) and bank `0D`
+(`D981`-`D9F0`). The fill's `AA` would read as set flags, so `ram_init_routine` (bank 1 `7A50`) clears the variables after it.
 
 Each line bitmap is 1 bit per pixel, **16 bytes per row** (128 px), ink = 1. Line two uses only its first 15 tiles
 (120 px) so tile `F0` remains owned by the game. The bitmap is expanded to 2bpp only when a tile is
