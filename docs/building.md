@@ -16,7 +16,7 @@ Run from the repository root, with `work/pylibs` on `PYTHONPATH` for the check:
 ```sh
 python -X utf8 tools/check_rom.py    # is the dump the right one?
 python -X utf8 tools/build.py        # build/topnd_en_vwf.gbc
-python -X utf8 tools/check.py        # 50 checks, including a cold boot
+python -X utf8 tools/check.py        # 51 checks, including a cold boot
 ```
 
 `tools/build.py` first makes a 2 MiB ROM with the original font, `build/topnd_en.gbc`, then adds the variable-width
@@ -26,6 +26,7 @@ renderer. The 2 MiB ROM is only an intermediate step.
 | --- | --- |
 | `tools/qa_routes.py --list`, `--route NAME` | drive scripted screens in the emulator; output in `work/qa/routes/` |
 | `tools/research/audit_vwf_fallbacks.py` | list dialogue pages that do not fit their box |
+| `tools/dialogue_case.py` | print every dialogue line in upper and lower case, as the build writes it |
 | `tools/restore_pages.py` | report page-break repairs; `--apply` writes `script/page_breaks.txt` |
 | `tools/clean.py` | list rebuildable files; `--yes` deletes them, keeping saves, savestates and release ROMs |
 

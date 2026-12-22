@@ -22,8 +22,8 @@ Sources, in order of authority:
   characters in the released variable-width build.
 
 ## Style rules
-- **Uppercase only.** The font has no lowercase glyphs (`docs/re/text.md`): English must be written in capitals, like
-  every English string the game ships ("PUSH START", "NAMCO", "OLIVE VILLAGE"). Lowercase renders as garbage.
+- **Write the scripts in capitals.** Menus use the game's own font, which has no lowercase (`docs/re/text.md`). The build
+  turns dialogue into upper and lower case (D56). A new name needs an entry in `script/casing.py`, or it loses its capital.
 - Punctuation map: 「」 -> "...", 『』 -> '...', ・・・ -> ..., ！？ -> !?, 、 -> , (or drop), ー -> - where it is a
   long vowel in a borrowed word.
 - Two lines per dialogue page; a page break is a stored control code and every line break is a stored `0x0D`, so keep

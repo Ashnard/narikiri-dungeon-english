@@ -1,32 +1,10 @@
-"""build_lowercase_test.py: a separate test ROM with the opening scenes in upper and lower case (docs/fonts.md).
+"""Lines written by hand in upper and lower case, merged last into vwf_expanded_text.ENTRIES (these win).
 
-Reuses the main build's code with a bigger font: a-z sit on codes 0x61-0x7A and the apostrophe on 0x60. In the original
-font those codes are Japanese, so only text the variable-width renderer draws may use them. Every line below is redirected
-to the expanded-dialogue bank; all other text stays as in the main build. The main build and its work files are not touched.
-
-Known cost, to solve before a real release: a Japanese save whose party names use the kana on 0x60-0x7A would show
-Latin letters in dialogue.
-
-    python -X utf8 tools/research/build_lowercase_test.py    # needs build/topnd_en.gbc from tools/build.py
+Mostly the opening scenes, as approved in the lowercase test ROM (D56). Text in mixed case is used as it stands;
+capital text elsewhere goes through tools/dialogue_case.py. Same rules as vwf_expanded_text.py otherwise.
 """
-import sys
-from pathlib import Path
 
-ROOT = Path(__file__).resolve().parents[2]
-sys.path[:0] = [str(ROOT / "tools"), str(ROOT / "script")]
-
-import insert  # noqa: E402
-import make_font_vwf as font  # noqa: E402
-import vwf_expanded  # noqa: E402
-import vwf_expanded_text  # noqa: E402
-import vwf_rom_harness as harness  # noqa: E402
-
-BASE = ROOT / "build" / "topnd_en.gbc"
-OUTPUT = ROOT / "build" / "topnd_en_lowercase_test.gbc"
-WORK = ROOT / "work" / "vwf_lowercase"
-LOWER = "abcdefghijklmnopqrstuvwxyz"
-
-TEXT = {
+MIXED_ENTRIES = {
     # prologue
     0x0A1B0B: "Every child has great potential.|Children learn from their parents,|and grow by their example.|"
               "All are born angels, pure of heart.|Twins: a girl and a boy.|",
@@ -115,35 +93,6 @@ TEXT = {
               "Please dress {04D9} and {04DA}|in costumes.|",
     0x09C8E3: "Have you looked around|all of {04C005} yet?|",
     0x09C8FB: "All right, let's go.|Where should we go first?|",
+    # reworded once small letters and apostrophes were available
+    0x0895D5: "A model...|Not just outer beauty...|A person's charm matters...|",
 }
-
-
-def apply_expanded(rom, source, apply=vwf_expanded.apply):
-    """The redirect table only takes addresses that start a script row; allow the ones listed in TEXT as well."""
-    rows = insert.load_translations
-    insert.load_translations = lambda: rows() + [("", "", address, "", "") for address in TEXT]
-    try:
-        return apply(rom, source)
-    finally:
-        insert.load_translations = rows
-
-
-def main():
-    if not BASE.is_file():
-        raise SystemExit("build/topnd_en.gbc is missing: run tools/build.py first")
-    WORK.mkdir(parents=True, exist_ok=True)
-    font.OUT = harness.OUT = WORK
-    insert.ENGLISH.update({c: ord(c) for c in LOWER})
-    insert.ENGLISH["'"] = 0x60
-    plain = font.charset
-    font.charset = lambda: "".join(sorted(set(plain()) | set(LOWER)))
-    font.main()
-    # Entries keep their place in the bank; new lines go after the existing ones.
-    vwf_expanded_text.ENTRIES.update(TEXT)
-    vwf_expanded.apply = apply_expanded
-    report = harness.build_full_translated(BASE, OUTPUT)
-    print(f"{OUTPUT.relative_to(ROOT)}: {len(TEXT)} lines in mixed case, SHA-1 {report['vwf_output_sha1']}")
-
-
-if __name__ == "__main__":
-    main()

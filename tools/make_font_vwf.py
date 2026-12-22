@@ -42,7 +42,8 @@ def charset() -> str:
     for line in CORPUS.read_text(encoding="utf-8").splitlines():
         if line and not line.startswith("#") and "\t" in line:
             used |= set(line.split("\t", 1)[1])
-    used |= set(" ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789.,!?'-:/()&%+*=<>[]")
+    used |= set(" ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789.,!?'-:/()+=<>")
+    used -= set("&%*[]{}|")         # no game code draws them, and the table holds 254 glyphs with the kana
     used = {c for c in used if 0x20 <= ord(c) < 0x7F}
     used.update(SPECIAL_GLYPHS)
     return "".join(sorted(used))

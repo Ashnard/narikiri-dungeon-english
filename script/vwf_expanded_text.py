@@ -1296,6 +1296,8 @@ ENTRIES = {
     ),
 }
 
+from vwf_mixed_text import MIXED_ENTRIES  # noqa: E402
 from vwf_review_text import REVIEW_ENTRIES  # noqa: E402
 
 ENTRIES.update(REVIEW_ENTRIES)      # an address already above keeps its place, so earlier payloads stay in order
+ENTRIES.update(MIXED_ENTRIES)       # the opening scenes, written in upper and lower case

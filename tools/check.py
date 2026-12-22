@@ -1256,8 +1256,9 @@ def t_field_notices():
 
 def t_expanded_redirects():
     """Follow every production redirect, including the first stream after a bank rollover."""
+    import dialogue_case
     import vwf_expanded as ex
-    from vwf_expanded_text import ENTRIES
+    ENTRIES = dialogue_case.redirected({row[2]: row[4] for row in ins.load_translations()})
     rom = (ROOT / "build" / "topnd_en_vwf.gbc").read_bytes()
     pos = ex.TABLE_BANK * 0x4000 + ex.TABLE - 0x4000
     seen = set()
@@ -1267,7 +1268,7 @@ def t_expanded_redirects():
         address = src * 0x4000 + (hi * 256 + lo) - 0x4000
         if address in seen or address not in ENTRIES or not 0x40 <= hi < 0x80:
             raise RuntimeError(f"invalid redirect source at {pos:#x}")
-        payload = ins.encode(ENTRIES[address]) + b"\0"
+        payload = ins.encode_dialogue(ENTRIES[address]) + b"\0"
         ptr = out_hi * 256 + out_lo
         if bank not in ex.h.DIALOGUE_BANKS or not 0x4000 <= ptr <= 0x8000 - len(payload):
             raise RuntimeError(f"invalid destination for {address:#x}")
@@ -1302,6 +1303,43 @@ def t_dialogue_tails():
     if comma == stop or not comma[7] or stop[7] or letter[7] or not letter[6]:
         raise RuntimeError(f"comma {comma.hex()}, full stop {stop.hex()}, A {letter.hex()}")
     return "comma and full stop differ; the bottom row is kept for tails"
+
+
+def t_dialogue_case():
+    """a-z share their codes with kana, so only text the variable-width renderer draws may use them (D56).
+
+    Reads the ROM: every such code in a script line must be marked for that renderer, no menu bank may gain one, the
+    dialogue must really be in upper and lower case, and names from a Japanese save must still find their kana tiles.
+    """
+    import dialogue_case
+    import vwf_rom_harness as vwf
+    from dialogue_stream import tokens
+    rom = (ROOT / "build" / "topnd_en_vwf.gbc").read_bytes()
+    base = (ROOT / "build" / "topnd_en.gbc").read_bytes()
+    dump = ins.ROM.read_bytes()
+    small = 0
+    for _name, _line, address, _jp, english in ins.load_translations():
+        for at, raw in tokens(rom, address + (address % 0x4000 == 0)):
+            if len(raw) > 1 or raw[0] not in vwf.KANA_CODES:
+                continue
+            if not dialogue_case.is_story(address):
+                if rom[at] != base[at]:
+                    raise RuntimeError(f"menu text at {address:#x} has a small letter")
+                continue
+            if not rom[vwf.MARKER_BASE + (at >> 3)] >> (at & 7) & 1:
+                raise RuntimeError(f"small letter at {at:#x} would be drawn with the original font, as kana")
+            small += 1
+    if small < 50000:
+        raise RuntimeError(f"only {small} small letters: the dialogue was not converted")
+    font = vwf.FONT_BANK * 0x4000 - 0x4000
+    for i, code in enumerate(vwf.KANA_CODES):
+        slot = vwf.KANA_INDEX + i
+        glyph = rom[font + vwf.LOOKUP_ADDR + slot]
+        tile = dump[0x2A * 0x4000 + 0x190B + code * 16:][:16:2]
+        if (rom[font + vwf.FONT_ADDR + 8 * glyph:][:8] != tile or rom[font + vwf.WIDTH_ADDR + glyph] != 8 or
+                rom[font + vwf.FULL_WIDTH_ASCII_ADDR + slot] != 8):
+            raise RuntimeError(f"kana {code:02X} of a Japanese save is not drawn from its own tile")
+    return f"{small} small letters, all on the new font; {len(vwf.KANA_CODES)} kana kept for names"
 
 
 def t_bps_format():
@@ -1358,11 +1396,11 @@ def t_arcana_reward_starts():
     built = (ROOT / "build" / "topnd_en_vwf.gbc").read_bytes()
     extracts = ins.extracted_japanese()
     rows = {row[2] for row in ins.load_translations()}
-    english = ins.encode("GOT ARCANA CARD.|")
+    english = ins.encode_dialogue("Got Arcana Card.|")
     if (cs.pointer_prefix_length(original, 0x928E1)
             or not extracts.get(0x928E1, "").startswith("アルカナカードを22")
             or 0x928E1 not in rows or 0x928E7 in rows
-            or not built[0x928E1:].startswith(ins.encode("YOU HAVE ALL 22 ARCANA CARDS!|"))):
+            or not built[0x928E1:].startswith(ins.encode_dialogue("You have all 22 Arcana Cards!|"))):
         raise RuntimeError("Misty must read the full Arcana string at 0928E1")
     for addr in starts:
         if cs.pointer_prefix_length(original, addr):
@@ -1395,8 +1433,8 @@ def t_personality_result_labels():
 def t_postvictory_choice_prompts():
     """The question must finish on the same page and retain the wait marker before its choices."""
     built = (ROOT / "build" / "topnd_en_vwf.gbc").read_bytes()
-    for at, question in ((0xA0013, "TRUST IN FATE?|"), (0xA0098, "WHO IS ARCHE?|")):
-        expected = ins.encode(question) + b"\0"
+    for at, question in ((0xA0013, "Trust in fate?|"), (0xA0098, "Who is Arche?|")):
+        expected = ins.encode_dialogue(question) + b"\0"
         if built[at:at + len(expected)] != expected:
             raise RuntimeError(f"postvictory choice prompt or page marker is missing at {at:#x}")
     return "both full questions pause before their choices"
@@ -1416,6 +1454,7 @@ def main():
     check("Arcana rewards begin in English", t_arcana_reward_starts)
     check("expanded dialogue redirects", t_expanded_redirects)
     check("dialogue comma keeps its tail", t_dialogue_tails)
+    check("small letters only where the new font draws", t_dialogue_case)
     check("typed answers match their dialogue", t_typed_answers)
     check("BPS patches use the published format", t_bps_format)
     check("dungeon and form notices", t_field_notices)

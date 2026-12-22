@@ -60,7 +60,8 @@ Lessons that still apply. [`building.md`](building.md) has the commands; [`re/`]
 
 ## Text rules learned the hard way
 
-- Text in the original slots and menus is capitals only: that font has no lowercase, and lowercase bytes draw Japanese.
+- Menu text is capitals only: that font has no lowercase, and lowercase bytes draw Japanese. Write dialogue in capitals too;
+  `tools/dialogue_case.py` converts it during the build (D56).
 - A dialogue line is 128 px, about 28 characters, two lines a page. Menus use fixed 8x8 tiles.
 - The Japanese ROM already has English song titles and credits. Copy them as they are.
 - `ND1 Walkthrough.htm` (ThiagoSimoes, 2002) is a cross-check for terms only (D2). Never copy its prose.

@@ -9,9 +9,18 @@ that is no longer in the repository; the comment itself holds what still matters
 | --- | --- |
 | Release candidate | RC3, ROM SHA-1 `5e0e4e4f3189f7ff17af018fc347da7e857feaaf`; release notes are on the [releases page](../../../releases) |
 | Addon | QOL and QOL Plus - [guide](qol-addon.md) |
-| Checks | `tools/check.py` 50/50; dialogue audit 0 fallback pages, 0 row overflows |
+| Checks | `tools/check.py` 51/51; dialogue audit 0 fallback pages, 0 row overflows |
 
 `main` is the only development branch.
+
+## Since RC3, not released (D56)
+
+- **Dialogue is in upper and lower case**, with apostrophes in the redirected lines. Menus, the name screen, item and skill
+  names, and names or labels inserted into dialogue stay in capitals (`The girl is MEL...`).
+- Names from Japanese saves still show their kana in dialogue; tested with three of the 27 shared codes, the rest by check.
+- Line 2 of a page no longer starts with a stray space when line 1 is full.
+- Tested: 143 pages from the whole script, the opening and house scenes, 200 button timings, five menu and battle routes,
+  and the opening on QOL and QOL Plus.
 
 ## Fixed in RC3 (D55)
 
@@ -19,11 +28,6 @@ that is no longer in the repository; the comment itself holds what still matters
   200 button timings; RC3 is right in 200 of 200. The dialogue banks lacked their own number in the first byte.
 - The comma in dialogue looked like a full stop: its tail was cut off.
 - The blank third column of the name keyboard still typed small kana and a comma. It types spaces now.
-
-## Lowercase test
-
-`tools/research/build_lowercase_test.py` writes `build/topnd_en_lowercase_test.gbc`: the opening in upper and lower case,
-the rest as in the main build. Open question: Japanese saves with kana names on codes `0x60`-`0x7A` would show Latin letters.
 
 ## To do
 

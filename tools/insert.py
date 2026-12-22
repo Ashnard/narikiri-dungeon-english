@@ -58,7 +58,9 @@ ENGLISH.update({
 #   "|" = page break, encoded as a single 0x02. Write "." before it when the page should end with a full stop.
 #   English glyphs are single width, so a line holds exactly 16 characters and the engine wraps automatically.
 #   Padding a line with spaces up to 16 is how a word boundary is forced (the engine wraps mid-word otherwise).
-#   Lowercase letters do NOT exist in the font: codes 0x61+ draw Japanese glyphs.
+#   Lowercase letters do NOT exist in this font: codes 0x60-0x7A draw Japanese glyphs. The variable-width renderer has its
+#   own font with a-z and an apostrophe on them; DIALOGUE is for the text only it draws (D56).
+DIALOGUE = ENGLISH | {chr(_c): _c for _c in range(0x61, 0x7B)} | {"'": 0x60}
 PAGE_BREAK = b"\x02"
 
 
@@ -112,7 +114,7 @@ def validate_overlapping_writes(data, rows) -> None:
             proposals.setdefault(pos, []).append((value, row))
 
 
-def encode(text):
+def encode(text, table=ENGLISH):
     """Encode a translation. Tokens:
          |          page break (0x02)
          {AABB}     raw bytes, used to preserve a 2-byte control code verbatim (see docs/re/text.md)
@@ -135,12 +137,17 @@ def encode(text):
             out += bytes.fromhex(body)
             i = close + 1
             continue
-        if ch not in ENGLISH:
+        if ch not in table:
             raise InsertError(f"character {ch!r} at position {i} is not in the verified English set "
                               f"(lowercase and ASCII punctuation are not available - see docs/re/text.md)")
-        out.append(ENGLISH[ch])
+        out.append(table[ch])
         i += 1
     return bytes(out)
+
+
+def encode_dialogue(text):
+    """Encode text that only the variable-width renderer draws: it also has a-z and the apostrophe (D56)."""
+    return encode(text, DIALOGUE)
 
 
 def string_at(data, addr):

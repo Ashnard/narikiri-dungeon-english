@@ -3,6 +3,7 @@ import json
 from collections import Counter
 from pathlib import Path
 
+import dialogue_case
 import insert
 import vwf_rom_harness as h
 from dialogue_stream import tokens
@@ -82,13 +83,10 @@ def far_call_stub(target, bank):
 
 
 def apply(rom, source):
-    import sys
-    sys.path.insert(0, str(ROOT / "script"))
-    from vwf_expanded_text import ENTRIES
-
-    if not ENTRIES:
-        return []
-    rows = {row[2]: row for row in insert.load_translations()}
+    rows = {row[2]: row[4] for row in insert.load_translations()}
+    entries = dialogue_case.redirected(rows)
+    # A scene at the start of a bank opens after the bank's id byte, while its script row starts at the id.
+    starts = set(rows) | {address + 1 for address in rows if address % 0x4000 == 0}
     meta = json.loads((h.OUT / "font.json").read_text(encoding="utf-8"))
     widths = dict(zip(meta["charset"], (h.OUT / "widths.bin").read_bytes()))
     glyphs = h.glyph_for_encoded_code()
@@ -105,13 +103,13 @@ def apply(rom, source):
     # Insertion order, not address order: existing payload offsets stay stable
     # when a line is added, so savestates captured mid-conversation (and the
     # verifiers built from them) keep addressing the same bytes.
-    for address, english in ENTRIES.items():
-        if address not in rows or not 0x4000 <= address < 0x200000:
+    for address, english in entries.items():
+        if address not in starts or not 0x4000 <= address < 0x200000:
             raise ValueError(f"unknown original dialogue entry {address:06X}")
         for page in english.split("|"):
             if page and not h.page_fits_vwf(page, glyphs, widths, dynamic):
                 raise ValueError(f"unsupported or overflowing page at {address:06X}: {page!r}")
-        payload = insert.encode(english) + b"\0"
+        payload = insert.encode_dialogue(english) + b"\0"
         source_controls = Counter(raw for _, raw in tokens(source, address) if raw[0] in (3, 4, 5, 6))
         target_stream = list(tokens(payload, 0))
         target_controls = Counter(raw for _, raw in target_stream if raw[0] in (3, 4, 5, 6))
@@ -141,7 +139,7 @@ def apply(rom, source):
                        "bytes": len(payload)})
         offset += len(payload)
     records.append(0)
-    helper = fetch_helper({address // 0x4000 for address in ENTRIES})
+    helper = fetch_helper({address // 0x4000 for address in entries})
     stub = far_call_stub(HELPER, TABLE_BANK)
     bank_file = TABLE_BANK * 0x4000
     helper_file = bank_file + (HELPER - 0x4000)

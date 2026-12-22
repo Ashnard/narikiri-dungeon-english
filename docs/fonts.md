@@ -23,9 +23,9 @@ terms from its itch page next to the file, since the download does not include t
 `tools/research/font_mock.py` draws the candidates over real screens and wraps 1,495 dialogue lines (128 px, then 120 px).
 Mixed case was made by a rough rule, so the page counts are estimates.
 
-| Font | Letters a line, capitals | Letters a line, mixed case | Pages against today |
+| Font | Letters a line, capitals | Letters a line, mixed case | Pages against Pixuf capitals (RC3) |
 |---|---|---|---|
-| **Pixuf** (now, capitals) | 33.4 | **38.5** | **-11 %** in mixed case |
+| **Pixuf** | 33.4 | **38.5** | **-11 %** in mixed case |
 | m3x6 | 31.1 | 32.0 | +2 % |
 | Micro Pixel | 27.4 | 33.3 | -1 % |
 | Undead Pixel 8 | 26.5 | 28.3 | +11 % |
@@ -34,8 +34,8 @@ Mixed case was made by a rough rule, so the page counts are estimates.
 - m5x7 needs 9 px rows (7 up, 2 down), so it does not fit. Probly8Denser (OFL 1.1) was not downloaded or measured.
 - A narrow font alone gains nothing in menus: they draw one tile per letter. Labels must be drawn into shared tiles, as
   `tools/floor_item_vwf.py` already does for floor items. In Pixuf `Equipment` fits the 5 tiles that hold `EQUIP` now.
-- Lower case works in the ROM (`tools/research/build_lowercase_test.py`): a-z on codes `0x61`-`0x7A`, text one pixel higher so
-  the tails of g, j, p, q, y and the comma fit. Packed menu labels are not tested; they need enough free tiles on each screen.
+- All dialogue now uses upper and lower case Pixuf (D56): a-z on codes `0x61`-`0x7A`, text one pixel higher so the tails of
+  g, j, p, q, y and the comma fit. Packed menu labels are not tested; they need enough free tiles on each screen.
 
 ## Measured 2026-11-08
 

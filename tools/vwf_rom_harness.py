@@ -17,6 +17,7 @@ from pathlib import Path
 
 from PIL import ImageFont
 
+import dialogue_case
 import insert as text_insert
 import make_font_vwf as font
 from dialogue_stream import token_width
@@ -51,6 +52,8 @@ MARKER_CHECK_ADDR = 0x4800
 MARKER_READ_ADDR = 0x1F23
 WORD_MEASURE_ADDR = 0x0091
 FULL_WIDTH_ASCII_ADDR = 0x5800
+KANA_CODES = range(0x60, 0x7B)      # a-z and the apostrophe in the script, kana in the names of a Japanese save
+KANA_INDEX = 0x100 - 0x20           # where those kana start in the lookup and width tables
 STANDARD_TILE_IDS_ADDR = 0x5900
 VWF_WRAM_BANK = 2
 COPY_WRAPPER_ADDR = 0x7A00
@@ -217,7 +220,7 @@ def checksum(rom: bytearray) -> None:
 
 def glyph_for_encoded_code() -> dict[int, str]:
     """Map game text bytes to intended glyphs, including raw punctuation from the name keyboard."""
-    glyph_for_code = {code: char for char, code in text_insert.ENGLISH.items()}
+    glyph_for_code = {code: char for char, code in text_insert.DIALOGUE.items()}
     for char in "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789 !?-/():,":
         code = ord(char)
         prior = glyph_for_code.get(code)
@@ -323,7 +326,7 @@ def font_tables() -> tuple[bytes, bytes, bytes, bytes]:
     # The name keyboard writes raw ASCII for its extra symbols; the shared game
     # encodings for comma (0x2E) and period (0xA1) are inherited from insert.ENGLISH.
     glyph_for_code = glyph_for_encoded_code()
-    missing = sorted(char for char in text_insert.ENGLISH if char not in glyph_ids)
+    missing = sorted(char for char in text_insert.DIALOGUE if char not in glyph_ids)
     if missing:
         raise SystemExit("VWF font is missing game text glyphs: " + ", ".join(repr(c) for c in missing))
     # The engine emits the Japanese selector glyphs associated with {05C6CA}.
@@ -331,9 +334,9 @@ def font_tables() -> tuple[bytes, bytes, bytes, bytes]:
     # zero-advance glyph, and bound the full 0x20..0xFF lookup so high bytes
     # cannot index unrelated font data.
     hidden_glyph_id = len(cs)
-    lookup_table = bytearray([0xFF] * (0x100 - 0x20))
-    widths_ascii = bytearray(0x100 - 0x20)
-    for code in range(0x20, 0x7F):
+    lookup_table = bytearray([0xFF] * (KANA_INDEX + len(KANA_CODES)))
+    widths_ascii = bytearray(KANA_INDEX + len(KANA_CODES))
+    for code in (*range(0x20, 0x7F), 0xA1):
         lookup_table[code - 0x20] = glyph_ids.get(glyph_for_code.get(code), 0xFF)
         widths_ascii[code - 0x20] = widths.get(glyph_for_code.get(code), 0)
     for code in ZERO_WIDTH_ESCAPED_GLYPHS:
@@ -344,11 +347,15 @@ def font_tables() -> tuple[bytes, bytes, bytes, bytes]:
     # translated dialogue. The stock sheet has one monochrome 8x8 tile for
     # every source code; its two bitplanes are identical. Fill only lookup
     # holes so the English keyboard and transparent grammar selectors retain
-    # their existing meanings.
+    # their existing meanings. Codes 0x60-0x7A are both kana (in those names)
+    # and a-z (in the script), so their kana sit after the table proper; the
+    # drawing code uses them when the text comes from RAM (D56).
     source = SOURCE.read_bytes()
     sheet = 0x2A * 0x4000 + 0x190B
-    for code in range(0x20, 0x100):
-        if lookup_table[code - 0x20] != 0xFF:
+    slots = [(code - 0x20, code) for code in range(0x20, 0x100)]
+    slots += [(KANA_INDEX + i, code) for i, code in enumerate(KANA_CODES)]
+    for slot, code in slots:
+        if lookup_table[slot] != 0xFF:
             continue
         tile = source[sheet + code * 16:sheet + (code + 1) * 16]
         if len(tile) != 16 or any(tile[i] != tile[i + 1] for i in range(0, 16, 2)):
@@ -356,9 +363,9 @@ def font_tables() -> tuple[bytes, bytes, bytes, bytes]:
         glyph_id = len(widths_by_code)
         if glyph_id >= 0xFF:
             raise SystemExit("Japanese name fallback exceeds the VWF glyph table")
-        lookup_table[code - 0x20] = glyph_id
+        lookup_table[slot] = glyph_id
         widths_by_code.append(8)
-        widths_ascii[code - 0x20] = 8
+        widths_ascii[slot] = 8
         glyphs.extend(tile[::2])
     if FONT_ADDR < STANDARD_TILE_IDS_ADDR + 0x20 or FONT_ADDR + len(glyphs) > 0x8000:
         raise SystemExit("VWF font overlaps another bank-0x80 region")
@@ -368,7 +375,7 @@ def font_tables() -> tuple[bytes, bytes, bytes, bytes]:
 def page_fits_vwf(page: str, glyph_for_code: dict[int, str], widths: dict[str, int],
                   dynamic_strings: dict[int, tuple[str, int]] | None = None) -> bool:
     """Return whether a plain translated page (plus a max-length name token) fits the two-line dialogue box."""
-    codes = text_insert.encode(page)
+    codes = text_insert.encode_dialogue(page)
     line_count, line_width, word_width = 1, 0, 0
     space_width = widths[" "]
     # Reserve every insertion's maximum possible length, not only its value in
@@ -636,6 +643,17 @@ def split_page_vwf(encoded: bytes, glyph_for_code: dict[int, str],
     return pages
 
 
+def cased_text(english: str, address: int) -> str:
+    """The upper and lower case form of a script line, same length; menu banks keep their capitals (D56).
+
+    A line that gains an apostrophe is drawn from a dialogue bank, so the copy in its old place goes without.
+    """
+    if not dialogue_case.is_story(address):
+        return english
+    from vwf_expanded_text import ENTRIES       # casing fixes are written for the text there, where a line has one
+    return dialogue_case.convert(english, None if address in ENTRIES else address).replace("'", "")
+
+
 def prepare_full_translation(image: bytearray, source: bytes) -> tuple[bytearray, dict[str, object]]:
     """Compact legacy padding and mark safe translated pages for the production VWF path."""
     lookup, _widths_by_glyph, _widths_ascii, _glyphs = font_tables()
@@ -700,6 +718,17 @@ def prepare_full_translation(image: bytearray, source: bytes) -> tuple[bytearray
         end = stream[-1][0]
         covered_item_rows.update(at for at in rows_by_address if address <= at <= end)
         item_streams.append((address, end))
+    # These lines are cut at a zero operand, so they keep their length and take their case in place (D56).
+    for address in sorted(covered_item_rows | set(completion_fragments) | set(completion_fragments.values())):
+        name, line, _address, japanese, english = rows_by_address[address]
+        if not dialogue_case.is_story(address):
+            continue
+        before, cased = text_insert.encode(english), dialogue_case.convert(english, address)
+        if image[address:address + len(before)] != before:
+            raise SystemExit(f"split item message differs from the script at {address:06X}")
+        image[address:address + len(before)] = text_insert.encode_dialogue(cased)
+        rows_by_address[address] = (name, line, address, japanese, cased)
+    rows = [rows_by_address[row[2]] for row in rows]
     counts["logical_item_streams"] = len(item_streams)
     counts["logical_stream_rows"] = [f"{at:06X}" for at in sorted(
         covered_item_rows | set(completion_fragments) | set(completion_fragments.values()))]
@@ -736,6 +765,7 @@ def prepare_full_translation(image: bytearray, source: bytes) -> tuple[bytearray
                 counts["native_pages_unsafe" if not supported else "native_pages_overflow"] += 1
             page_tokens = []
     for _name, _line, address, _jp, english in rows:
+        row_address = address
         counts["translation_rows"] += 1
         if address in VWF_FIXED_UI_ROWS:
             counts["native_fixed_layout"] += 1
@@ -746,8 +776,8 @@ def prepare_full_translation(image: bytearray, source: bytes) -> tuple[bytearray
             continue
         if address in completion_fragments:
             tail = completion_fragments[address]
-            prefix = text_insert.encode(english)
-            suffix = text_insert.encode(rows_by_address[tail][4])
+            prefix = text_insert.encode_dialogue(english)
+            suffix = text_insert.encode_dialogue(rows_by_address[tail][4])
             complete = english + "{00}" + rows_by_address[tail][4]
             expected = prefix + b"\0" + suffix + b"\0"
             if (len(prefix) != tail - address - 1 or
@@ -782,7 +812,10 @@ def prepare_full_translation(image: bytearray, source: bytes) -> tuple[bytearray
             counts["base_difference_addresses"].append(f"{address:06X} { _name }:{_line}")
             continue
         slot = end - address
-        if image[address:address + len(original)] != original or image[address + len(original)] != 0:
+        # An overlapping row may already have put this text in upper and lower case.
+        present = bytes(image[address:address + len(original)])
+        if ((present != original and present != text_insert.encode_dialogue(cased_text(english, row_address))) or
+                image[address + len(original)] != 0):
             if address in description_addresses or address in repacked_name_rows:
                 counts["native_fixed_layout"] += 1
                 continue
@@ -793,12 +826,14 @@ def prepare_full_translation(image: bytearray, source: bytes) -> tuple[bytearray
             counts["base_differences"] += 1
             counts["base_difference_addresses"].append(f"{address:06X} { _name }:{_line}")
             continue
+        english = cased_text(english, row_address)
 
         if address in VWF_PRESERVE_LAYOUT_ROWS:
             # Reflow/space compaction would shift the next page away from the
             # game's interior pointer. Preserve the hand-aligned stream bytes,
             # but still validate and mark every printable glyph for VWF.
-            encoded = text_insert.encode(english)
+            encoded = text_insert.encode_dialogue(english)
+            image[address:address + len(encoded)] = encoded
             for page in english.split("|"):
                 compact = re.sub(r" +", " ", page.strip())
                 if compact and not page_fits_vwf(compact, glyph_for_code, widths, dynamic_strings):
@@ -820,8 +855,8 @@ def prepare_full_translation(image: bytearray, source: bytes) -> tuple[bytearray
             if address in (0x0847DB, 0x08F5D4, 0x06410F, 0x064415, 0x0644C4,
                            0x07BABA, 0x07BEDC, 0x087F2F, 0x093333):
                 compact = page
-            candidate = text_insert.encode(compact)
-            codes = text_insert.encode(page)
+            candidate = text_insert.encode_dialogue(compact)
+            codes = text_insert.encode_dialogue(page)
             safe = address not in VWF_NATIVE_LAYOUT_ROWS
             # Keep 0x03 parameter controls in the stream; their native handler
             # returns to the glyph loop without changing the dialogue map.
@@ -922,7 +957,7 @@ def prepare_full_translation(image: bytearray, source: bytes) -> tuple[bytearray
                     page_marks.append((address, glyph_offsets))
                     counts["vwf_pages"] += 1
             else:
-                emitted.extend(text_insert.encode(page))
+                emitted.extend(text_insert.encode(page.upper()))     # the original font has capitals only
                 if safe:
                     counts["native_pages_overflow"] += 1
                 else:
@@ -1175,7 +1210,14 @@ def live_glyph_routine(measure_addr: int = 0x3F1F,
     a.label("read_glyph")
     a.emit(0xFA, CHAR_CODE & 0xFF, CHAR_CODE >> 8, 0xFE, 0xA1)
     a.jr(0x28, "period")
-    a.emit(0xD6, 0x20, 0x5F, 0x16, LOOKUP_ADDR >> 8, 0x1A)
+    a.emit(0xD6, 0x20, 0x5F,
+           0xFA, 0x08, 0xC7, 0xCB, 0x7F)          # text in ROM (C708 < 0x80) has a-z on 0x60-0x7A
+    a.jr(0x28, "index_ready")
+    a.emit(0x7B, 0xD6, KANA_CODES[0] - 0x20, 0xFE, len(KANA_CODES))
+    a.jr(0x30, "index_ready")
+    a.emit(0xC6, KANA_INDEX, 0x5F)                # a name in RAM has kana there
+    a.label("index_ready")
+    a.emit(0x16, LOOKUP_ADDR >> 8, 0x1A)
     a.jr(0x18, "glyph_id")
     a.label("period")
     a.emit(0x3E, dot_id)
@@ -1205,6 +1247,9 @@ def live_glyph_routine(measure_addr: int = 0x3F1F,
     a.emit(0x3E, 0x01, 0xEA, LINE & 0xFF, LINE >> 8,
            0xEA, 0x04, 0xC7,
            0xFA, 0x43, 0xFF, 0xE6, 0x07, 0xEA, PEN & 0xFF, PEN >> 8)
+    # A space that no longer fits ends line 1; drawn, it would indent line 2.
+    a.emit(0xFA, CHAR_CODE & 0xFF, CHAR_CODE >> 8, 0xFE, 0x20)
+    a.abs(0xCA, "done")
     a.label("draw")
     a.emit(0xFA, GLYPH_ID & 0xFF, GLYPH_ID >> 8,
            0x6F, 0x26, 0x00, 0x29, 0x29, 0x29,
@@ -1347,12 +1392,15 @@ def full_word_measure_helper() -> bytes:
     a.emit(0x3E, FONT_BANK, 0xEA, 0x00, 0x21, 0x79, 0xC9)
     a.label("get_width")
     a.emit(0xC5, 0xD5, 0xE5, 0x47,                     # preserve BC/DE/HL; B=encoded code
-           0x3E, FONT_BANK, 0xEA, 0x00, 0x21, 0x78, 0xFE, 0xA1)
-    a.jr(0x28, "period_width")
-    a.emit(0xD6, 0x20)
+           0x3E, FONT_BANK, 0xEA, 0x00, 0x21,
+           0xCB, 0x7A)                           # text in RAM (DE >= 0x8000) has kana on 0x60-0x7A
+    a.jr(0x28, "script_width")
+    a.emit(0x78, 0xD6, KANA_CODES[0], 0xFE, len(KANA_CODES))
+    a.jr(0x30, "script_width")
+    a.emit(0xC6, KANA_INDEX)
     a.jr(0x18, "width_index")
-    a.label("period_width")
-    a.emit(0x3E, 0x0E)                           # comma and period have equal Pixuf advances
+    a.label("script_width")
+    a.emit(0x78, 0xD6, 0x20)
     a.label("width_index")
     a.emit(0x6F, 0x26, FULL_WIDTH_ASCII_ADDR >> 8, 0x7E, 0x47,
            0xFA, 0x06, 0xC7, 0xEA, 0x00, 0x21, 0x78, 0xE1, 0xD1, 0xC1, 0xC9)
@@ -1998,8 +2046,8 @@ def build_full_translated(english_path: Path, output_path: Path) -> dict[str, ob
         raise SystemExit(f"page flush code overlaps the eligibility reader ({len(flush_code)} bytes)")
     if MARKER_CHECK_ADDR + len(marker_code) > TEXT_ADDR:
         raise SystemExit(f"eligibility reader overlaps VWF data ({len(marker_code)} bytes)")
-    if len(measure_code) > 0x3F80 - 0x3F1F:
-        raise SystemExit(f"word-measure helper overlaps its width table ({len(measure_code)} bytes)")
+    if WORD_MEASURE_ADDR + len(measure_code) > 0x0100:
+        raise SystemExit(f"word-measure helper runs into the cartridge header ({len(measure_code)} bytes)")
     if len(marker_stub) > 0x4000 - MARKER_READ_ADDR:
         raise SystemExit("fixed-bank marker read stub extends past the bank")
     if COPY_WRAPPER_ADDR + len(copy_wrapper) > 0x8000:

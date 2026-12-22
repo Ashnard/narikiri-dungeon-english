@@ -24,7 +24,8 @@ Two font sheets, both found by matching frame-cut glyph bitmaps: the dakuten blo
 directly) and the main sheet at `0xA9D0B` (indexed by `code - 0x40`).
 
 **The font is UPPERCASE ONLY.** Codes 0x41-0x5A are A-Z and no lowercase glyphs exist; every English string the game
-ships is uppercase. English text must be written in capitals - a hard constraint, not a style choice.
+ships is uppercase. Text drawn with this font must be in capitals - a hard constraint, not a style choice. The
+variable-width renderer has its own font and draws ROM codes `0x60`-`0x7A` as the apostrophe and a-z (D56).
 
 ## Control codes (not characters)
 
