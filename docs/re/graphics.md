@@ -82,12 +82,24 @@ frame 759 (before the VRAM copy), so the model is verified in both directions. T
 record, but a span-only replacement cannot work: the first token sits inside a mask group whose mask byte precedes it.
 `tools/title_art.py` therefore re-encodes the whole output at the same stream length, with the box replaced.
 
+## The English title screen (D59)
+
+`tools/title_screen.py` changes the main build only; the drawings are in `script/title_drawings.py`. The set-up code is at
+`0A:6233`. Each picture is loaded by `ld a,bank / call 06D9 / ld hl,address / ld de,target / call 02AA`, so a new picture can
+sit in any bank. The new ones are type 0 records in bank `0xA2`.
+
+| Record | Goes to | What |
+|---|---|---|
+| `41:795C` | `B000`, then tiles `38`-`A7` | logo (`39`-`8D`) and red box (`8E`-`A6`). Also loaded at `0C:714A` for a second screen, in inverted shades |
+| `3C:4CF2` | `8140` | 24 tree sprites **in front of** the logo, with a hole in its shape. A new logo needs new sprites |
+| `3C:4001` | `B000`, then `9200` | the whole tree, as background tiles; the sprites are cut from it |
+| `41:7F18`, `3D:7D46`, `3D:7E3B` | tiles `01`-`07`, `08`-`1D`, `21`-`32` | the copyright strip |
+
+- The logo's map is the type 0 record `3E:7F49`: width 19, height 8, then the cells. The palette map is `40:7FCC`.
+- The strip's map is made by the calls at `0A:6424`-`6452` (address, count, first tile). The artist's name needs 11 tiles in
+  its row, so the strip uses tiles `01`-`1F` and `21`-`34`, and the late copy at `0A:621C` takes `0x140` bytes, not `0x120`.
+- The lower edge of the Japanese letters is stored in the top rows of the red box's tiles.
+
 ## What is still unknown
 
-1. **The 6 header bytes after the length** (`0x7962..0x7967` for this record: `00 00 00 07 00 00`). They are not the
-   destination - the caller sets `DE` - and type 0 and type 2 records use them differently. Type 2 exists (seen at
-   `0x04B95C`, `0x0D795C`) and is not decoded.
-2. **The BG map is not in the ROM verbatim either** (the 32-byte rows do not appear), so it is written by code or by
-   another record. That is not needed for the box, which keeps its map cells, but it is what a *wider* box would require.
-3. **The series logo and `©藤島康介` are unchanged by design** (D16): they are the game's own branding. They live in the
-   same tile band (map rows 15..20) and would be redrawable with the same machinery if that ruling ever changed.
+**Record type 2** (seen at `0x04B95C`, `0x0D795C`) is not decoded. Header bytes 5-6 are the length of the unpacked output.

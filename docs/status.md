@@ -9,12 +9,15 @@ that is no longer in the repository; the comment itself holds what still matters
 | --- | --- |
 | Release candidate | RC3, ROM SHA-1 `5e0e4e4f3189f7ff17af018fc347da7e857feaaf`; release notes are on the [releases page](../../../releases) |
 | Addon | QOL and QOL Plus - [guide](qol-addon.md) |
-| Checks | `tools/check.py` 52/52; dialogue audit 0 fallback pages, 0 row overflows |
+| Checks | `tools/check.py` 53/53; dialogue audit 0 fallback pages, 0 row overflows |
 
 `main` is the only development branch.
 
-## Since RC3, not released (D56, D57, D58)
+## Since RC3, not released (D56-D59)
 
+- **The title screen is all English**: the logo and the artist's credit. Tested in Game Boy Color and original Game Boy mode,
+  with the slide-in, with the intro skipped, and on QOL Plus. The second screen with this logo (bank `0C`) was only drawn
+  from its tiles, not reached in play.
 - **Fixed: stray dots over dialogue on the original Game Boy** (not Color), also in RC3. The text renderer shared memory with
   the game there (`docs/re/vwf.md`, "Renderer RAM"). Tested: the first 40 pages, same text tiles as in colour mode.
 - **Names are spelled out**: item and skill lists show full names (`Demon Sword`, `Stubborn Badge`), and so do costumes

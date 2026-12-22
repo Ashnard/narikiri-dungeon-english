@@ -44,7 +44,7 @@ Details and checksums: [QOL addon](docs/qol-addon.md).
 
 - This is a release candidate. It has not had a full playthrough or a test on real hardware yet, so
   [bug reports](../../issues/new/choose) are welcome; a savestate helps most.
-- The series logo and copyright line stay in Japanese on purpose.
+- RC3 still has the Japanese logo and artist credit on its title screen. The next release has them in English.
 
 ## For contributors
 
@@ -54,7 +54,7 @@ Details and checksums: [QOL addon](docs/qol-addon.md).
 ## Credits and licence
 
 Tools and English text are under the [MIT licence](LICENSE). Built on the fan-translation template by minhnhattonthat.
-Dialogue font: Pixuf by erytau (CC0). The translation was made with extensive AI assistance; corrections are very welcome.
+Dialogue font: Pixuf by erytau (CC0). The English logo is based on Caladea Bold (Apache licence). The translation was made with extensive AI assistance; corrections are very welcome.
 
 Tales of Phantasia: Narikiri Dungeon is (c) Namco / Bandai Namco Entertainment, and the Japanese text in `script/` is
 theirs, included only for checking the translation. This project is not affiliated with them. Please do not share patched

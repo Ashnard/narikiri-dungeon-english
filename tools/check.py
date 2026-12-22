@@ -392,6 +392,17 @@ def t_title_art():
     return f"{title_art.TEXT!r} box"
 
 
+def t_title_screen():
+    """The main build must load the English logo, tree and credit (tools/title_screen.py), and nothing Japanese."""
+    import title_screen
+    built = (ROOT / "build" / "topnd_en_vwf.gbc").read_bytes()
+    try:
+        changes = title_screen.verify(built, ins.ROM.read_bytes())
+    except ValueError as error:
+        raise RuntimeError(str(error)) from error
+    return f"{len(title_screen.SITES)} loaders, {len(changes)} edits"
+
+
 def t_menu_applied():
     """The built ROM must contain the menu-screen patch, not just the dialogue text.
 
@@ -1627,6 +1638,7 @@ def main():
     check("name-entry keys store ASCII", t_name_keys)
     check("name-entry MODE page draws the same keys", t_name_mode_page)
     check("title subtitle box is English", t_title_art)
+    check("title screen is English in the main build", t_title_screen)
     if not fast:
         check("build boots in the emulator", t_build_boots)
 

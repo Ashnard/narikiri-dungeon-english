@@ -29,6 +29,7 @@ renderer. The 2 MiB ROM is only an intermediate step.
 | `tools/dialogue_case.py` | print every dialogue line in upper and lower case, as the build writes it |
 | `tools/menu_case.py` | the same for menu strings |
 | `tools/menu_names.py` | the spelled-out costume and monster names and their widths in pixels |
+| `tools/title_screen.py out.png` | check the English title screen in the build and draw its logo |
 | `tools/label_tiles.py` | how many tiles the fixed labels of every menu page use |
 | `tools/restore_pages.py` | report page-break repairs; `--apply` writes `script/page_breaks.txt` |
 | `tools/clean.py` | list rebuildable files; `--yes` deletes them, keeping saves, savestates and release ROMs |
