@@ -7,7 +7,7 @@ that is no longer in the repository; the comment itself holds what still matters
 
 | | |
 | --- | --- |
-| Release candidate | RC2, ROM SHA-1 `ee912a3bb7e315d549818a24cfd2686afd9afa11` - [release notes](release-notes-rc2.md) |
+| Release candidate | RC2, ROM SHA-1 `ee912a3bb7e315d549818a24cfd2686afd9afa11`; release notes are on the [releases page](../../../releases) |
 | Addon | QOL and QOL Plus - [guide](qol-addon.md) |
 | Checks | `tools/check.py` 49/49; dialogue audit 0 fallback pages, 0 row overflows |
 
@@ -15,7 +15,6 @@ that is no longer in the repository; the comment itself holds what still matters
 
 ## Before publishing RC2
 
-- Run the RC2 patch through a real patching program (Flips or similar) once.
 - `.bps` files made before RC2 are not standard BPS (D52). Do not hand them out; withdraw any that were.
 - `docs/forum-post.md` still needs download links. Its screenshots, and the README's, are from RC1.
 

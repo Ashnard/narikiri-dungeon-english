@@ -3,8 +3,7 @@
 An unofficial English translation of the 2000 Game Boy Color RPG that never left Japan. Story, menus, items, battles and
 the quiz are all in English, with a proportional font for the dialogue.
 
-**[Download the patch](../../releases)** | [How to patch](#how-to-patch) | [Release notes](docs/release-notes-rc2.md) |
-[Report a bug](../../issues/new/choose)
+**[Download and release notes](../../releases)** | [How to patch](#how-to-patch) | [Report a bug](../../issues/new/choose)
 
 | | | |
 |:---:|:---:|:---:|
