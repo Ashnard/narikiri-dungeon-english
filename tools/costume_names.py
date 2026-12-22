@@ -75,8 +75,8 @@ def string_addresses(dump):
             for i in range(first, first + count)}
 
 
-def plan(dump):
-    """[(file offset, bytes)] for every pool and table, from the untouched dump."""
+def plan(dump, names=NAMES, cells=CELLS):
+    """[(file offset, bytes)] for every pool and table, from the untouched dump. `cells` None: the caller measures."""
     writes = []
     for label, bank, tables in TABLES:
         sites, pools = [], []
@@ -87,17 +87,17 @@ def plan(dump):
             pools.append((spans[0][0], spans[-1][1] + 1))
             for i, (start, end) in enumerate(spans, first):
                 japanese = charmap_solved.decode(dump[start:end], 0).replace(ICON, "").strip()
-                sites.append((table + 2 * i, NAMES[japanese]))
+                sites.append((table + 2 * i, names[japanese]))
                 if bank == 9:
-                    sites.append((LIST_TABLE + 2 * i, NAMES[japanese]))
+                    sites.append((LIST_TABLE + 2 * i, names[japanese]))
         if bank in EXTRA_POOL:
             pools.append(EXTRA_POOL[bank])
         # Longest first, each into the first pool that still has room; shared names are stored once.
         room = [[start, end, bytearray()] for start, end in pools]
         where = {}
         for name in sorted({name for _, name in sites}, key=lambda n: (-len(n), n)):
-            if len(name) > CELLS:
-                raise ValueError(f"{name!r} is wider than {CELLS} cells")
+            if cells and len(name) > cells:
+                raise ValueError(f"{name!r} is wider than {cells} cells")
             raw = insert.encode(name) + b"\0"
             for start, end, data in room:
                 if start + len(data) + len(raw) <= end:

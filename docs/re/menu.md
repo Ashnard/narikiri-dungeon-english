@@ -20,6 +20,14 @@ the number of cells stays the same, so no layout moves.
 - Codes `0x61`-`0x7A` are a-z in ROM text and kana in RAM text, as in dialogue. A capital in a RAM name that directly follows
   another letter is drawn small.
 - The graphics queue is `C200`-`C4FF`, position in `C6BC`. The fullest page seen reaches `C3C7`.
+- **Fields (D58).** The caller passes the field width in `A`, stored in `C718`. Up to 11 tiles, or any width with bit 7 set, the
+  printer stops moving on when the field is full, so text packs into it. From 12 tiles it wraps. With 0 every letter takes a
+  tile, except inside a name that a control code inserts (`C717` not 0). `tools/menu_names.py` measures names per field:
+  lists 8 tiles, costume headers and the enemy panel 7, personality 5.
+- **Battle message box**: `46:57A5` opens it, `46:5824` closes it; both size it with `measure` in bank `0xA0`. Messages with a
+  name are built by `48:4001` (stolen item) and `48:4059` (status) in RAM at `menu_text.MESSAGE`; the original buffer `D908`
+  holds 20 bytes. RAM text cannot hold a-z, so the copy writes capitals. Message table: `48:4145`, four bytes each.
+- ROM text code `0x7D` goes to tile 6 of the row (battle command menu).
 - To see any page: open the pause menu and set `CAD7` (page number, 1-28) before `0A:4F0D` reads the table at `4FAF`.
 
 ## Why the normal extractor misses it

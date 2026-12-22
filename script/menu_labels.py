@@ -134,7 +134,7 @@ PAGES = [
               (0x12A6E, 2, "CP"), (0x12A76, 6, "Can't wear"), (0x12A88, 6, "Stats"), (0x12A8F, 8, "Back"),
               (0x12A98, 7, "Needs"), (0x12AC5, 8, "Nothing here"),
               (0x13C30, 4, "Master"), (0x13C3E, 6, "Skills"), (0x13C45, 7, "Skills")),
-        (0x13C36, 4, "Wear"), (0x13C3B, 3, "Back")]},
+        (0x13C36, 5, "Wear"), (0x13C3B, 3, "Back")]},
     {"name": "tailor's order log", "list": 0x13C4D, "labels": [
         (0x12B6D, 3, "Have", PIN), *runs((0x12B71, 17, "No orders yet"), (0x12B83, 17, "Can't be ordered"))]},
     {"name": "printer", "list": 0x12CB7, "blank": 0x00, "keep": [(0x12C59, 1)], "labels": [

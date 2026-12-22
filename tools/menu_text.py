@@ -3,7 +3,12 @@
 Item names, skill names, descriptions and party names are all printed by one routine, bank 0 `0x123F`, which gives every
 character its own 8x8 tile. This keeps the routine, its tile numbers and its padding, and only changes what goes into the
 tiles: letters are drawn side by side, and the tiles left over at the end of a string stay blank. A string of n characters
-still fills n tiles, so no screen layout moves.
+fills n tiles as before, but never more than its field, so no screen layout moves and a list of eight tiles can show
+names of thirteen letters (D58). tools/menu_names.py measures those names.
+
+The message box of a battle is as wide as its text. The game counted letters; `measure` counts packed tiles instead. The
+game also joined "name" and "what happened" in a buffer too short for full names, with small letters that text in RAM
+cannot have, so the buffer is a longer one here, and the copy turns ROM text into capitals and puts a space between.
 
 Rules the packed text follows:
 - Two or more spaces are a column gap: the next character starts in its own original tile.
@@ -11,7 +16,7 @@ Rules the packed text follows:
 - Codes 0x60-0x7A are the apostrophe and a-z in ROM text, and kana in RAM text (names from Japanese saves), as in D56.
 - Names in RAM are stored in capitals. A capital that follows another letter of the same name is drawn small.
 """
-from vwf_rom_harness import Asm, name_letter
+from vwf_rom_harness import KANA_CODES, KANA_INDEX, Asm, name_letter
 
 BANK = 0xA0                 # code and its own copy of the font; 0x91-0x9F belong to the dialogue
 CODE = 0x4010
@@ -21,7 +26,7 @@ LOOKUP, WIDTHS, FONT = 0x4400, 0x4500, 0x4600       # LOOKUP and WIDTHS must be 
 CHAR_CALL = 0x1273
 PAD = 0x1294
 PAD_OLD = bytes.fromhex("FA 19 C7 4F FA 18 C7 91 D8 C8 47 C5 0E 00 CD C5 14 CD 8F 15 C1 05 20 F3 C9")
-CHAR_OLD = bytes.fromhex("CD C5 14")
+CHAR_OLD = bytes.fromhex("CD C5 14 CD 8F 15")       # draw it, move on one cell; the new call does both
 
 # Scratch RAM that no code of the game refers to.
 STATE = 0xC860
@@ -32,9 +37,13 @@ OUT = NEXT + 8              # 16 bytes: the finished tile in 2 bits per pixel
 LAST_END = OUT + 16         # queue position after the last stored tile, and where its length is
 LAST_LENGTH = LAST_END + 2
 NAME_END = LAST_LENGTH + 2  # low byte of the source pointer after the last letter of a name in RAM, 0 = none
-STATE_END = NAME_END + 1
+BOX_WIDTH = NAME_END + 1    # tiles of the battle message that `measure` saw last, plus HOLD
+MESSAGE, MESSAGE_SIZE = BOX_WIDTH + 1, 40           # a battle message made of two parts, or the copy that is measured
+STATE_END = MESSAGE + MESSAGE_SIZE
 
-FIRST_TILE, FIELD, COUNT, SOURCE_HIGH = 0xC700, 0xC718, 0xC719, 0xC708
+HOLD_BIT = 0x7F             # BIT 7,A
+INSERTED = 0xC717           # not 0 while a control code prints a name from elsewhere
+FIRST_TILE, FIELD, COUNT, SOURCE_HIGH =0xC700, 0xC718, 0xC719, 0xC708
 COPY_INLINE, COPY_ROM, NEXT_CELL = 0x0A52, 0x0A28, 0x158F
 SHEET = 0x2A * 0x4000 + 0x590B - 0x4000             # the game's font, 16 bytes per character code
 BLANKS, BLANK_TILES = 0x583A, 20                    # 320 zero bytes in the same bank, the queue's current source bank
@@ -45,6 +54,27 @@ BLANKS, BLANK_TILES = 0x583A, 20                    # 320 zero bytes in the same
 QUEUE_POS = 0xC6BC
 QUEUE_END = 0xC500
 TAB = 0x7E                  # in ROM text: a single space that starts a new column
+TO_COLUMN = 0x7D            # in ROM text: go on at tile SECOND_COLUMN of the row
+SECOND_COLUMN = 6
+HOLD = 0x80                 # added to a field of any width: stop at its last tile instead of wrapping
+
+# Battle code in bank 46. Its message box takes the length of the text twice, to open and to close, and prints it.
+BATTLE_STUBS = 0x11BF00     # free space at the end of the bank; the QOL addon uses 46:7B5A and up
+SELECT_BANK, COPY, PRINT, LENGTH = 0x06D9, 0x06E4, 0x1236, 0x3F01
+BOX_LENGTHS, BOX_PRINT = (0x1197BC, 0x119836), 0x119814
+# The enemy panel printed names with no field. LD A,4 / ADD A,L / LD L,A / LD C,(HL) / LD A,L / SUB 4 / LD L,A / LD A,C ...
+ENEMY_NAME = 0x119657
+ENEMY_OLD = bytes.fromhex("3E 04 85 6F 4E 7D D6 04 6F 79 CD F7 04 E6 4F 47 CD D9 06 50 59 AF CD 36 12")
+ENEMY_NEW = bytes.fromhex("3E 04 85 6F 7E CD F7 04 E6 4F 47 CD D9 06 50 59 3E 07 CD 36 12 00 00 00 00")
+# The printer page centres a costume's name by the number of cells it took. CALL 06D9 / LD D,H / LD E,L / XOR A / CALL 1236
+CENTRED, CENTRED_OLD = 0x35630, bytes.fromhex("CD D9 06 54 5D AF CD 36 12")
+CENTRED_STUB = 0x37F00                              # free space at the end of bank 0D
+
+# Battle messages made of a name and what happened to it, in bank 48.
+OLD_MESSAGE = 0xD908                                # 20 bytes, then variables
+MESSAGE_LOADS = (0x120020, 0x120027, 0x12004B, 0x1200BA, 0x1200F2, 0x12010D)        # LD DE/HL,D908
+NAME_COPIES, EVENT_COPIES = (0x120023, 0x1200BD), (0x120044, 0x120106)              # CALL 06E4
+MESSAGE_CODE = 0x123F00                             # free space at the end of the bank
 
 
 def lo(value):
@@ -64,8 +94,48 @@ def routine():
     def store(address):
         a.emit(0xEA, lo(address), hi(address))
 
-    # --- one character, code in C ---
+    # --- one character, code in C: draw it and move on one cell, unless its field is full ---
     a.label("char")
+    load(SOURCE_HIGH)
+    a.emit(0x07)
+    a.jr(0x38, "draw_it")
+    a.emit(0x79, 0xFE, TO_COLUMN)
+    a.jr(0x20, "draw_it")
+    a.label("to_column")
+    load(COUNT)
+    a.emit(0xFE, SECOND_COLUMN)
+    a.jr(0x30, "at_column")
+    a.emit(0xCD, lo(NEXT_CELL), hi(NEXT_CELL))
+    a.jr(0x18, "to_column")
+    a.label("at_column")
+    a.emit(0x06, SECOND_COLUMN)
+    a.abs(0xC3, "skip_to")
+    a.label("draw_it")
+    a.abs(0xCD, "draw")
+    load(FIELD)
+    a.emit(0xB7)
+    a.jr(0x20, "field")
+    load(INSERTED)                                  # no field: every character takes a cell...
+    a.emit(0xB7)
+    a.jr(0x28, "move_on")
+    load(TILE)                                      # ...but a name inside a message only takes the cells it fills
+    a.emit(0xC6, 0x02, 0x47)
+    load(COUNT)
+    a.emit(0xB8, 0xD0)
+    a.jr(0x18, "move_on")
+    a.label("field")
+    a.emit(0xCB, HOLD_BIT)
+    a.jr(0x20, "holds")
+    a.emit(0xFE, 12)
+    a.jr(0x30, "move_on")                           # a wide field wraps
+    a.label("holds")
+    a.emit(0xE6, 0x7F, 0x47)
+    load(COUNT)
+    a.emit(0xB8, 0xD0)                              # RET NC: the field is full
+    a.label("move_on")
+    a.emit(0xC3, lo(NEXT_CELL), hi(NEXT_CELL))
+
+    a.label("draw")
     a.emit(0xC5)
     load(COUNT)
     a.emit(0xB7)
@@ -79,9 +149,11 @@ def routine():
     a.label("not_first")
     a.emit(0x47)                                    # B = characters so far
     load(FIELD)
+    a.emit(0xCB, HOLD_BIT)
+    a.jr(0x20, "placed")
     a.emit(0xFE, 12)
     a.jr(0x38, "placed")
-    a.emit(0x4F, 0x78)                              # C = field; A = B
+    a.emit(0x4F, 0x78)                           # C = field; A = B
     a.label("row")
     a.emit(0x91)
     a.jr(0x38, "placed")
@@ -169,7 +241,7 @@ def routine():
     load(COUNT)
     a.emit(0x4F)
     load(FIELD)
-    a.emit(0x91, 0xD8, 0xC8, 0x47, 0xC5)
+    a.emit(0xE6, 0x7F, 0x91, 0xD8, 0xC8, 0x47, 0xC5)
     load(FIRST_TILE)
     a.abs(0xCD, "blank")
     a.emit(0xC1)
@@ -182,7 +254,7 @@ def routine():
     a.label("skip_to")
     a.emit(0xC5)
     load(SUB)
-    a.emit(0xB7, 0xC4, 0, 0)
+    a.emit(0xFE, 2, 0xD4, 0, 0)                     # one column is only the space after the last letter
     a.fixups.append((len(a.code) - 2, "abs", "emit"))
     a.emit(0xC1)
     load(TILE)
@@ -263,13 +335,67 @@ def routine():
 
     a.label("tile_address")                         # DE = 0x8800 + ((A + 0x80) & 0xFF) * 16
     a.emit(0xC6, 0x80, 0xCB, 0x37, 0x57, 0xE6, 0xF0, 0x5F, 0x7A, 0xE6, 0x0F, 0xC6, 0x88, 0x57, 0xC9)
+
+    # --- A = tiles that the packed text at bank A, address DE needs; all other registers stay ---
+    a.label("measure")
+    a.emit(0xC5, 0xD5, 0xE5)
+    a.emit(0x62, 0x6B, 0xCB, 0x7C, 0x16, 0x01)      # HL = text; D = 1: in RAM
+    a.jr(0x20, "start")
+    a.emit(0xCD, lo(SELECT_BANK), hi(SELECT_BANK), 0x11, lo(MESSAGE), hi(MESSAGE), 0x01, MESSAGE_SIZE, 0x00,
+           0xCD, lo(COPY), hi(COPY), 0x21, lo(MESSAGE), hi(MESSAGE), 0x16, 0x00)
+    a.label("start")
+    a.emit(0x01, 0x00, 0x00)                        # C = pixels; B = 1 after a letter of a name in RAM
+    a.label("letter")
+    a.emit(0x2A, 0xB7)
+    a.jr(0x28, "measured")
+    a.emit(0xD6, 0x20, 0x5F, 0x7A, 0xB7)
+    a.jr(0x28, "advance")
+    a.emit(0x7B, 0xD6, KANA_CODES[0] - 0x20, 0xFE, len(KANA_CODES))
+    a.jr(0x30, "capital")
+    a.emit(0xC6, KANA_INDEX, 0x5F, 0x06, 0x00)
+    a.jr(0x18, "advance")
+    a.label("capital")
+    a.emit(0x7B, 0xD6, 0x21, 0xFE, 26, 0x78, 0x06, 0x00)    # the flags stay: is it A-Z? A = what came before
+    a.jr(0x30, "advance")
+    a.emit(0x04, 0xB7)
+    a.jr(0x28, "advance")
+    a.emit(0x7B, 0xC6, 0x20, 0x5F)                  # the small letter
+    a.label("advance")
+    a.emit(0xE5, 0x6B, 0x26, hi(LOOKUP), 0x7E, 0xFE, 0xFF)
+    a.jr(0x28, "no_glyph")
+    a.emit(0x6F, 0x26, hi(WIDTHS), 0x7E, 0x81, 0x4F)
+    a.label("no_glyph")
+    a.emit(0xE1)
+    a.jr(0x18, "letter")
+    a.label("measured")
+    a.emit(0x79, 0xC6, 0x06, 0xCB, 0x3F, 0xCB, 0x3F, 0xCB, 0x3F, 0x47, 0xF6, HOLD)
+    store(BOX_WIDTH)
+    a.emit(0x78, 0xE1, 0xD1, 0xC1, 0xC9)
     code = a.resolve()
     return code, {name: CODE + at for name, at in a.labels.items()}
 
 
+def message_routine():
+    """Bank 48: copy one part of a battle message. The buffer is RAM, where a-z are kana, so ROM text becomes capitals."""
+    a = Asm(MESSAGE_CODE % 0x4000 + 0x4000)
+    a.label("event")
+    a.emit(0x3E, 0x20, 0x12, 0x13)                  # a space first
+    a.label("name")
+    a.emit(0xCB, 0x7C, 0xC2, lo(COPY), hi(COPY))    # from RAM: the player's names, as they are
+    a.emit(0xC5, 0xD5, 0xCD, lo(COPY), hi(COPY), 0xE1, 0xC1)
+    a.label("letter")
+    a.emit(0x7E, 0xD6, 0x61, 0xFE, 26)
+    a.jr(0x30, "next")
+    a.emit(0xC6, 0x41, 0x77)
+    a.label("next")
+    a.emit(0x23, 0x0D)
+    a.jr(0x20, "letter")
+    a.emit(0xC9)
+    return a.resolve(), {name: MESSAGE_CODE % 0x4000 + 0x4000 + at for name, at in a.labels.items()}
+
+
 # Menu rows whose columns are only one space apart.
 COLUMNS = [
-    (0x13DF91, b"SKILL ITEM\x01", b"SKILL" + bytes((TAB,)) + b"ITEM\x01"),      # battle command menu
     (0x14262, b"Y N\0", bytes((0x59, TAB, 0x4E, 0))),   # screens place the tiles of this pair one by one
 ]
 
@@ -322,7 +448,7 @@ def apply(rom, tables):
         raise ValueError(f"menu text bank {BANK:02X} is occupied")
     if CODE + len(code) > LOOKUP or len(lookup) > 0x100 or len(widths) > 0x100 or FONT + len(glyphs) > 0x8000:
         raise ValueError("menu text renderer does not fit its bank")
-    if rom[CHAR_CALL:CHAR_CALL + 3] != CHAR_OLD or rom[PAD:PAD + len(PAD_OLD)] != PAD_OLD:
+    if rom[CHAR_CALL:CHAR_CALL + 6] != CHAR_OLD or rom[PAD:PAD + len(PAD_OLD)] != PAD_OLD:
         raise ValueError("the menu string printer is not the original one")
     blanks = 0x2A * 0x4000 + BLANKS - 0x4000
     if any(rom[blanks:blanks + BLANK_TILES * 16]):
@@ -342,5 +468,34 @@ def apply(rom, tables):
 
     stub = PAD + 7
     rom[PAD:PAD + len(PAD_OLD)] = (far("end") + far("char")).ljust(len(PAD_OLD), b"\0")
-    rom[CHAR_CALL:CHAR_CALL + 3] = bytes((0xCD, lo(stub), hi(stub)))
+    rom[CHAR_CALL:CHAR_CALL + 6] = bytes((0xCD, lo(stub), hi(stub), 0, 0, 0))
+
+    def patch(at, old, new):
+        if rom[at:at + len(old)] != old or len(old) != len(new):
+            raise ValueError(f"battle code at {at:06X} is not the original")
+        rom[at:at + len(new)] = new
+
+    def call(address, op=0xCD):
+        return bytes((op, lo(address), hi(address)))
+
+    # the battle message box, and the names in the enemy panel
+    box_print = far("measure")
+    stubs = box_print + bytes((0xFA, lo(BOX_WIDTH), hi(BOX_WIDTH))) + call(PRINT, 0xC3)
+    patch(BATTLE_STUBS, bytes(len(stubs)), stubs)
+    length = BATTLE_STUBS % 0x4000 + 0x4000
+    for at in BOX_LENGTHS:
+        patch(at, call(LENGTH), call(length))
+    patch(BOX_PRINT, b"\xAF" + call(PRINT), call(length + len(box_print)) + b"\0")
+    patch(ENEMY_NAME, ENEMY_OLD, ENEMY_NEW)
+    centred = (b"\xF5\x54\x5D" + box_print[:-1] + b"\xF1" + call(SELECT_BANK)
+               + bytes((0xFA, lo(BOX_WIDTH), hi(BOX_WIDTH))) + call(PRINT, 0xC3))
+    patch(CENTRED_STUB, bytes(len(centred)), centred)
+    patch(CENTRED, CENTRED_OLD, call(CENTRED_STUB % 0x4000 + 0x4000).ljust(len(CENTRED_OLD), b"\0"))
+    message, parts = message_routine()
+    patch(MESSAGE_CODE, bytes(len(message)), message)
+    for at in MESSAGE_LOADS:
+        patch(at + 1, OLD_MESSAGE.to_bytes(2, "little"), MESSAGE.to_bytes(2, "little"))
+    for sites, part in ((NAME_COPIES, "name"), (EVENT_COPIES, "event")):
+        for at in sites:
+            patch(at, call(COPY), call(parts[part]))
     return {"bank": f"{BANK:02X}", "code_bytes": len(code)}

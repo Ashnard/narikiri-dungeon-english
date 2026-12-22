@@ -1,7 +1,7 @@
 """Dialogue rewritten in the RC2 script review, merged into vwf_expanded_text.ENTRIES (these win).
 
 Same rules as that file: keep the source's control tokens, keep its final page wait, two 128-pixel lines per page.
-Groups: recipes and costume names (must match tools/costume_names.py), personality traits (must match
+Groups: recipes and costume names (must match script/menu_name_list.py), personality traits (must match
 script/personality_labels.py), typed answers (must match tools/quiz_answers.py), place names, garbled or misleading
 lines, and contractions that read as other words without an apostrophe (the font has none).
 """
@@ -16,15 +16,15 @@ REVIEW_ENTRIES = {
     0x06446B: recipe("DHAOS", "WIZARD", "TAMER"),
     0x06482F: recipe("PRINCESS", "DIVA", "HEALER"),
     0x0651E4: recipe("ACTOR", "JUGGLER", "TUTOR"),
-    0x065E98: recipe("PRINCE", "ACTOR", "FIRE SWD"),
+    0x065E98: recipe("PRINCE", "ACTOR", "FIRE SWORDSMAN"),
     0x066703: recipe("REAPER", "ASSASSIN", "DRAGOON", ""),
     0x0671EE: recipe("SAGE", "WITCH", "CLERIC"),
-    0x069DC9: recipe("MORRISON", "BOLTMAGE", "ACTOR", ""),
+    0x069DC9: recipe("MORRISON", "THUNDER MAGE", "ACTOR", ""),
     0x06CCE7: recipe("TRAINER", "BUGBEAR", "FIGHTER")
     + "A COSTUME NAMED AFTER A MONSTER|MUST BE STOLEN FROM THAT MONSTER.",
     0x06D82D: recipe("SMITH", "FISHER", "TUTOR", ""),
-    0x06F11F: recipe("ASSASSIN", "BANDIT", "SWORDMAN", ""),
-    0x06FE5B: recipe("GEOMANT", "ORACLE", "FIREMAGE", ""),
+    0x06F11F: recipe("ASSASSIN", "BANDIT", "SWORDSMAN", ""),
+    0x06FE5B: recipe("GEOMANCER", "ORACLE", "FIRE MAGE", ""),
     0x07134F: recipe("MODEL", "IDLER", "HEALER", ""),
     0x07237C: recipe("DANCER", "MODEL", "THIEF", ""),
     0x073C3E: recipe("MERCHANT", "FIGHTER", "SCHOLAR", ""),
@@ -46,15 +46,15 @@ REVIEW_ENTRIES = {
               "CHOOSE TO PRINT A CHARACTER.|TAKANO AND NOICHIGO|WILL BE ON THE LIST.|",
     0x07A9B3: "CHOOSE TO PRINT A CHARACTER...|TAKANO AND NOICHIGO|WILL BE ON THE LIST.|",
     0x08971F: "DO YOU REALLY GET IT?|I MEAN MOMO, YOU KNOW?|WONDER MOMO!|HAVE YOU HEARD OF HER...?|",
-    0x08EF87: "YOU HAVE WORN THE GEOMANT|COSTUME, RIGHT?|...WILL YOU HEAR ME OUT?",
-    0x08F150: "IS THERE NO GEOMANT ANYWHERE...?",
+    0x08EF87: "YOU HAVE WORN THE GEOMANCER|COSTUME, RIGHT?|...WILL YOU HEAR ME OUT?",
+    0x08F150: "IS THERE NO GEOMANCER ANYWHERE...?",
     0x08F1DA: "THIS PENDULUM SWINGS WHEN|WHAT YOU SEEK IS NEAR.|BUT WITHOUT ENOUGH TRAINING,|"
-              "YOU MAY NOT GRASP ITS MEANING.|ABOVE ALL, DO NOT FORGET|TO WEAR THE GEOMANT COSTUME!",
+              "YOU MAY NOT GRASP ITS MEANING.|ABOVE ALL, DO NOT FORGET|TO WEAR THE GEOMANCER COSTUME!",
     0x08F2BA: "DID YOU FIND THE TABLET PIECES?|THE PENDULUM SWINGS WHEN|WHAT YOU SEEK IS NEAR.|"
               "BUT WITHOUT ENOUGH TRAINING,|YOU MAY NOT GRASP ITS MEANING.|"
-              "ABOVE ALL, DO NOT FORGET|TO WEAR THE GEOMANT COSTUME!",
-    0x09D555: "HERE ARE SOME COSTUMES|ONLY GIRLS CAN WEAR!|SORCRESS, WITCH, GODDESS,|SHOOTER, SNIPER,|"
-              "DANCER, MODEL, DIVA, PRIEST...|AND SO ON.|DID YOU EXPECT SOMETHING|MORE EXCITING?|...NAUGHTY...|",
+              "ABOVE ALL, DO NOT FORGET|TO WEAR THE GEOMANCER COSTUME!",
+    0x09D555: "HERE ARE SOME COSTUMES|ONLY GIRLS CAN WEAR!|SORCERESS, WITCH, GODDESS,|SHOOTER, SNIPER,|"
+              "DANCER, MODEL, DIVA, PRIESTESS...|AND SO ON.|DID YOU EXPECT SOMETHING|MORE EXCITING?|...NAUGHTY...|",
     0x09D905: "HERE ARE SOME COSTUMES|ONLY BOYS CAN WEAR!|SAMURAI, SUMO,|SORCERER, WIZARD,|"
               "GAMBLER, ACTOR,|JUGGLER, WANDERER...|AND SO ON.|DID YOU EXPECT SOMETHING|MORE EXCITING?|...NAUGHTY...|",
 

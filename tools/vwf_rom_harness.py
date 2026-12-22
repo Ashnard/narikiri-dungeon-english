@@ -674,9 +674,10 @@ def prepare_full_translation(image: bytearray, source: bytes) -> tuple[bytearray
     import form_descriptions
     description_rows = form_descriptions.entries(source)
     description_addresses = {off for _table, off in description_rows}
-    # costume_names.py repacks these strings; the translation rows only document the original slots.
+    # costume_names.py and menu_names.py repack these strings; the translation rows only document the original slots.
     import costume_names
-    repacked_name_rows = costume_names.string_addresses(source)
+    import menu_names
+    repacked_name_rows = costume_names.string_addresses(source) | set(range(*menu_names.OLD_TRAITS))
     # These records carry a two-byte type prefix ("1 " / "2 "), while the
     # SKL screen also addresses their English body directly at +2. The manual
     # translation intentionally writes that body so both readers get the same
@@ -2111,6 +2112,8 @@ def build_full_translated(english_path: Path, output_path: Path) -> dict[str, ob
     rom[0x148] = 0x07  # 4 MiB, one additional 2 MiB extension for code, font and source-page bitmap.
     rom[COPY_CALL_SITE:COPY_CALL_SITE + 3] = bytes((0xCD, COPY_WRAPPER_ADDR & 0xFF,
                                                     COPY_WRAPPER_ADDR >> 8))
+    import menu_names
+    full_names = menu_names.apply(rom, source, (lookup, widths, widths_ascii, glyphs))
     rom[COPY_WRAPPER_ADDR:COPY_WRAPPER_ADDR + len(copy_wrapper)] = copy_wrapper
     marker_bits, text_stats = prepare_full_translation(rom, source)
     if text_stats["base_differences"]:
@@ -2183,6 +2186,7 @@ def build_full_translated(english_path: Path, output_path: Path) -> dict[str, ob
         "vwf_output_sha1": hashlib.sha1(rom).hexdigest(),
         "output_size": len(rom), "renderer": "selective full-corpus VWF with native fallback",
         "expanded_dialogue": expanded_dialogue, "menu_text": menu_strings, "menu_labels": menu_labels, "menu_case": menu_letters,
+        "menu_names": full_names,
         "font_glyphs": len(widths), "name_entry_patch_records_confirmed": name_entry_rows,
         "name_input_codes": sorted(name_codes), "text_processing": text_stats,
         "marker_bitmap": {"offset": f"{MARKER_BASE:06X}", "bytes": len(marker_bits),

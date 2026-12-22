@@ -13,8 +13,14 @@ that is no longer in the repository; the comment itself holds what still matters
 
 `main` is the only development branch.
 
-## Since RC3, not released (D56, D57)
+## Since RC3, not released (D56, D57, D58)
 
+- **Names are spelled out**: item and skill lists show full names (`Demon Sword`, `Stubborn Badge`), and so do costumes
+  (`Fire Swordsman`), monsters (`Needle Shell`) and battle messages (`Attack up`). The battle message box fits its text.
+- **Fixed: battle messages with a name** ran together in RC3 (`APPLE GELSTOLE`), and small letters in them came out as kana
+  after D57. Now `Apple Gel Stolen!`. Also a stray letter between `Wear` and `Back`, from D57.
+- Tested with the longest names forced into every list, header, popup, the printer page and the enemy panel; a status
+  message and a stolen item forced in battle; the battle menus on QOL Plus.
 - **Menus, labels, names, descriptions and battle text use the small font too**, in upper and lower case, with longer words
   where there is room (`Equip`, `Accessories`, `Story items`). Names of characters show as `Kilu`; the ROM stores `KILU`.
 - **Fixed: the form `ACTOR` read `ACTORMEL`** in earlier releases: the girl's default name was stored over its end mark.

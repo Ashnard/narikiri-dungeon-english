@@ -1347,9 +1347,10 @@ def menu_edits():
     import label_tiles
     import menu_case
     import menu_labels
+    import menu_names
     import menu_text
     import vwf_rom_harness as vwf
-    base = (ROOT / "build" / "topnd_en.gbc").read_bytes()
+    base =(ROOT / "build" / "topnd_en.gbc").read_bytes()
     rom = (ROOT / "build" / "topnd_en_vwf.gbc").read_bytes()
     edits = {}
     capitals = bytearray(rom)
@@ -1364,6 +1365,11 @@ def menu_edits():
         if base[at:at + len(old)] != old or capitals[at:at + len(new)] != new:
             raise RuntimeError(f"menu columns at {at:#x} are not the expected ones")
         capitals[at:at + len(old)] = old
+    # the names of D58: every pointer and string is the one script/menu_name_list.py gives, and it fits its field
+    for at, new in menu_names.edits(base, ins.ROM.read_bytes(), vwf.font_tables()):
+        if capitals[at:at + len(new)] != new:
+            raise RuntimeError(f"the full names at {at:#x} are not the expected ones")
+        capitals[at:at + len(new)] = base[at:at + len(new)]
     edits.update((at, capitals[at]) for at in range(len(base)) if capitals[at] != rom[at])
 
     # follow bank A1 the way the uploader does: end of the glyph list -> blocks of (target, length, source)

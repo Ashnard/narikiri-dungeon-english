@@ -1,6 +1,6 @@
 # Item names in the December 13 VWF build
 
-Use the dialogue column in prose. Use the last column for eight-cell lists. Preserve accessory rank letters.
+The main build shows the dialogue column everywhere (D58). The last column is only for the 2 MiB base, whose lists hold eight letters. Preserve accessory rank letters.
 The 93 fixed names below come from the Japanese and English bank 9 tables at file offset 025354 and the compact table at 027B00. Dynamic entries, costumes, Arcana labels and the separate Druaga floor table are outside this list.
 
 The [Eternia bottle list](https://aselia.fandom.com/wiki/ToE_-_Bottles) and [Symphonia guide](https://gamefaqs.gamespot.com/ps4/380209-tales-of-symphonia-remastered/faqs/36827) inform the Bottle, Charm and Gel terminology. Monster Book follows [Radiant Mythology](https://manuals.plus/bandai-namco/tales-of-the-world-radiant-mythology-manual).
