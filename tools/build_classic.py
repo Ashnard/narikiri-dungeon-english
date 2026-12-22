@@ -54,7 +54,7 @@ CODE_PATCHES = [
 # which is the Japanese 。 glyph (a small ring). Its tile is one 8x8 2bpp glyph at 0xAA31B, found by searching the ROM
 # for the ring's bitmap (it is the only copy), so replacing those 16 bytes turns every full stop the game draws - in
 # dialogue, in the menus and in item descriptions - into a period. Residual Japanese text that ends in 。 now ends in a
-# period, which reads correctly until those strings are translated (docs/archive/playtest-beta1.md, class A).
+# period, which reads correctly until those strings are translated.
 PERIOD_GLYPH = 0xAA31B
 PERIOD_OLD = bytes.fromhex("00000000000000000000606090906060")
 PERIOD_NEW = bytes.fromhex("00000000000000000000000030303030")   # a 2x2 dot on the baseline

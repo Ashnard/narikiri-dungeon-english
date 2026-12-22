@@ -160,7 +160,7 @@ def load_translations(include_pages=True):
     hand repairs. It is applied LAST so it always wins (pass include_pages=False while generating it).
 
     That file exists because a hand fix was silently reverted twice: the witch's tower line at 0x84204 and the prologue
-    at 0x0A1B0B were each replaced by a later agent batch that happened to cover the same address.
+    at 0x0A1B0B were each replaced by a later batch that happened to cover the same address.
     """
     rows = _read_table(TRANSLATIONS, "translations.txt")
     manual = _read_table(MANUAL, "manual.txt")

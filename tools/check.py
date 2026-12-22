@@ -135,7 +135,7 @@ def t_pointer_guard():
 
     """A pointer table must never be writable, even though the extract can contain it.
 
-    This is the bug a translator agent caught: bank 71's records `LO HI BANK 00` decode to plausible kana, and the
+    This bug nearly shipped once: bank 71's records `LO HI BANK 00` decode to plausible kana, and the
     inserter's own "ROM matches the extract" rule would not have stopped a translation there because the extract was
     wrong in the same way. The guard therefore inspects the bytes. The test drives the real code path with a record we
     know is a pointer (`0x11C025` -> `0x4777CA` -> `0x11F7CA` = ãŸãŸã).

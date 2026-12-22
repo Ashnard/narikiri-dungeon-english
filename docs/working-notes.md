@@ -1,7 +1,6 @@
 # Working notes
 
-Lessons from earlier sessions that still apply. `AGENTS.md` has the commands and the hard rules; `docs/re/` has the
-technical detail.
+Lessons that still apply. [`building.md`](building.md) has the commands; [`re/`](re/README.md) has the technical detail.
 
 ## Tools that work
 
@@ -44,8 +43,27 @@ technical detail.
 10. A white screen is not always a hang, and a freeze in one emulator is worth checking in a second one.
 11. **A tool that checks its own output proves little.** The old patch maker passed its round trip for 43 releases while
     writing files no patcher could read (D52).
+12. **A run can open with a length-prefixed data record that decodes as kana.** Overwriting the one at `0x9AC0D` crashed
+    the chest scene, because the game reads a length of 0 as 65536 bytes. Declare such a run in
+    `charmap_solved.DATA_PREFIX`.
+13. **Never drive the emulator with fixed frame waits.** A press is swallowed while text is still typing, so the script
+    silently reads the previous page. Use `nd.py` (`open_prologue`, `prologue_page`, `settle`).
+14. The character table is solved and generated from `tools/research/charmap_solved.py`. Unknown codes are left out on
+    purpose: identify the glyph tile, do not guess.
+15. The known pointer tables are not in order and short strings are reused a lot. An edit that changes a length needs a
+    repoint plan.
+16. The VBlank queue pointer addresses the leading `0x03` command, but the copy hook at `00:15F8` gets a pointer to the
+    copy header after it. Read its source at `HL+2` and capture the finished map write at `01:4D10`.
+17. Keep interrupts off from before `CALL 0x04F7` until its return stub restores the caller's ROM bank. Otherwise a VBlank
+    can hit while bank `0x80` is mapped and corrupt the dialogue.
+18. mGBA savestates do not load in PyBoy. Use the battery save or make a PyBoy checkpoint.
 
 ## Text rules learned the hard way
+
+- Text in the original slots and menus is capitals only: that font has no lowercase, and lowercase bytes draw Japanese.
+- A dialogue line is 128 px, about 28 characters, two lines a page. Menus use fixed 8x8 tiles.
+- The Japanese ROM already has English song titles and credits. Copy them as they are.
+- `ND1 Walkthrough.htm` (ThiagoSimoes, 2002) is a cross-check for terms only (D2). Never copy its prose.
 
 - A page break may not fall inside a word (guarded). Padding beyond that is a per-line choice.
 - Lines marked "leave" in the script comments are decisions: `0640AD` keeps its trailing `...`, and `091423` page 7 keeps

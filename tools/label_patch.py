@@ -27,8 +27,8 @@ BUILD = ROOT / 'build' / 'topnd_en.gbc'
 # EMPTY ON PURPOSE (Beta6). The slots this table used came from the census's run list, which does not include the shop's
 # category runs (0x120CE/0x120D5/0x120D9/0x120E4) - the census only reports runs it can tie to an upload site. So `ITM`
 # landed on ガルド's slots (the price line read `552 ITM`), `GOODS` on コスチューム's, and `BY`/`SL` on アクセサリー's
-# (`YSLサリS`). The list has to be re-lettered in one pass - one slot per distinct character, every run repointed - which
-# is the plan in docs/archive/leftover-japanese.md. Until then the untouched Japanese labels are back, which draws consistently.
+# (`YSLサリS`). The list has to be re-lettered in one pass - one slot per distinct character, every run repointed.
+# Until then the untouched Japanese labels are back, which draws consistently.
 LABELS = []
 
 # The buy/sell selector: one run that draws two words (`かう` at positions 2-3, `うる` at 6-7, sharing the `う` slot).

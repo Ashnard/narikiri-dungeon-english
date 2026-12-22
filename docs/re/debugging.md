@@ -535,11 +535,13 @@ instruction that writes a tile.
 3. If neither works, the practical fallback is a GB debugger with real watchpoints (BGB on Windows), which is not
    installed and would need to be fetched.
 
-## The `gbdbg` watchpoint harness IS usable from WSL - and it is what the leftover UI labels needThe binjgb harness described above boots and runs the built ROM from WSL:
+## The `gbdbg` watchpoint harness IS usable from WSL - and it is what the leftover UI labels need
+
+The binjgb harness described above boots and runs the built ROM from WSL (run from the repository root):
 
 ```
 printf 'frames 400\nshot /tmp/x.png\nquit\n' \
-  | /root/gbdbg /path/to/repo/build/topnd_en.gbc
+  | "$HOME/gbdbg" build/topnd_en.gbc
 ```
 
 prints the cartridge header (`CGB_FLAG_SUPPORTED`, `MBC5_RAM_BATTERY`, `2M`), runs frames and writes the PNG. Earlier

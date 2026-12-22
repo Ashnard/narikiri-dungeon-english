@@ -6,8 +6,8 @@ of the build: `tools/build.py` (phase 3) will not import anything here. Every fi
 
 ## Running them
 
-They need PyBoy (headless) and an interpreter with numpy. The one that works on this machine is described in
-`AGENTS.md`; install with `python -X utf8 tools/setup_emu.py`, which puts PyBoy in `work/pylibs`.
+They need PyBoy (headless) and a Python with numpy, called `$RUNTIME_PY` below. Install PyBoy with
+`$RUNTIME_PY -X utf8 tools/setup_emu.py`, which puts it in `work/pylibs`.
 
 ```sh
 export PYTHONPATH="$(pwd)/work/pylibs"

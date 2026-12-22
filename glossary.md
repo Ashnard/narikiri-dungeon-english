@@ -1,6 +1,6 @@
 # Glossary - Tales of Phantasia: Narikiri Dungeon
 
-Binding for every translator and reviewer. Agents propose additions in reports; only the controller edits this file.
+Binding for all translation and review work. Propose additions in an issue before changing a term here.
 
 Sources, in order of authority:
 1. Official Tales of Phantasia material (the SNES/PS1 English release, Bandai Namco spelling) for anything that

@@ -3,7 +3,7 @@
 # The first watchpoint attempt assumed the game reached the prologue; it did not, so this measures that assumption.
 set -e
 GBDBG="${GBDBG:-$HOME/gbdbg}"
-REPO="/path/to/repo"
+REPO="$(cd "$(dirname "$0")/../.." && pwd)"
 ROM="$REPO/build/topnd_en.gbc"
 OUT="$REPO/work/shots"
 mkdir -p "$OUT"

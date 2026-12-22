@@ -115,7 +115,7 @@ def main():
             existing[addr] = line
             order.append(addr)
 
-    # Addresses in manual.txt are hand repairs and outrank any batch. Skipping them here is what stops a later agent
+    # Addresses in manual.txt are hand repairs and outrank any batch. Skipping them here is what stops a later
     # batch from silently reverting a fix, which happened twice (0x84204 the witch's tower, 0x0A1B0B the prologue).
     protected = set()
     manual_path = TRANSLATIONS.parent / "manual.txt"

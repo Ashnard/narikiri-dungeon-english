@@ -70,7 +70,7 @@ it with zeroes invented bytes that were not in the ROM and broke re-encoding.
 ## The character table is complete
 
 Every code that draws a glyph is now identified. The ASCII-identity fallback was wrong at six different points, and
-each error was caught by an agent noticing nonsense in context rather than by any check - so the whole `0x20`-`0x7F`
+each error was caught by noticing nonsense in context rather than by any check - so the whole `0x20`-`0x7F`
 range was finally read off the font sheet in one pass:
 
 | range | contents | how it was wrong before |

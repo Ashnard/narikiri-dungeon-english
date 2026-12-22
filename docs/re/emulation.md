@@ -11,9 +11,7 @@ never by eyeballing the ROM. This file records which emulator and driver work, a
 | `mgba-sdl.exe` | Boots headless with `SDL_VIDEODRIVER=dummy`; no screenshot/input channel from the CLI. **not used** |
 | PyBoy 2.9.0 (`work/pylibs`, cp312 wheel) | **used**. Window `null`, `set_emulation_speed(0)` (~1500 fps), deterministic `tick`, button input, save/load state, screen image, tile map and (via `pb.memory`) RAM. |
 
-PyBoy must run on the runtime interpreter that has numpy:
-`python`, with
-`PYTHONPATH=<repo>\work\pylibs`.
+PyBoy must run on a Python that has numpy (`$RUNTIME_PY` in these notes), with `PYTHONPATH=<repo>/work/pylibs`.
 
 ## PyBoy API notes (learned the hard way)
 

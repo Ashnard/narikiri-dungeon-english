@@ -1,4 +1,4 @@
-"""tl_batch.py: export a bank's untranslated strings as a translation batch for a translator agent.
+"""tl_batch.py: export a bank's untranslated strings as a translation batch.
 
 Writes `work/tl/<batch>.tsv` with one line per string:
 
@@ -41,7 +41,7 @@ def batch_rows(data, bank, limit):
         if cs.is_pointer_record(addr, whole):
             continue          # a 24-bit pointer record, not a string
         if cs.is_known_data(addr):
-            continue          # an agent proved this address is a table, not text
+            continue          # proved to be a table, not text
         if not cs.in_text_region(addr):
             continue          # past the dialogue: script tables and opcode streams (bank 39's tail)
         shift = cs.pointer_prefix_length(data, addr)

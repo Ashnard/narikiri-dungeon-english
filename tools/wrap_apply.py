@@ -31,7 +31,7 @@ def load_batch(path):
 
 
 def load_output(path):
-    """The agent's answer: `ADDR <TAB> ENGLISH`, with or without a header line."""
+    """The translated batch:`ADDR <TAB> ENGLISH`, with or without a header line."""
     rows = {}
     for line in path.read_text(encoding="utf-8").splitlines():
         if not line.strip() or line.strip().upper().startswith("ADDR"):
@@ -46,7 +46,7 @@ def load_output(path):
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("output", help="the agent's ADDR<TAB>ENGLISH file")
+    ap.add_argument("output", help="the translated ADDR<TAB>ENGLISH file")
     ap.add_argument("--batch", required=True, help="the exported batch, for SLOT and PAGES")
     ap.add_argument("--dry-run", action="store_true")
     args = ap.parse_args()

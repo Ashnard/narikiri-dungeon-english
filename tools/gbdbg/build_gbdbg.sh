@@ -9,7 +9,7 @@
 # struct ("invalid use of incomplete typedef Emulator"). A tiny wrapper that includes emulator-debug.c and then gbdbg.c
 # puts them in the same unit, which is what this script builds.
 set -e
-SRC=/path/to/repo/tools/gbdbg/gbdbg.c
+SRC="$(cd "$(dirname "$0")" && pwd)/gbdbg.c"
 cp "$SRC" "$HOME/gbdbg.c"
 
 cat > "$HOME/gbdbg_all.c" <<'EOF'

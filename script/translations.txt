@@ -40,7 +40,7 @@
 # 83 bytes, 5 pages: げんきな 男の子は… / ふしぎな よる… / さて、これから… / どんな ふしぎが…?
 # --- Two bank-5 strings that sit glued to a 16-bit address table ---
 # They were invisible to the extractor until the table was detected: 0x14798 is 3 pointers then this string, and
-# 0x147AD is 21 pointers then the description. A translator agent refused to translate the tables and recovered both.
+# 0x147AD is 21 pointers then the description. Only the strings after the tables are translated.
 # 5 bytes: chihuujitsu (the same word as 0x1461E, which reads LOYAL)
 # 32 bytes: sunao ni iu koto o kiku yoi ko desu, sukoshi omoshiromi ni kakeru kana?
 # --- Rows whose controls are THREE bytes wide (0x05) ---

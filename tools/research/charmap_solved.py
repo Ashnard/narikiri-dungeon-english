@@ -39,7 +39,7 @@ EXTRA = {
     # they override the ASCII identity that the rest of 0x20..0x7E otherwise has.
     # 0x3B is 剣, 0x22 is 絵, 0x2C is ー. All three were mapped to graphical marks (✕ and ^), which made real words read
     # as noise: しょしんしゃの剣 (0xC75E) decoded as "しょしんしゃの✕", 剣術道場 as "✕じゅつ どうじょう", and the laugh
-    # らーららー (0x8337F, bytes D7 2C D7 D7 2C) as "ら^らら^". A translator agent proved them from context; 剣 is
+    # らーららー (0x8337F, bytes D7 2C D7 D7 2C) as "ら^らら^". Context proves them; 剣 is
     # confirmed independently by the already-shipped "BEGINNER SWORD" for 0xC75E.
     0x22: "絵", 0x23: "▼", 0x24: "♪", 0x26: "&", 0x27: "♥", 0x2C: "ー", 0x2E: ",", 0x3B: "剣",
     0xDE: "時", 0xDF: "空",
@@ -220,21 +220,21 @@ TEXT_REGIONS = {
     # old 0x14A60 bound. Found with tools/research/bounds_gap2.py, which strips control tokens before judging a run.
     5: ((0x014580, 0x014A60), (0x014B0D, 0x014DC5)),
     # Bank 9's item text ends at 0x26EF0; from 0x26EF9 the ROM is Z80 code (C9 21 56 63 CD F7 04), which the decoder
-    # rendered as kana. A translator agent refused three rows there and spotted a fourth (0x26F9C) outside its batch.
+    # rendered as kana. Four extracted rows there (one at 0x26F9C) were code, not text.
     9: ((0x025400, 0x026EF0),),
     # Bank 29's text ends at 0x76AFC. 0x76AFD starts a 4-byte-record string pointer table (02 02 10 04, 02 01 2A 04,
-    # with ascending addresses) and 0x76B49 is SM83 code, which the decoder renders as kana noise. A translator agent
-    # refused 99 rows there and identified both structures.
+    # with ascending addresses) and 0x76B49 is SM83 code, which the decoder renders as kana noise: 99 rows
+    # of the old extract.
     # Bank 29 also has a small block past its old bound: dungeon room names and prompts at 0x77437-0x77580
     # (e.g. 0x077443 "<03D9>だいちのどうくつ、じゅんびしつ", 0x07747D the save prompt).
     29: ((0x074000, 0x076AFC), (0x077420, 0x0775A0)),
     # Bank 33 has TWO text areas. Dialogue ends at 0x86B13; from 0x86B14 it is code and data (`21 02 02 D4 03…`), and a
     # second block of menu, trial and recipe text runs at 0x87D07-0x87FFF. One range per bank either exposed 89 rows of
-    # code (a translator agent refused them) or hid the second block entirely.
+    # code or hid the second block entirely.
     33: ((0x084000, 0x086B13), (0x087D07, 0x087FFF)),
     # Bank 38's text ends at 0x998D0. From 0x998D1 it is a 4-byte-record pointer table (0x10C7, 0x10D5, 0x10D9
     # ascending) followed by SM83 code (0x9A593 = LD (0xC808),A / LD A,(C000)), with the longest 0x00-free run being
-    # 1181 bytes. A translator agent refused all 69 rows there and reported that the extract carried the same tail,
+    # 1181 bytes. All 69 extracted rows there were data, and the extract carried the same tail,
     # so insert.py would have accepted English over it.
     # Banks 35, 42 and 79 are mostly graphics, but each keeps a block of real dialogue. Bounds taken from a
     # prose-density scan (strings containing です/ます/ました/ません/ください):
@@ -246,7 +246,7 @@ TEXT_REGIONS = {
     38: ((0x098000, 0x0998D0), (0x09AC00, 0x09BD00)),
     39: ((0x09C000, 0x09DF0D),),
     # Banks 25 and 32 were added late and had no bounds, so they carried hundreds of rows of data as "untranslated
-    # text" - three translator agents independently refused blocks of it and proved each from the raw bytes, the same
+    # text" - each block below was proved from the raw bytes, the same
     # way banks 3, 9, 29, 33, 38 and 40 were bounded.
     #   bank 25 (the Tower of Druaga): 0x64A39-0x64E6E is a script table, 0x652F1-0x65643 is a mirrored copy of it,
     #     0x65647-0x65B8A starts with real opcodes (`53 02 F0 00 79 02`), and 0x65F6E-0x66204 is table data.
@@ -256,10 +256,10 @@ TEXT_REGIONS = {
          (0x0663AE, 0x066780), (0x066C4B, 0x0672E9)),
     32: ((0x080000, 0x0813A3), (0x081F4D, 0x083FFF)),
     # Bank 34's dialogue ends at 0x8BE2F; from 0x8BE30 it is a kana-noise table carrying broken control codes
-    # (<06><06>, <06FE04>), refused by two separate translator agents.
+    # (<06><06>, <06FE04>).
     34: ((0x088000, 0x08BE2F),),
     # Bank 40's story text ends at 0x0A2D1E. From 0x0A2D7A the extract was reporting pointer tables (0x0A2D70 begins
-    # `97 00 23 02 0A CA 08 02`) and code (0x0A2E63 = `C0 2E 16 D8`); a translator agent refused 71 rows there.
+    # `97 00 23 02 0A CA 08 02`) and code (0x0A2E63 = `C0 2E 16 D8`), 71 rows in all.
     40: ((0x0A0000, 0x0A2D1E),),
     # Banks 27 and 28 were missing from TEXT_BANKS entirely, so a whole block of the game shipped untranslated: the chest
     # message tail at 0x06F154 (a user screenshot showed an English item name followed by Japanese) and the Arcana card
@@ -282,7 +282,7 @@ TEXT_REGIONS = {
 }
 
 
-# Addresses that decode like text but are not: translator agents proved each one from the raw bytes, and without this
+# Addresses that decode like text but are not: each one was proved from the raw bytes, and without this
 # list `tl_batch.py` re-issues them in every new batch for that bank.
 #   0x00C426, 0x00D7A4  pointer records (real bytes `c5 d8 b7 d8 bc`)
 #   0x00C5E0            not a standalone string: the run starts earlier, so English cannot be placed here
@@ -294,7 +294,7 @@ BAD_STRINGS = {0x00C426, 0x00D7A4, 0x00C5E0, 0x025C9D, 0x025CC6, 0x025E76,
                0x00D616,
                # bank 3: 16-bit pointer tables whose values step by each neighbour string length
                0x00E978, 0x00EA81,
-               # table/tail data agents proved is not text: 16-bit record tables and 4-byte control-only records
+               # table/tail data, not text: 16-bit record tables and 4-byte control-only records
                0x00FA35, 0x00FA45, 0x00FA4A, 0x00FA4F, 0x00FA54,
                0x01458A, 0x0145A7,
                0x07BF94, 0x07BFB2, 0x07BFD2, 0x07BFE5,
@@ -355,7 +355,7 @@ def pointer_prefix_length(data, addr):
     Bank 5 is the case that exposed this:
         0x14798: 9E 47 A4 47 A9 47 | C1 AD ...   -> 3 pointers (0x479E, 0x47A4, 0x47A9), text starts at 0x1479E
         0x147AD: 21 pointers (0x47D7 ... 0x4A5D) -> text starts at 0x147D7
-    Both were handed to me by a translator agent that refused to translate the table.
+    Translating either run from its first byte would overwrite the table.
 
     The targets must actually point at strings: without that check, ordinary katakana satisfies the shape by accident -
     ▼アクアメイジ is 23 74 7B 74 95 75 ED, whose first three byte pairs (0x7423, 0x7B74, 0x7595) are all in the window

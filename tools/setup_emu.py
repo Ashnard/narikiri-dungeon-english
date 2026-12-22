@@ -4,10 +4,8 @@ PyBoy gives scripted input, frames and RAM without a desktop session, which is h
 produced (docs/re/emulation.md).  It is installed into the gitignored work/ tree rather than site-packages so a
 clone can be bootstrapped without touching the system Python.
 
-The wheel must match the interpreter that has numpy.  On this machine that is the harness runtime:
-    python   (3.12)
-If that is not present, run this script with any interpreter that has numpy and it will fetch the matching wheel
-(exact-version wheels only; no source build).
+The wheel must match the interpreter that has numpy, so run this script with that interpreter and it will fetch the
+matching wheel (exact-version wheels only; no source build).
 
     python -X utf8 tools/setup_emu.py            # install / verify
     python -X utf8 tools/setup_emu.py --check    # report only
@@ -53,7 +51,7 @@ def check():
     try:
         import numpy  # noqa: F401
     except ImportError:
-        print("numpy missing - use the runtime interpreter (see AGENTS.md)")
+        print("numpy missing - use a Python that has it (see docs/building.md)")
         return False
     sys.path.insert(0, str(LIB))
     try:

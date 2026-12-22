@@ -26,4 +26,4 @@ Narikiri Dungeon (Japan).gbc", 2 MiB, MBC5+RAM+battery, CGB flag 0x80, title `TO
 | [watchpoints.md](watchpoints.md) | `mgbawatch` usage and the findings so far | verified |
 
 Some of these files were written for the 2 MiB classic build. Where they differ from `vwf.md` about dialogue, `vwf.md` is
-right; menus still work the way `menu.md` describes. Traces of fixed bugs are in `docs/archive/`.
+right; menus still work the way `menu.md` describes.

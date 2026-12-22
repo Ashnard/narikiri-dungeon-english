@@ -5,7 +5,7 @@
 # libmgba runner with a write/read watchpoint; see docs/re/watchpoints.md.
 set -e
 MGBA="${MGBA:-$HOME/mgba}"
-REPO="${REPO:-/path/to/repo}"
+REPO="${REPO:-$(cd "$(dirname "$0")/../.." && pwd)}"
 gcc -O2 -DUSE_DEBUGGERS -I "$MGBA/mGBA-src/include" -I "$MGBA/mGBA-src/src" \
     -o "$MGBA/mgbawatch" "$REPO/tools/gbdbg/mgbawatch.c" \
     -L "$MGBA/build" -lmgba -lm
