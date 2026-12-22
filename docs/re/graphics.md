@@ -95,7 +95,10 @@ sit in any bank. The new ones are type 0 records in bank `0xA2`.
 | `3C:4001` | `B000`, then `9200` | the whole tree, as background tiles; the sprites are cut from it |
 | `41:7F18`, `3D:7D46`, `3D:7E3B` | tiles `01`-`07`, `08`-`1D`, `21`-`32` | the copyright strip |
 
-- The logo's map is the type 0 record `3E:7F49`: width 19, height 8, then the cells. The palette map is `40:7FCC`.
+- The logo's map is the type 0 record `3E:7F49`: width 19, height 8, then the cells. The palette map is `40:7FCC`: the same
+  cells without the two header bytes. Palettes go to `C540` (0), `C548` (1, 2) and `C558` (3).
+- The shading (D60) is one palette per row of tiles: palettes 4-6, unused before, are loaded together with palette 3 from
+  bank `0xA2`, and a new palette map gives them to the logo's rows. The second screen keeps its own map.
 - The strip's map is made by the calls at `0A:6424`-`6452` (address, count, first tile). The artist's name needs 11 tiles in
   its row, so the strip uses tiles `01`-`1F` and `21`-`34`, and the late copy at `0A:621C` takes `0x140` bytes, not `0x120`.
 - The lower edge of the Japanese letters is stored in the top rows of the red box's tiles.

@@ -1,9 +1,10 @@
 """title_screen.py: the English title screen of the main build (D59). The drawings are in script/title_drawings.py.
 
-The logo keeps the cells of the Japanese one, so its map, colours and slide-in stay as they are. Four pictures change:
+The logo keeps the cells of the Japanese one, so its map and slide-in stay as they are. These change:
 
   logo and red box   record 41:795C, 112 tiles from 38. Also used by a second screen (bank 0C)
   tree over the logo record 3C:4CF2, 24 sprites with a hole in the shape of the logo; the hole is cut anew from the tree
+  colours            palette map 40:7FCC and palettes 4-6: every word is shaded from light to deep (D60)
   copyright lines    records 41:7F18, 3D:7D46 and 3D:7E3B; the artist's name needs 11 tiles in its row instead of 7
 
 New copies go uncompressed (record type 0) in bank A2 and the loaders are pointed at them. The red box comes from
@@ -43,12 +44,14 @@ NAME_TILES, LEFT = 11, 10                               # tiles of the name; col
 
 # loader sites: file offset of `ld a,bank / call 06D9 / ld hl,address` -> picture
 SITES = {0x2A4EC: ("logo", 0x41, 0x795C), 0x3314A: ("logo", 0x41, 0x795C), 0x2A284: ("tree", 0x3C, 0x4CF2),
+         0x2A31D: ("colours", 0x40, 0x7FCC), 0x2A2EE: ("palettes", 0x3F, 0x7FAE),
          0x2A25A: ("strip1", 0x41, 0x7F18), 0x2A268: ("strip2", 0x3D, 0x7D46), 0x2A4FA: ("strip3", 0x3D, 0x7E3B)}
 # the strip's map: column counts and first tiles; the size of the late copy of its right half; its palette cells
 CODE = ((0x2A424, "21009C06073E01", "21009C060B3E01"), (0x2A42E, "21209C060B3E08", "21209C060A3E0C"),
         (0x2A438, "21409C060B3E13", "21409C060A3E16"), (0x2A442, "212B9C06093E21", "212A9C060A3E21"),
         (0x2A44C,"214B9C06093E2A", "214A9C060A3E2B"), (0x2A21C, "012001", "014001"),
-        (0x2A356, "21009C0107003E03", "21009C010B003E03"))
+        (0x2A356, "21009C0107003E03", "21009C010B003E03"), (0x2A2F9, "010800", "012000"))
+SHADE_PALETTE = 4                                       # background palettes 4-6, which the title does not use
 
 
 def offset(bank, address):
@@ -102,20 +105,45 @@ def logo_canvas(tiles, rows=LOGO_ROWS + BOX_ROWS):
     return canvas
 
 
+def letters():
+    """Screen pixels of the letters' bodies."""
+    body = set()
+    for glyphs, y, word in art.LOGO:
+        for letter, x in word:
+            rows = []
+            for row in glyphs[letter].split():
+                row, _, times = row.partition("*")
+                rows += [row] * int(times or 1)
+            body |= {(x + dx, y + dy) for dy, row in enumerate(rows) for dx, dot in enumerate(row) if dot == "#"}
+    return body
+
+
+def draw_colours(dump):
+    """(palette map of the logo, palettes 3-6): each word goes from light to deep over its three rows of tiles."""
+    cells = bytearray(unpack(dump, 0x40, 0x7FCC))
+    for row, column, _first, count in LOGO_ROWS:
+        at = row * 19 + column - 1                      # the map: 19 cells a row from column 1, no header
+        cells[at:at + count] = bytes((SHADE_PALETTE + row % len(art.SHADES),)) * count
+    at = offset(0x3F, 0x7FAE)
+    palettes = bytearray(dump[at:at + 8])
+    for outline, body in art.SHADES:
+        for red, green, blue in ((31, 31, 31), outline, body, (0, 0, 0)):
+            palettes += (red | green << 5 | blue << 10).to_bytes(2, "little")
+    return bytes(cells), bytes(palettes)
+
+
 def draw_logo(original):
     """The English logo's tiles, from the tiles of the build so far (their red box and registered sign stay)."""
-    body = set()
-    for x, y, rows in art.LOGO:
-        body |= {(x + dx, y + dy) for dy, row in enumerate(rows.split()) for dx, dot in enumerate(row) if dot == "#"}
-    rim = {(x + dx, y + dy) for x, y in body for dx in (-1, 0, 1) for dy in (-1, 0, 1)}
-    line = rim | {(x + dx, y + dy) for x, y in rim for dx, dy in ((0, 1), (1, 0), (0, -1), (-1, 0))}
+    body = letters()
+    rim = {(x, y) for x, y in body if (x - 1, y) not in body or (x, y - 1) not in body}
+    line = {(x + dx, y + dy) for x, y in body for dx in (-1, 0, 1) for dy in (-1, 0, 1)}
     old = logo_canvas(original)
     cells = logo_canvas(original, LOGO_ROWS)
     canvas = dict.fromkeys(cells, BLACK)
     outside = line - set(canvas)
     if outside:
         raise ValueError(f"title logo: {len(outside)} pixels outside its tiles, first {min(outside)}")
-    for pixels, colour in ((line, ORANGE), (rim, WHITE), (body, TEAL)):
+    for pixels, colour in ((line, ORANGE), (body, TEAL), (rim, WHITE)):
         canvas.update(dict.fromkeys(pixels, colour))
     x0, y0, x1, y1 = MARK
     mark = {(x, y): old[x, y] for x in range(x0, x1) for y in range(y0, y1)}
@@ -180,7 +208,9 @@ def draw_strip(dump):
 def pictures(rom, dump):
     logo = draw_logo(unpack(rom, 0x41, 0x795C))
     left, right = draw_strip(dump)
-    return {"logo": logo, "tree": draw_tree(dump, logo), "strip1": left[:7 * 16], "strip2": left[7 * 16:], "strip3": right}
+    colours, palettes = draw_colours(dump)
+    return {"logo": logo, "tree": draw_tree(dump, logo), "strip1": left[:7 * 16], "strip2": left[7 * 16:], "strip3": right,
+            "colours": colours, "palettes": palettes}
 
 
 def edits(rom, dump):
@@ -188,7 +218,7 @@ def edits(rom, dump):
     out, at, where = [(offset(BANK, 0x4000), b"\0", bytes((BANK,)))], START, {}
     for name, tiles in pictures(rom, dump).items():
         size = len(tiles).to_bytes(2, "little")
-        record = b"\0" + size + b"\0\0" + size + b"\0\0" + tiles
+        record = tiles if name == "palettes" else b"\0" + size + b"\0\0" + size + b"\0\0" + tiles
         where[name] = at
         out.append((offset(BANK, at), bytes(len(record)), record))
         at += len(record)
@@ -232,9 +262,10 @@ def main():
         from PIL import Image
         image = Image.new("RGB", (160, 144))
         logo = logo_canvas(pictures(built, dump)["logo"])
-        colours = ((255, 255, 255), (198, 115, 0), (0, 149, 181), (0, 0, 0))
         for (x, y), value in logo.items():
-            image.putpixel((x, y), (99, 0, 0) if value == TEAL and y >= 64 else colours[value])
+            outline, body = art.SHADES[(y - TOP) // 8 % 3] if y < 64 else ((24, 14, 0), (12, 0, 0))
+            colour = ((31, 31, 31), outline, body, (0, 0, 0))[value]
+            image.putpixel((x, y), tuple(part * 255 // 31 for part in colour))
         image.resize((640, 576), 0).save(sys.argv[1])
 
 

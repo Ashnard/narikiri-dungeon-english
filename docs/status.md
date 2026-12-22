@@ -13,13 +13,14 @@ that is no longer in the repository; the comment itself holds what still matters
 
 `main` is the only development branch.
 
-## Since RC3, not released (D56-D59)
+## Since RC3, not released (D56-D60)
 
-- **The title screen is all English**: the logo and the artist's credit. Tested in Game Boy Color and original Game Boy mode,
+- **The title screen is all English**: the artist's credit, and a logo drawn after the Super Famicom one. Tested in Game Boy Color and original Game Boy mode,
   with the slide-in, with the intro skipped, and on QOL Plus. The second screen with this logo (bank `0C`) was only drawn
   from its tiles, not reached in play.
-- **Fixed: stray dots over dialogue on the original Game Boy** (not Color), also in RC3. The text renderer shared memory with
-  the game there (`docs/re/vwf.md`, "Renderer RAM"). Tested: the first 40 pages, same text tiles as in colour mode.
+- **Fixed: on the original Game Boy (not Color), RC3 shows stray dots over dialogue and crashes in the opening.** The text
+  renderer shared memory with the game there (`docs/re/vwf.md`, "Renderer RAM"). Tested in that mode: the opening up to the
+  pet's naming, 30 button timings, the first 40 pages against colour mode, a battle and its item menu, also on QOL Plus.
 - **Names are spelled out**: item and skill lists show full names (`Demon Sword`, `Stubborn Badge`), and so do costumes
   (`Fire Swordsman`), monsters (`Needle Shell`) and battle messages (`Attack up`). The battle message box fits its text.
 - **Fixed: battle messages with a name** ran together in RC3 (`APPLE GELSTOLE`), and small letters in them came out as kana
