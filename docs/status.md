@@ -1,8 +1,7 @@
 # Status
 
-What is true now. Keep this page short. The old development log was removed; code comments that name a section of
-`docs/status.md` mean that log, which stays in the git history:
-`git log --all --oneline -- docs/archive/status-log.md` finds the commits that hold it.
+What is true now. Keep this page short. Some code comments name a section of `docs/status.md` from an old development log
+that is no longer in the repository; the comment itself holds what still matters.
 
 ## Current build
 
