@@ -1,30 +1,30 @@
 # QOL addon
 
-An optional patch applied on top of the finished English RC3 ROM. It changes no text and does not touch the save
+An optional patch applied on top of the finished English RC4 ROM. It changes no text and does not touch the save
 format. Pick one of the two versions, not both.
 
 | Version | What it does | Patch |
 | --- | --- | --- |
-| **QOL** | Fast text, fast battles (hold START for a slower battle), running by default (hold A to walk) | `dist/Narikiri Dungeon GBC English RC3 - QOL addon.bps` |
-| **QOL Plus** | All of QOL, half as many random encounters, double EXP, CP and GALD from enemies | `dist/Narikiri Dungeon GBC English RC3 - QOL Plus addon.bps` |
+| **QOL** | Fast text, fast battles (hold START for a slower battle), running by default (hold A to walk) | `dist/Narikiri Dungeon GBC English RC4 - QOL addon.bps` |
+| **QOL Plus** | All of QOL, half as many random encounters, double EXP, CP and GALD from enemies | `dist/Narikiri Dungeon GBC English RC4 - QOL Plus addon.bps` |
 
 QOL Plus changes the game's balance; QOL does not change any numbers.
 
 ## How to apply
 
-1. Apply `Narikiri Dungeon GBC English RC3.bps` to the clean Japanese dump.
+1. Apply `Narikiri Dungeon GBC English RC4.bps` to the clean Japanese dump.
 2. Apply **one** addon patch to the ROM from step 1.
 3. Cold boot. Battery saves carry over; emulator savestates made on another build should not be used.
 
 | ROM | SHA-1 |
 | --- | --- |
-| RC3 (input of the addon) | `5e0e4e4f3189f7ff17af018fc347da7e857feaaf` |
-| RC3 + QOL | `c852de1580d8a23fe0ed0921224aade1fc1c4ca5` |
-| RC3 + QOL Plus | `2d7dac5080c3c4401674b617a517104cc700a6b9` |
+| RC4 (input of the addon) | `f6cb32a3a4a27b18d74d86a2fd26bec772651f23` |
+| RC4 + QOL | `37d859882f675681fa3bc26c5d9ea601ea6de8ee` |
+| RC4 + QOL Plus | `49078527aad0589dc6a4320f0b7ad68746e6ce6e` |
 
 Each addon patch fits only the release it is named after.
 
-Build: `python -X utf8 tools/build_qol.py --source build/topnd_en_rc3.gbc --bps 3`. Without arguments it patches the
+Build: `python -X utf8 tools/build_qol.py --source build/topnd_en_rc4.gbc --bps 4`. Without arguments it patches the
 working build and writes only `build/topnd_en_qol.gbc` and `build/topnd_en_qol_plus.gbc`. Every write checks the bytes
 it replaces, and every code cave must be empty.
 
@@ -37,7 +37,8 @@ it replaces, and every code cave must be empty.
 - **Battle** (`46:45A6`, `46:45EC`, `46:4745`, caves `46:7B5A` and `46:7BA0`): a pass of the battle loop costs about 0.8
   frame, so skipping waits alone hardly helped. The loop now runs in the CPU's double-speed mode and does two passes
   per frame. START restores one pass per frame, which is still quicker than the original because no frame is missed.
-  The speed goes back to normal when the battle loop ends.
+  The speed goes back to normal when the battle loop ends. On an original Game Boy, which has no double speed, the switch
+  is skipped (since RC4; its `STOP` would freeze that console), so battles are only a little faster there.
 - **Encounters** (`07:7DA9`, cave `07:7E0C`): the rolled number of steps is doubled, capped at 255.
 - **Rewards** (`44:411E`, `44:4157`, `44:418E`, cave `44:7BA3`): the summed enemy EXP, CP and GALD are doubled, capped at
   65535. The fixed CP bonus the results screen adds per battle (`D8F9`) is not, so 9 CP (4 + 5) becomes 13 (8 + 5).

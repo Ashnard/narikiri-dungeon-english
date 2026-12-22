@@ -6,7 +6,7 @@ It never touches the translation build. It reads build/topnd_en_vwf.gbc (or --so
     plus   qol + half as many random encounters + double enemy EXP, CP and GALD (not the fixed CP bonus per battle)
 
     python -X utf8 tools/build_qol.py                       # build/topnd_en_qol.gbc and build/topnd_en_qol_plus.gbc
-    python -X utf8 tools/build_qol.py --source build/topnd_en_rc3.gbc --bps 3
+    python -X utf8 tools/build_qol.py --source build/topnd_en_rc4.gbc --bps 4
                                                             # the same, plus dist/ addon patches for that release
 
 How each part works is in docs/qol-addon.md. Every write checks the bytes it replaces, and code caves must be empty.
@@ -49,7 +49,8 @@ QOL = [
     (0x46, 0x7BA0, CAVE,
      "CD B1 46 C3 AD 7B "           # entry: the replaced call; JP toggle
      "CD AD 7B FA 47 CC C9 "        # exit: CALL toggle; the replaced load; RET
-     "C5 F0 FF 47 AF E0 FF E0 0F "  # toggle: PUSH BC; B = IE; IE = IF = 0
+     "F0 AA 0F D0 "                 # toggle: LDH A,(console); RRCA; RET NC: STOP would freeze an original Game Boy
+     "C5 F0 FF 47 AF E0 FF E0 0F "  # PUSH BC; B = IE; IE = IF = 0
      "3E 30 E0 00 3E 01 E0 4D "     # joypad lines off; KEY1 = prepare
      "10 00 AF E0 00 E0 0F "        # STOP; joypad and IF = 0
      "78 E0 FF C1 C9",              # IE = B; POP BC; RET

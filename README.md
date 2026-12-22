@@ -7,7 +7,7 @@ the quiz are all in English, with a proportional font for the dialogue.
 
 | | | |
 |:---:|:---:|:---:|
-| ![Title screen](docs/screenshots/rc1/01_title.png) | ![Story dialogue](docs/screenshots/rc1/03_story_vwf.png) | ![Olive Village](docs/screenshots/rc1/05_village_olive.png) |
+| ![Title screen](docs/screenshots/rc4/01_title.png) | ![Story dialogue](docs/screenshots/rc4/02_story.png) | ![Olive Village](docs/screenshots/rc1/05_village_olive.png) |
 | ![World map](docs/screenshots/rc1/06_world_map.png) | ![Pause menu](docs/screenshots/rc1/08_pause_menu.png) | ![Costume page](docs/screenshots/rc1/10_costume_info.png) |
 | ![Shop](docs/screenshots/rc1/12_shop_menu.png) | ![Witch Tower](docs/screenshots/rc1/11_tower_dungeon.png) | ![Accessory stats](docs/screenshots/rc1/15_accessory_stats.png) |
 
@@ -16,7 +16,7 @@ the quiz are all in English, with a proportional font for the dialogue.
 You need your own dump of the Japanese game (2 MiB `.gbc`) and a patcher that supports BPS, such as
 [Flips](https://github.com/Alcaro/Flips).
 
-1. Download `Narikiri Dungeon GBC English RC3.bps` from [Releases](../../releases).
+1. Download `Narikiri Dungeon GBC English RC4.bps` from [Releases](../../releases).
 2. In Flips, choose **Apply Patch**, pick the `.bps` file, then your Japanese ROM.
 3. Start the new 4 MiB ROM from a cold boot. Existing battery saves should carry over, but back them up first; do not
    load savestates made on another version.
@@ -24,14 +24,14 @@ You need your own dump of the Japanese game (2 MiB `.gbc`) and a patcher that su
 | File | SHA-1 |
 | --- | --- |
 | Japanese ROM (input) | `ef322f4160ceebd8da67758ebd73225190af6d23` |
-| English RC3 (result) | `5e0e4e4f3189f7ff17af018fc347da7e857feaaf` |
+| English RC4 (result) | `f6cb32a3a4a27b18d74d86a2fd26bec772651f23` |
 
 If the patcher rejects your ROM, it is a different or modified dump. Patches from RC1 or the Betas do not work in normal
-patchers; use RC3.
+patchers; use RC4.
 
 ### Optional: quality-of-life addon
 
-Apply **one** of these to the English RC3 ROM, in the same way:
+Apply **one** of these to the English RC4 ROM, in the same way:
 
 | Addon | What it does |
 | --- | --- |
@@ -44,9 +44,7 @@ Details and checksums: [QOL addon](docs/qol-addon.md).
 
 - This is a release candidate. It has not had a full playthrough or a test on real hardware yet, so
   [bug reports](../../issues/new/choose) are welcome; a savestate helps most.
-- **Play RC3 as a Game Boy Color game.** On an original Game Boy, or an emulator set to that, it crashes in the opening. This
-  is fixed for the next release.
-- RC3 still has the Japanese logo and artist credit on its title screen. The next release has them in English.
+- RC3 crashes in the opening on an original Game Boy, or an emulator set to that. RC4 fixes it.
 
 ## For contributors
 

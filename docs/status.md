@@ -7,20 +7,21 @@ that is no longer in the repository; the comment itself holds what still matters
 
 | | |
 | --- | --- |
-| Release candidate | RC3, ROM SHA-1 `5e0e4e4f3189f7ff17af018fc347da7e857feaaf`; release notes are on the [releases page](../../../releases) |
+| Release candidate | RC4, ROM SHA-1 `f6cb32a3a4a27b18d74d86a2fd26bec772651f23`; release notes are on the [releases page](../../../releases) |
 | Addon | QOL and QOL Plus - [guide](qol-addon.md) |
 | Checks | `tools/check.py` 53/53; dialogue audit 0 fallback pages, 0 row overflows |
 
 `main` is the only development branch.
 
-## Since RC3, not released (D56-D60)
+## New in RC4 (D56-D60)
 
-- **The title screen is all English**: the artist's credit, and a logo drawn after the Super Famicom one. Tested in Game Boy Color and original Game Boy mode,
-  with the slide-in, with the intro skipped, and on QOL Plus. The second screen with this logo (bank `0C`) was only drawn
+- **The title screen is all English**: the artist's credit, and a logo drawn after the Super Famicom one. Tested in Game Boy
+  Color and original Game Boy mode, with the slide-in, with the intro skipped, and on QOL Plus. The second screen with this logo (bank `0C`) was only drawn
   from its tiles, not reached in play.
 - **Fixed: on the original Game Boy (not Color), RC3 shows stray dots over dialogue and crashes in the opening.** The text
   renderer shared memory with the game there (`docs/re/vwf.md`, "Renderer RAM"). Tested in that mode: the opening up to the
   pet's naming, 30 button timings, the first 40 pages against colour mode, a battle and its item menu, also on QOL Plus.
+- **Fixed: the QOL addons used the Color's speed switch in battle on any console**; an original Game Boy would freeze there.
 - **Names are spelled out**: item and skill lists show full names (`Demon Sword`, `Stubborn Badge`), and so do costumes
   (`Fire Swordsman`), monsters (`Needle Shell`) and battle messages (`Attack up`). The battle message box fits its text.
 - **Fixed: battle messages with a name** ran together in RC3 (`APPLE GELSTOLE`), and small letters in them came out as kana
@@ -50,7 +51,8 @@ that is no longer in the repository; the comment itself holds what still matters
 ## To do
 
 - `.bps` files made before RC2 are not standard BPS (D52). Do not hand them out; withdraw any that were.
-- `docs/forum-post.md` still needs download links. Its screenshots, and the README's, are from RC1.
+- `docs/forum-post.md` still needs download links. Its screenshots, and the README's, are from RC1
+  except the title and the story dialogue.
 
 ## Not verified
 
