@@ -14,7 +14,8 @@ Narikiri Dungeon (Japan).gbc", 2 MiB, MBC5+RAM+battery, CGB flag 0x80, title `TO
 | File | Covers | State |
 |---|---|---|
 | [rom.md](rom.md) | ROM layout, banks, what is code vs data | verified (bank map, by emulator runs) |
-| [text.md](text.md) | encoding, string layout, terminators, charmap | **partly verified** - block layout derived, kana/kanji codes open |
+| [text.md](text.md) | encoding, string layout, terminators, charmap | verified (`tbl/narikiri.tbl` is generated and self-tested against ten ROM strings) |
+| [vwf.md](vwf.md) | **the variable-width renderer of the main build** and its expanded text banks | verified (golden tiles, scripted routes) |
 | [font.md](font.md) | glyph sheet, dialogue tiles, screen layout | verified (tiles read off the frame) |
 | [graphics.md](graphics.md) | the title screen's layers, the tile-stream format, the record that draws the subtitle box | verified (decode == live ext-RAM dump, and the build renders it) |
 | [emulation.md](emulation.md) | headless emulator harness (PyBoy), how evidence is produced | verified (screenshots + RAM reads) |
@@ -24,9 +25,5 @@ Narikiri Dungeon (Japan).gbc", 2 MiB, MBC5+RAM+battery, CGB flag 0x80, title `TO
 | [debugging.md](debugging.md) | `tools/gbdbg`: headless watchpoints, why mGBA cannot step a state | verified (found the VRAM store) |
 | [watchpoints.md](watchpoints.md) | `mgbawatch` usage and the findings so far | verified |
 
-## Open questions
-
-1. `text.md`: the kana and kanji codes. The *block layout* is derived (punctuation / ASCII / kana / kanji) and ASCII
-   is verified, but the hiragana block's offset is not proven - two candidate bases survived every check so far.
-2. `text.md`: where the pointer tables for dialogue live (candidates: length-prefixed `len,lo,hi` in bank 0 around
-   `0xC000..0xD000`, and a 16-bit table per bank - both unproven).
+Some of these files were written for the 2 MiB classic build. Where they differ from `vwf.md` about dialogue, `vwf.md` is
+right; menus still work the way `menu.md` describes. Traces of fixed bugs are in `docs/archive/`.

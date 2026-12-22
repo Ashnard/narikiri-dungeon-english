@@ -18,7 +18,8 @@ Sources, in order of authority:
 - Credits: **pending** - translate unless the user prefers them left intact.
 - Register / flavour: the leads are children on a make-believe ("narikiri") journey; keep the playful register, do not
   make it terse. Sound effects: `*Slam!*` caps in asterisks.
-- Abbreviations: prefer shortening *wording* over breaking layout; the dialogue line holds 12 double-width glyphs.
+- Abbreviations: prefer shortening *wording* over breaking layout; a dialogue line holds about 28
+  characters in the released variable-width build.
 
 ## Style rules
 - **Uppercase only.** The font has no lowercase glyphs (`docs/re/text.md`): English must be written in capitals, like

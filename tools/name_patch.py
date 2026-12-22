@@ -12,7 +12,7 @@ How it writes, and why this way (measured, not assumed):
   * The reader HONOURS the record's bank byte. Proven on screen: with the magic record at 0x11C7A1 repointed from
     0x6C3A/0x47 to 0x4001/0x7E, the battle's name panel drew FIREBALL out of bank 126 (work/run2/mkprobe3.py plus the
     player's own slot-2 savestate, work/run2/scan_text.py). That was the one open question in
-    docs/handoff-battle-names.md.
+    docs/archive/handoff-battle-names.md.
   * The original strings are left untouched; only the records move, so nothing that reads bank 71 directly changes.
 
 Rules, enforced (a violation aborts instead of writing a half-patched ROM):
@@ -258,7 +258,7 @@ def target_file(bank, cpu):
 def verify(image, dump=None, names=None):
     """Assert that every record in 'image' reaches the English its Japanese source translates to.
 
-    This is the guard docs/handoff-battle-names.md asked for: a stale or half-applied repoint is invisible in the text
+    This is the guard docs/archive/handoff-battle-names.md asked for: a stale or half-applied repoint is invisible in the text
     corpus (these strings are not in any extract) and would only show up in a battle, so it is checked by decoding every
     record through its own table the way the game's reader does - honouring the bank byte.
     """

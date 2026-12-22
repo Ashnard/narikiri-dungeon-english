@@ -30,12 +30,12 @@ PyBoy must run on the runtime interpreter that has numpy:
 
 | Script | Purpose |
 |---|---|
-| `tools/boot_probe.py` | cold boot, frames at intervals |
-| `tools/drive_probe.py` | presses START, captures the first menus |
-| `tools/ramdump.py` | screen PNG + WRAM/VRAM/HRAM/OAM/registers for a given key sequence |
-| `tools/screen_glyphs.py` | cuts glyphs out of a text row and prints them as ASCII art (the ground truth for the charmap) |
-| `tools/vram_text.py`, `tools/vramtext2.py` | BG tile map dump for a scene |
-| `tools/glyphs3.py` | renders a run of VRAM tiles as a PNG sheet |
+| `tools/research/boot_probe.py` | cold boot, frames at intervals |
+| `tools/research/drive_probe.py` | presses START, captures the first menus |
+| `tools/research/ramdump.py` | screen PNG + WRAM/VRAM/HRAM/OAM/registers for a given key sequence |
+| `tools/research/screen_glyphs.py` | cuts glyphs out of a text row and prints them as ASCII art (the ground truth for the charmap) |
+| `tools/research/vram_text.py`, `tools/research/vramtext2.py` | BG tile map dump for a scene |
+| `tools/research/glyphs3.py` | renders a run of VRAM tiles as a PNG sheet |
 
 Screenshots for documentation live in `work/` (gitignored); copy the ones worth keeping into `docs/screenshots/`.
 

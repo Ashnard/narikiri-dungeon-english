@@ -3,10 +3,10 @@
 Every font or glyph sheet the build reads ends up inside the released patch, so its licence must allow that. One row
 per file; a font with no known licence doesn't go into a release.
 
-Current state: **the dialogue font is still the game's own 8x8 sheet** - the VWF renderer is not written yet, so none of
-this is in a build. What *is* settled (D24) is which two fonts a VWF would use, both taken from the workspace's
-`fonts/` folder: **Pixuf** as the first choice, **m3x6** as the alternative. Measured at 1:1 they hold 31 and 34 glyphs a
-line where the shipped font holds 16 (`docs/screenshots/47_vwf_font_mock.png`). The measurement tool is
+Current state: **the released 4 MiB build draws dialogue with Pixuf** (CC0), rasterised by `tools/make_font_vwf.py` from
+`../fonts/Pixuf.ttf`, next to the repository folder. Menus still use the game's own 8x8 sheet. **m3x6** was the
+alternative (D24) and is not in any build. Measured at 1:1 they hold 31 and 34 glyphs a
+line where the original font holds 16 (`docs/screenshots/47_vwf_font_mock.png`). The measurement tool is
 `tools/research/font_survey.py`; `tools/research/vwf_mock.py` is the pen-positioning proof - its 1-byte advance table
 reproduces a single `draw.text` call **pixel for pixel**, so the ROM needs widths, not floating point.
 
@@ -15,7 +15,8 @@ reproduces a single `draw.text` call **pixel for pixel**, so the ROM needs width
 | `fonts/Pixuf.ttf` (workspace) | erytau, v001.000 - https://www.dafont.com/pixuf.font | **CC0 1.0**. The author's own note on the download page: "Licensed under CC0, completely free for any purposes. Attribution isn't required (but appreciated)" | Yes, no conditions | VWF dialogue font, first choice. 4.58 px advance, 31 glyphs a line, 6 px caps | None - rasterised 1:1, no glyph redrawn |
 | `fonts/m3x6.ttf` (workspace) | Daniel Linssen, v001.000 - https://managore.itch.io/m3x6 | **Free, attribution required.** The download carries no licence file and the name table holds only `Copyright DanielLinssen`, so the itch page's terms are the source of record | Yes, with the credit line | VWF dialogue font, alternative. 4.15 px advance, 34 glyphs a line, 6 px caps | None |
 
-Credit lines for the release notes: `Pixuf by erytau (CC0)` and `m3x6 by Daniel Linssen`.
+Credit line for the release notes: `Pixuf by erytau (CC0)`. If m3x6 is ever used: `m3x6 by Daniel Linssen`, and save the
+terms from its itch page next to the file, since the download does not include them.
 
 ## Measured 2026-11-08
 
@@ -53,12 +54,3 @@ page breaks reflowed away.
   earlier spike's source and the user accepted that risk, but it is not needed now.
 - **`fonts/zeldadxt.ttf`** is Ænigma Fonts, "all rights reserved" - it must never be shipped.
 - **`fonts/NarrowPixel.ttf`** is a vector font: it never renders crisp at a usable size.
-
-## Before a VWF release
-
-- Capture the **m3x6 terms** (the itch page) next to the file, since the download does not include them.
-- **Home bank.** Today the 4-byte nibble-packed 49-glyph font fits the 321-byte gap in bank `0x2A` that the display-list
-  executor hard-codes (`ld a,0x2A` at `0x15F8`). An 8-byte-per-glyph VWF sheet does not, so either that immediate is
-  repointed at a bank with room (the single most valuable check) or the sheet is nibble-packed like `make_font4`'s.
-- **Glyph budget.** 49 glyphs covers A-Z, 0-9 and the punctuation the corpus uses; lowercase would be +26 and is not in
-  the current corpus (D7 keeps the text uppercase).

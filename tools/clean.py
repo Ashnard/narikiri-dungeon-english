@@ -2,20 +2,36 @@
 
 Deletes build/, out/, output*/, work/ except work/states/, .pytest_cache/, .venv/, __pycache__/, and emulator downloads
 (a tools/ subdirectory with an .exe or .dll at its top). Only paths git ignores and doesn't track; a tools/ subdirectory
-holding a BIOS or Firmware folder is kept. rom/, release/, saves and savestates are never touched.
+holding a BIOS or Firmware folder is kept. rom/, release/, saves, savestates and numbered release ROMs are never touched,
+also inside build/ and work/. PyBoy in work/pylibs does go: reinstall it with tools/setup_emu.py.
 Skips a project with no git tag, local or on origin (not published), unless --force. Dry run unless --yes.
 
     python -X utf8 tools/clean.py                      # this project, dry run
     python -X utf8 tools/clean.py H:/translation/* --yes"""
 import argparse
 import os
+import re
 import shutil
 import stat
 import subprocess
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-SAVES = {".sav", ".srm", ".state", ".mss", ".sstate", ".ppst", *(f".ds{i}" for i in range(10))}  # as in .gitignore
+SAVES = {".sav", ".srm", ".state", ".mss", ".sstate", ".ppst", ".ram", *(f".ds{i}" for i in range(10)),
+         *(f".ss{i}" for i in range(10))}
+RELEASE = re.compile(r"topnd_en_(rc|beta)\d+.*\.gbc$")     # numbered snapshots: not rebuildable from today's source
+
+
+def precious(p):
+    return p.suffix.lower() in SAVES or bool(RELEASE.match(p.name))
+
+
+def spare(p):
+    """p itself, or - if a directory holds saves or release snapshots - only its other files."""
+    if not p.is_dir():
+        return [] if precious(p) else [p]
+    files = [f for f in p.rglob("*") if f.is_file()]
+    return [f for f in files if not precious(f)] if any(map(precious, files)) else [p]
 
 
 def git(repo, *args):
@@ -40,9 +56,10 @@ def candidates(repo):
         if "__pycache__" in dirs:
             picked.append(Path(dirpath, "__pycache__"))
         dirs[:] = [d for d in dirs if d != "__pycache__" and Path(dirpath, d) not in skip]
-    return [p for p in picked if p.exists()
-            and git(repo, "check-ignore", "-q", str(p)).returncode == 0
-            and not git(repo, "ls-files", "--", str(p)).stdout]
+    allowed = [p for p in picked if p.exists()
+               and git(repo, "check-ignore", "-q", str(p)).returncode == 0
+               and not git(repo, "ls-files", "--", str(p)).stdout]
+    return [f for p in allowed for f in spare(p)]
 
 
 def size(p):
