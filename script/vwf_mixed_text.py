@@ -714,7 +714,7 @@ MIXED_ENTRIES = {
     0x06FD77: "It is a stone.|It does not seem to be|a stone with a will.",
     0x06FDC5: "I... I'm so scared...|M... my legs gave out on me...|",
     0x06FDE1: "Hand over {05C06B}?",
-    0x06FDEE: "You handed over {05C06B}.|",
+    0x06FDEE: "You gave up {05C06B}.|",
     0x06FE00: "I'm... so sorry...|Well then, I'll be going on ahead...|",
     0x06FE1D: "Did Ulysses make it home safely?|Let's visit Valhalla later and see.|",
     # the lands beyond: the questions put to the twins
@@ -967,4 +967,352 @@ MIXED_ENTRIES = {
     0x06EF1D: "{04C007}'s life came to an end|just one year later.|"
               "To the very last, he saved, and saved, and saved...|And then {04C007} died.|"
               "No one knows what became of all that money...|",
+    # home scenes: the children ask, the parent answers, and the answer shapes their personality
+    0x0A0001: "{04D9} came over to talk to you.|",       # the scene opens after the bank id byte at 0A0000
+    **dict.fromkeys((0x0A01DC, 0x0A043D, 0x0A0797, 0x0A0ADB, 0x0A0BDA, 0x0A0E17, 0x0A10A1, 0x0A14AF, 0x0A16F1),
+                    "{04D9} came over to talk to you.|"),
+    **dict.fromkeys((0x0A0086, 0x0A0301), "{04DA} came over to talk to you.|"),
+    0x0A0013: "Do you believe in fate?|",
+    0x0A0023: "{03D9}1: I do  2: I don't{01}3: Only in the good parts",
+    0x0A0042: "Huh...|It's kinda mysterious, isn't it?|",
+    0x0A0057: "So you gotta make your own way, all by yourself!|",
+    0x0A006C: "Yeah! That's not a bad way to look at it.|",
+    0x0A0098: "What sort of person is Arche?|",
+    0x0A00A8: "{03D9}1: She's one of the Time Warriors, and a great mage.|"
+              "2: She's just as you saw her, {04DA}: a jolly little witch.|",
+    0x0A00E7: "{03D9}1: She's one of the Time Warriors, and a great mage.|"
+              "2: She's just as you saw her, {04DA}: a jolly little witch.|",
+    0x0A0125: "3: A long lived little half elf...|who's really quite an old lady!|",
+    0x0A0147: "{03D9}1: Great mage  2: Jolly witch{01}3: Long lived lady",
+    0x0A0162: "So she's an amazing person...|But she's so easy to talk to!|",
+    0x0A017D: "She went easy on us,|but I could feel how strong her magic was.|She must be an amazing person...|",
+    0x0A01AD: "Arche is a half elf?|I've heard of them in stories,|but I'd never met one before!|",
+    0x0A01EE: "Freedom...|What does it really mean?|",
+    0x0A0208: "{03D9}1: Not being swept along by others.|It means standing by what you believe in.|",
+    0x0A022C: "{03D9}2: Never being too sure of one answer.|It means keeping an open mind.|"
+              "3: Taking life at your own pace.|",
+    0x0A0265: "{03D9}2: Never being too sure of one answer.|It means keeping an open mind.|"
+              "3: Taking life at your own pace.|",
+    0x0A029D: "{03D9}4: Freedom means you make your own decisions.|And so, you answer for them yourself.|",
+    0x0A02C0: "{03D9}1: Beliefs  2: Open mind{01}3: Own pace  4: Own duty",
+    0x0A02E4: "Freedom, huh...|So it's not the same as being selfish.|",
+    0x0A0313: "When we change costumes, we turn into all kinds of things.|What do you think of that?|",
+    0x0A033F: "{03D9}1: I envy you that power.|I'd like to have it, too.|"
+              "2: Let's put that power to good use for other people.|"
+              "3: Whatever you turn into, {04DA},|you two are still my dear children.|",
+    0x0A0396: "{03D9}1: I envy you that power.|I'd like to have it, too.|"
+              "2: Let's put that power to good use for other people.|"
+              "3: Whatever you turn into, {04DA},|you two are still my dear children.|",
+    0x0A03EE: "{03D9}1: I envy you  2: Help others{01}3: Still my dear children",
+    0x0A0410: "I wonder...|",
+    0x0A041B: "Yes!|I'd love it if we could help everyone...|",
+    0x0A0430: "...Thank you...|",
+    0x0A0514: "{04DA} is doing some exercises.|Hup! Hup! Hup!|Ho! Hey! Hyah!|",
+    0x0A0542: "{03D9}1: 'So full of energy! That's good.'|You watch her with a smile.|"
+              "2: 'Is that a beauty exercise?'|You ask her about it.|"
+              "3: 'Be quiet!'|You scold her.|",
+    0x0A0598: "{03D9}1: Good energy  2: Exercise?{01}3: Stop that!",
+    0x0A05B4: "Hup! Hup! Hup!|",
+    0x0A05C4: "Oh no, you saw me...|I'm sorry for being so noisy...|",
+    0x0A05DF: "Yes! I'm sorry...|",
+    0x0A05ED: "{04D9} is in trouble.|My clothes are soaking wet!|",
+    0x0A0607: "{03D9}1: So full of energy! That's good.|2: Hurry up and get changed.|"
+              "3: How did that happen?|4: That was very naughty!|",
+    0x0A0642: "{03D9}1: So full of energy! That's good.|2: Hurry up and get changed.|"
+              "3: How did that happen?|4: Honestly! That was very naughty!|",
+    0x0A067F: "{03D9}1: Energy  2: Get changed{01}3: Ask why  4: Scold him",
+    0x0A06A1: "Sorry...|I'll wash them myself.|",
+    0x0A06BC: "{04DA} is looking in the mirror.|Why not say something to her?|",
+    0x0A06DD: "{03D9}1: It's important to look neat.|2: You're cute, {04DA}!|3: Always looking in that mirror...|",
+    0x0A070D: "{03D9}1: It's important to look neat.|2: You're cute, {04DA}!|3: Is something bothering you?|",
+    0x0A073E: "{03D9}1: Look neat  2: You're cute{01}3: Is something wrong?",
+    0x0A0760: "My hair just won't stay in place...|",
+    0x0A0772: "Huh? What did you say?|",
+    0x0A077F: "If only it were... a little more...|",
+    0x0A07A9: "What should I do when I just can't say thank you?|",
+    **dict.fromkeys((0x0A07C2, 0x0A0820),
+                    "{03D9}1: Words of thanks are important. Be brave!|"
+                    "2: If you don't really feel it,|then there's no need to say it.|"
+                    "3: Show them how you feel|with a smile, not with words.|"),
+    0x0A0880: "{03D9}1: Be brave  2: No need to{01}3: A smile beats words",
+    0x0A08A0: "Tha... thank you!|",
+    0x0A08AE: "Is that really OK...?|",
+    0x0A08BC: "Heh heh... Like this?|",
+    0x0A08C7: "{04DA} came over to talk to you.|I don't want people to dislike me,|so I can't say what I really think...|"
+              "Sometimes I only say things that are safe to say...|",
+    **dict.fromkeys((0x0A0914, 0x0A098B),
+                    "{03D9}1: That's one way to get along in life.|"
+                    "2: If it bothers you,|you should say what you really think.|"
+                    "3: Isn't that a lie, both to you and to them?|"
+                    "4: It happens to everyone.|You're a kind girl, {04DA}.|"),
+    0x0A09FE: "{03D9}1: Get along  2: Speak up{01}3: It's a lie  4: You're kind",
+    0x0A0A22: "I want to get along with everybody, if I can...|I don't want them to dislike me...|",
+    0x0A0A4C: "If you really care about someone...|Sometimes you have to tell them hard things, too...|",
+    0x0A0A82: "......|I didn't mean it that way...|",
+    0x0A0A97: "I want to get along with everybody, if I can...|I don't want them to dislike me...|"
+              "But... that isn't the same as being kind...|",
+    0x0A0AED: "What does an adventurer need?|",
+    0x0A0B06: "{03D9}1: A sharp mind  2: A strong body|3: Good luck  4: Plenty of money|",
+    0x0A0B52: "Man, I wanna be one...|",
+    0x0A0B60: "{04DA} came over to talk to you.|What does a scholar need?|",
+    0x0A0B86: "{03D9}1: A sharp mind  2: Curiosity|3: Patience  4: Money, of course|",
+    0x0A0BAC: "{03D9}1: A sharp mind  2: Curiosity{01}3: Patience  4: Money",
+    0x0A0BCF: "I'd love to be one...|",
+    0x0A0BEC: "I broke a flowerpot...|The one with the flowers {04DA} was growing...|",
+    0x0A0C0C: "{03D9}1: You should tell her you're truly sorry.|I'm sure she'll understand.|"
+              "2: Go and buy another one just like it,|and put it back where it was.|"
+              "3: She's sure to cry, so let's blame it on {04DB}.|"
+              "4: Why don't we see|if we can fix it together?|",
+    0x0A0C8A: "{03D9}1: You should tell her you're truly sorry.|I'm sure she'll understand.|"
+              "2: Go and buy another one just like it,|and put it back where it was.|"
+              "3: She's sure to cry, so why not blame it on {04DB}?|"
+              "4: Why don't we see|if we can fix it together?|",
+    0x0A0D09: "{03D9}1: Say sorry  2: Replace it{01}3: Play dumb  4: Fix it",
+    0x0A0D2D: "Yeah, you're right! Thanks!|I'm gonna go say sorry!|",
+    0x0A0D4A: "But I can't buy back|how {04DA} feels...|",
+    0x0A0D64: "......|I think that's... awful...|",
+    0x0A0D7A: "All right!|I'm gonna give it a try!|",
+    0x0A0D92: "{04DA} came over to talk to you.|Which of these is the worst thing to do?|",
+    0x0A0DB4: "{03D9}1: Breaking a promise|2: Telling a lie|3: Speaking ill of others|4: Giving away a secret|",
+    0x0A0DEA: "{03D9}1: Break promise  2: Lie{01}3: Speak ill  4: Tell secrets",
+    0x0A0E0E: "I see.|",
+    0x0A0E29: "How do I get to be a strong person?|",
+    0x0A0E44: "{03D9}1: Train your body!|2: Use the people who are strong.|3: What matters is a strong heart.|",
+    0x0A0E77: "{03D9}1: Train your body!|2: Use the people who are strong.|3: What matters is a strong heart.|",
+    0x0A0EAC: "{03D9}1: Train  2: Use others{01}3: A strong heart, rather",
+    0x0A0ECB: "Got it. That's easy to understand!|",
+    0x0A0EDA: "Huh, so that works, too...|",
+    0x0A0EE9: "Yeah, you're right!|There's more to being strong than muscle.|",
+    0x0A0F07: "Being strong... It's kinda tricky.|",
+    0x0A0F16: "{04DA} came over to talk to you.|When someone gives their all to something,|what do you think of them?|",
+    0x0A0F44: "{03D9}1: I hope they do well.|It makes me want to cheer for them.|"
+              "2: However hard they try,|it's no good without results.|"
+              "3: I like to see someone try hard!|I might even fall for them.|"
+              "4: It stirs me up.|I feel I have to do something, too.|",
+    0x0A0FBD: "{03D9}1: I hope they do well.|It makes me want to cheer for them.|"
+              "2: However hard they try,|it's no good without results.|"
+              "3: How lovely, to try so hard!|I might just fall for them!|"
+              "4: It stirs me up.|I feel I have to do something, too.|",
+    0x0A1036: "{03D9}1: Cheer  2: Only results{01}3: Fall for them  4: Me, too!",
+    0x0A1059: "It really moves you, doesn't it!|",
+    0x0A1064: "I think that trying hard means something, all by itself...|",
+    0x0A1084: "Yes! Isn't it lovely...!|",
+    0x0A1093: "I'll do my best, too!|",
+    0x0A10B3: "Say you're walking along, and there's a fork in the road.|What do you do?|",
+    0x0A10D2: "{03D9}1: Take the wider road.|2: Go straight on!|3: Drop a stick and see which way it falls.|"
+              "4: Maybe turn back...|",
+    0x0A110B: "{03D9}1: Wider road  2: Straight{01}3: Drop a stick  4: Turn back",
+    0x0A112C: "Guess everybody's different.|",
+    0x0A1139: "{04DA} came over to talk to you.|What should I do|when it looks like I can't keep a promise?|",
+    0x0A1169: "{03D9}1: Once you've made a promise,|you must keep it, whatever happens.|"
+              "2: Everyone breaks a promise sometimes.|Don't let it bother you.|"
+              "3: If you can't keep it, you should say sorry early.|"
+              "4: If you can't keep a promise,|don't make it in the first place.|",
+    0x0A11EC: "{03D9}1: Once you've made a promise,|you must keep it, whatever happens.|"
+              "2: Everyone breaks a promise sometimes.|Don't let it bother you.|"
+              "3: If you can't keep it, you should say sorry early.|"
+              "4: If you can't keep a promise,|don't make it in the first place.|",
+    0x0A1271: "{03D9}1: Keep it  2: Don't worry{01}3: Say sorry  4: No promises",
+    0x0A1294: "I think so too, but...|",
+    0x0A12A2: "Huh?|Is that really OK...?|",
+    0x0A12B3: "Yes. It's not good to keep quiet about it...|",
+    0x0A12C9: "I see...|That's just how it is...|",
+    0x0A12DD: "Let's give {04D9} a present.|",
+    0x0A12F4: "{03D9}1: Make up wonderful stories! A writing set.|"
+              "2: Build the things around you yourself! A tool kit.|"
+              "3: Paint whatever is in your heart! A paint set.|"
+              "4: Make lots of tasty things! A cooking set.|",
+    0x0A1376: "{03D9}1: Writing  2: Tools{01}3: Paints  4: Cooking",
+    0x0A1396: "Thanks!|I'll take good care of it!|",
+    0x0A13A9: "{04DA} came over to talk to you.|I tried cooking something.|",
+    0x0A13CA: "{03D9}1: Ah, I was just feeling hungry!|2: What did you make?|3: Is that safe to eat?|"
+              "4: Let's all eat it together!|",
+    0x0A1408: "{03D9}1: Yay, I'm so hungry!|2: I wonder what you made?|3: Is that safe to eat?|"
+              "4: Let's all eat it together!|",
+    0x0A1448: "{03D9}1: Eat it  2: What is it?{01}3: Is it safe?  4: Together",
+    0x0A146C: "Help yourself! There's plenty!|",
+    0x0A1479: "Ummm, well, this is...|",
+    0x0A1488: "It's safe... I think...|",
+    0x0A1499: "OK!|I'll go and call {04D9} and {04DB}!|",
+    0x0A14C1: "You know how you can have a really good friend...|"
+              "But don't you sometimes find them kinda annoying?|",
+    0x0A14ED: "{03D9}1: You mustn't say things like that.|"
+              "2: When you feel that way,|why not stay apart for a while?|"
+              "3: Why don't you try making some new friends?|"
+              "4: In the end, everyone is alone.|You don't need friends.|",
+    0x0A1557: "{03D9}1: Don't say it  2: Stay apart{01}3: New friends  4: No need",
+    0x0A157B: "Yeah, you're right!|Friends are important!|",
+    0x0A1591: "Some feelings you only understand|once you've been apart.|",
+    0x0A15AC: "I guess it's important to have all kinds of friends, too.|",
+    0x0A15C7: "Huh...|",
+    0x0A15CD: "{04DA} hasn't finished her meal.|It seems that she is on a diet.|",
+    0x0A15F7: "{03D9}1: 'You mustn't leave your food!'|You tell her off.|"
+              "2: It would be a waste,|so you eat the rest for her.|"
+              "3: It can't be helped.|Every girl dreams of being slim.|"
+              "4: You make her eat, for her health.|Being plump is better, if anything.|",
+    0x0A167B: "{03D9}1: Finish it  2: Eat it for her{01}3: Let her be  4: Plump",
+    0x0A169F: "You're right...|I shouldn't waste food...|",
+    0x0A16BA: "Oh, dear...|",
+    0x0A16C2: "I just want to be pretty...|",
+    0x0A16D1: "You know, plump people...|They're so cheerful and charming!|",
+    0x0A1703: "If you could be born again, what would you want to be?|1: I'd want to be myself once more.|",
+    0x0A1736: "2: Once you're dead, that's it.|No one is ever born again.|"
+              "3: Next time, I'd like to be born a woman.|",
+    0x0A176B: "2: Once you're dead, that's it.|No one is ever born again.|"
+              "3: Next time, I'd like to be born a man.|",
+    0x0A17A0: "{03D9}1: Myself  2: Dead is dead{01}3: Swap man and woman",
+    0x0A17C0: "I hope I can live so I'd feel that way, too...|",
+    0x0A17DA: "Oh... I see...|",
+    0x0A17E4: "Yeah, everybody thinks about that sometimes.|",
+    0x0A17FB: "{04DA} came over to talk to you.|There's something I'd like you to buy me...|",
+    0x0A181E: "{03D9}1: You'll buy it as a reward|if she helps around the house.|"
+              "2: You won't buy it for now,|so that she learns patience.|"
+              "3: You'll ask what she wants,|and then think it over carefully.|"
+              "4: If she really wants it,|she should pay for some of it herself.|",
+    0x0A189E: "{03D9}1: Help out  2: Be patient{01}3: Think it over  4: Chip in",
+    0x0A18C0: "OK!|",
+    0x0A18C6: "All right...|",
+    0x0A18D1: "Well, actually...|",
+    0x0A18D9: "OK.|Well, actually...|",
+    0x0A18E5: "{04D9} is not saying a word.|What could be the matter?|",
+    0x0A18FF: "{03D9}1: Everyone wants to be alone sometimes. Leave him be.|"
+              "2: Maybe something is troubling him.|You go and talk to him.|"
+              "3: Maybe he isn't feeling well.|You ask him about it.|"
+              "4: Maybe he's hiding something...|",
+    0x0A1979: "{03D9}1: Everyone wants to be alone sometimes. Leave him be.|"
+              "2: Maybe something is troubling him.|You go and talk to him.|"
+              "3: Maybe he isn't feeling well.|You ask him about it.|"
+              "4: Maybe he's hiding something...|",
+    0x0A19FB: "{03D9}1: Leave him be  2: Talk{01}3: Is he sick?  4: A secret",
+    0x0A1A1F: "......|",
+    0x0A1A27: "{04DA} came over to talk to you.|What is the one thing that people must never lose?|",
+    0x0A1A54: "{03D9}1: Courage  2: Dreams|3: A sense of justice  4: Love|",
+    0x0A1A92: "Yes, you're right!|",
+    0x0A1A99: "You taught me so many things. Thank you...|But I think... it's time...|to say goodbye...|",
+    0x0A1AC8: "......|",
+    0x0A1ADD: "My memories of our time together...|And this very moment...|I don't want to lose them.|",
+    # the books, the frog and the furniture at home
+    0x09CDDD: "{03D9}Read 'No Need to Buy Weapons or Armor?'",
+    0x09CDFC: "This is just between you and me, but...|Weapons and armor come as a set with each costume.|"
+              "What a bargain!|So what you put on with the Equip command|is accessories and badges.|"
+              "Accessories can raise your attack, defense,|speed and wisdom.|"
+              "Badges control how a personality changes.|But not every badge does so...|"
+              "The Sky Badge and Flower Badge worn at the start|are only decorations.|"
+              "Those two have no effect at all.|Well, they are the children's favorite badges...|"
+              "So let us say it is a matter of mood.|Mood is everything.|",
+    0x09CF34: "{03D9}Read 'Costumes You Cannot Wear'?",
+    0x09CF51: "You may own a costume, and still not be able to wear it.|"
+              "First, there are costumes only for boys or only for girls.|"
+              "A girl cannot wear a costume made for boys.|What a pity!|"
+              "Next, there are advanced costumes.|You must first master the basic costumes behind them.|"
+              "And then, there are some that call for life experience.|"
+              "For more on that, see the bookshelf|with 'What Is Life Experience?'|"
+              "If the costume list says|that life experience is needed,|"
+              "you cannot wear it until you have enough.|How very mysterious!|",
+    0x09D08A: "{03D9}Read 'What Does It Mean to Master a Costume?'",
+    0x09D0AE: "I shall tell this to you, and you alone.|When you wear a costume and fight...|"
+              "you earn CP, or Costume Points.|As you gather CP, your skill grows.|"
+              "You can then use more skills|while you are wearing that costume.|"
+              "When your CP is full, you have mastered it.|Something good is sure to happen.|"
+              "How very mysterious!|",
+    0x09D172: "{03D9}Read 'What Is Life Experience?'",
+    0x09D18B: "Life is full of all kinds of hardships and troubles.|...But never mind that.|"
+              "Each time you master a costume,|your life experience goes up.|"
+              "At first, you are only a Novice.|Master many costumes, and you will become a Master!|"
+              "With more life experience, you learn skills of your own,|"
+              "and you can wear advanced costumes.|How very mysterious!|",
+    0x09D25E: "{03D9}Read 'What Does Personality Do?'",
+    0x09D27D: "First, it decides how well a costume suits you.|"
+              "Among all the many costumes,|some have a personality that suits them.|"
+              "If yours is the right one when you put it on...|the costume will work better than usual.|"
+              "If you see BOOST at the bottom|when you change, you are in luck!|"
+              "But if your personality then changes,|the bonus will be lost. Do take care.|"
+              "Also, among the requests you take...|some will call for a certain personality.|",
+    0x09D393: "How very mysterious!|",
+    0x09D3A0: "The personalities of {04D9} and {04DA}|change at the following times.|"
+              "First, by how you answer their questions|after you clear a dungeon.|"
+              "(This is known as a 'personality event'.)|Next, by the costumes they wear in battle.|"
+              "After a battle, they change to match the costume.|"
+              "If you fight again and again in the same costume...|"
+              "their personality will grow lopsided,|so please be careful.|",
+    0x09D465: "A landscape: 'My Hometown', by Ten.|The painter Ten left behind many splendid works.|"
+              "Long ago, he was a boy at a shop called Geese Shop.",
+    0x09D4B8: "Here are the tools for becoming all sorts of things.",
+    0x09D4D6: "It's that familiar old pot.",
+    0x09D4FB: "A desk.|Let's study hard.",
+    0x09D50F: "It's {04DA}'s favorite teddy bear.",
+    0x09D520: "Being clean matters more than being dressed up.",
+    0x09D542: "{03D9}Read 'Secrets for Girls'?",
+    0x09D555: "Here are the costumes that only girls can wear!|Sorceress, Witch, Goddess,|Shooter, Sniper,|"
+              "Dancer, Model, Diva, Priestess...|And so on, and so on.|"
+              "Did you think it would tell you|something more... juicy?|How naughty!|",
+    0x09D5DD: "{03D9}Read 'Personalities of Girls'?",
+    0x09D5F2: "{04DA} has six personality traits in all.|First, there are three that she starts with.|"
+              "They are Honest, Playful and Caring.|Then there are three that awaken|under certain conditions.|"
+              "They are Charming, Mean and Curious.|The two with the highest numbers|"
+              "decide the personality of {04DA}.|{04DA} and {04D9} each have 21 personalities.|",
+    0x09D6B7: "{03D9}Read on: 'How Traits Awaken'?",
+    0x09D6D4: "The three traits Charming, Mean and Curious|can awaken in two ways.|"
+              "First, by mastering a certain costume...|a trait may awaken.|"
+              "When this happens, the gauge of that trait|suddenly jumps to 100.|Do not be alarmed.|"
+              "For example, say the results after a battle|"
+              "tell you that a Charming side|has awakened in {04DA}...|"
+              "The Charming trait of {04DA} is now 100.|"
+              "Second, by clearing a certain dungeon...|a trait may awaken.|"
+              "When it awakens in this way,|the gauge does not move on its own.|",
+    0x09D83D: "{03D9}Read all there is on 'How Personalities Change'?",
+    0x09D85D: "You opened the costume case.|You can change costumes here.|{04D9} and {04DA}...|"
+              "They cannot use their power|while they are plain Narikiri.|"
+              "Put a costume on them,|and they become what they wear.|",
+    0x09D8C7: "{04DA} is growing these. What lovely flowers!",
+    0x09D8E0: "{04D9} just loves airplanes.",
+    0x09D8F2: "{03D9}Read 'Secrets for Boys'?",
+    0x09D905: "Here are the costumes that only boys can wear!|Samurai, Sumo, Sorcerer, Wizard,|"
+              "Gambler, Actor, Juggler, Wanderer...|And so on, and so on.|"
+              "Did you think it would tell you|something more... juicy?|How naughty!|",
+    0x09D989: "{03D9}Read 'Personalities of Boys'?",
+    0x09D99E: "{04D9} has six personality traits in all.|First, there are three that he starts with.|"
+              "They are Honest, Funny and Kind.|Then there are three that awaken|under certain conditions.|"
+              "They are Passionate, Dark and Curious.|The two with the highest numbers|"
+              "decide the personality of {04D9}.|{04D9} and {04DA} each have 21 personalities.|",
+    0x09DA64: "{03D9}Read on: 'How Traits Awaken'?",
+    0x09DA81: "The three traits Passionate, Dark and Curious|can awaken in two ways.|"
+              "First, by mastering a certain costume...|a trait may awaken.|"
+              "When this happens, the gauge of that trait|suddenly jumps to 100.|Do not be alarmed.|"
+              "For example, say the results after a battle|"
+              "tell you that a Passionate side|has awakened in {04D9}...|"
+              "The Passionate trait of {04D9} is now 100.|"
+              "Second, by clearing a certain dungeon...|a trait may awaken.|"
+              "When it awakens in this way,|the gauge does not move on its own.|",
+    0x09DBE9: "{03D9}Read all there is on 'How Personalities Change'?",
+    0x09DC09: "It's a globe.|You mustn't spin it for fun.",
+    0x09DC25: "Croak, croak!|",
+    0x09DC2C: "Right now you're '{04D8}', croak!|",
+    0x09DC3D: "Right now you're 'Dad', croak!|", 0x09DC4F: "Right now you're 'Papa', croak!|",
+    0x09DC5E: "Right now you're 'Big Bro', croak!|", 0x09DC71: "Right now you're 'Old Man', croak!|",
+    0x09DC81: "Right now you're 'Mom', croak!|", 0x09DC93: "Right now you're 'Mama', croak!|",
+    0x09DCA2: "Right now you're 'Big Sis', croak!|", 0x09DCB5: "Right now you're 'Boss', croak!|",
+    0x09DCC5: "Right now you're 'Lord', croak!|", 0x09DCD9: "Right now you're 'My Dear', croak!|",
+    0x09DCEF: "Right now you're 'Grand One', croak!|",
+    0x09DD03: "Right now you're 'Great Leader'...|croak! That's a long one, croak...|",
+    0x09DD2D: "Change what we call you, croak?",
+    0x09DD3A: "{03D9}1: Change costumes{01}2: Change what we call you",
+    0x09334F: "This little ball...|er, I mean, the {05C069}...|It lets you change how often you meet enemies.|"
+              "It does the work of both|the {05C067}|and the {05C068}.|"
+              "However often you use it,|it never runs out.|",
+    0x09DD56: "Found inside: {05C073}.|",
+    0x09DD66: "Use the items menu to put food into the Food Sack.|"
+              "If your HP is low, you will recover it|simply by walking around, using up food as you go.|"
+              "When the Food Sack is empty, you stop recovering.|Keep an eye on how much food is left.|",
+    0x09DE01: "You already have 15 of these. You put it back.",
+    0x09DE1C: "Found inside: {05C05A}.|",
+    0x09DE2C: "The word 'gummy' comes from a word for rubber.|But this is not rubber. It is a gummy candy.|"
+              "And though it is a candy, it is not food but medicine.|How very mysterious!|"
+              "In any case, this candy restores HP or TP.|And that, too, is very mysterious!|",
+    0x09DEC3: "You already have 15 of these. You put it back.",
+    0x09DEDE: "This does not seem to be a treasure chest.|Will you peek inside this very mysterious box?",
+    **dict.fromkeys((0x07438C, 0x0800EC, 0x0840B7, 0x0863D7, 0x0886C3, 0x08E961, 0x09016E, 0x09D4E2),
+                    "Take good care of plants. EVER GREEN"),
+    **dict.fromkeys((0x0743A5, 0x08012F, 0x083018, 0x0840FA, 0x0863F0, 0x088706, 0x08E9A4, 0x0901B1, 0x09D53A),
+                    "Are you sleepy?"),
 }

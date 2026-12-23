@@ -385,6 +385,7 @@ def page_fits_vwf(page: str, glyph_for_code: dict[int, str], widths: dict[str, i
     codes = text_insert.encode_dialogue(page)
     line_count, line_width, word_width = 1, 0, 0
     space_width = widths[" "]
+    spaces = 0      # since the last word: the renderer draws every one of them, so `1: Yes  2: No` needs both
     # Reserve every insertion's maximum possible length, not only its value in
     # a particular save: child names are four characters, the player name is
     # eight, and the current ROM-backed display name is seven.
@@ -411,7 +412,7 @@ def page_fits_vwf(page: str, glyph_for_code: dict[int, str], widths: dict[str, i
                 if word_width > 128:
                     return False
                 limit = 128 if line_count == 1 else 120
-                trial = line_width + (space_width if line_width else 0) + word_width
+                trial = line_width + (spaces * space_width if line_width else 0) + word_width
                 if trial > limit:
                     line_count += 1
                     line_width = word_width
@@ -421,7 +422,7 @@ def page_fits_vwf(page: str, glyph_for_code: dict[int, str], widths: dict[str, i
             line_count += 1
             if line_count > 2:
                 return False
-            line_width = 0
+            line_width = spaces = 0
             i += 1
             continue
         if (code == 0x05 and i + 2 < len(codes) and
@@ -464,7 +465,7 @@ def page_fits_vwf(page: str, glyph_for_code: dict[int, str], widths: dict[str, i
                 if word_width > 128:
                     return False
                 limit = 128 if line_count == 1 else 120
-                trial = line_width + (space_width if line_width else 0) + word_width
+                trial = line_width + (spaces * space_width if line_width else 0) + word_width
                 if trial > limit:
                     line_count += 1
                     line_width = word_width
@@ -472,7 +473,8 @@ def page_fits_vwf(page: str, glyph_for_code: dict[int, str], widths: dict[str, i
                         return False
                 else:
                     line_width = trial
-                word_width = 0
+                word_width = spaces = 0
+            spaces += 1
             i += 1
             continue
         glyph = glyph_for_code.get(code)
@@ -484,7 +486,7 @@ def page_fits_vwf(page: str, glyph_for_code: dict[int, str], widths: dict[str, i
         if word_width > 128:
             return False
         limit = 128 if line_count == 1 else 120
-        if line_width + (space_width if line_width else 0) + word_width > limit:
+        if line_width + (spaces * space_width if line_width else 0) + word_width > limit:
             line_count += 1
             if word_width > 120:
                 return False
