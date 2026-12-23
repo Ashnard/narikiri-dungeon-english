@@ -1,4 +1,4 @@
-"""label_tiles.py: draw the fixed menu labels with the small font (D57).
+"""label_tiles.py: draw the fixed menu labels with the bold menu font (D57, D61).
 
 Bank 0 `0x0959` uploads a page's glyph list, one tile per letter. This adds a step at its end: if the list belongs to a
 page of script/menu_labels.py, ready-made pictures of whole labels replace the letters, and the page's rows point at
@@ -14,10 +14,13 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path[:0] = [str(ROOT / "script"), str(ROOT / "tools")]
 
 import insert  # noqa: E402
+import make_font_vwf  # noqa: E402
 import menu_labels  # noqa: E402
+from font_drawings import KERN  # noqa: E402
 from vwf_rom_harness import Asm  # noqa: E402
 
-BANK = 0xA1
+BANK = 0xA1                 # code, index and block tables
+PICTURE_BANKS = 0xA3, 0xA4  # a page's pictures are all in one of these; A2 is the title screen
 CODE, INDEX, DATA = 0x4010, 0x4080, 0x4200
 UPLOAD_END = 0x09B0         # the last 7 bytes of the uploader: LDH A,(80) / OR A / JP NZ,0DF9 / RET
 UPLOAD_END_OLD = bytes.fromhex("F0 80 B7 C2 F9 0D C9")
@@ -50,15 +53,18 @@ class Font:
             raise ValueError(f"no small glyph for {char!r}")
         return self.glyphs[index * 8:index * 8 + 8], self.widths[index]
 
+    def advances(self, text):
+        return [self.glyph(char)[1] - (text[i:i + 2] in KERN) for i, char in enumerate(text)]
+
     def width(self, text):
-        return sum(self.glyph(char)[1] for char in text) - 1        # the last letter needs no gap after it
+        return sum(self.advances(text)) - 1                         # the last letter needs no gap after it
 
     def picture(self, text, cells, right=False):
         """The text as `cells` tiles of 16 bytes."""
         x = cells * 8 - self.width(text) if right else 0
         rows = [0] * 8
-        for char in text:
-            bits, width = self.glyph(char)
+        for char, width in zip(text, self.advances(text)):
+            bits, _advance = self.glyph(char)
             for y in range(8):
                 rows[y] |= bits[y] << cells * 8 >> x + 8
             x += width
@@ -145,7 +151,8 @@ def routine():
     a.emit(0x23, 0x23)
     a.jr(0x18, "next")
     a.label("found")
-    a.emit(0x2A, 0x66, 0x6F, 0xE5, 0x3E, BANK, 0xCD, QUEUE_BANK & 0xFF, QUEUE_BANK >> 8, 0xE1)
+    a.emit(0x2A, 0x66, 0x6F, 0x2A)                                         # the page's table: bank of the pictures, blocks
+    a.emit(0xE5, 0xCD, QUEUE_BANK & 0xFF, QUEUE_BANK >> 8, 0xE1)
     a.label("block")                                                       # target 2, length 2, source 2; target 0 = end
     a.emit(0x2A, 0x5F, 0x2A, 0x57, 0xB3)
     a.jr(0x28, "draw")
@@ -173,8 +180,9 @@ def apply(rom, tables):
     """Rewrite the rows and install the pictures. `tables` is vwf_rom_harness.font_tables()."""
     font = Font(tables)
     base = BANK * 0x4000
-    if any(rom[base:base + 0x4000]):
-        raise ValueError(f"label bank {BANK:02X} is occupied")
+    for number in (BANK, *PICTURE_BANKS):
+        if any(rom[number * 0x4000:number * 0x4000 + 0x4000]):
+            raise ValueError(f"label bank {number:02X} is occupied")
     if rom[UPLOAD_END:UPLOAD_END + 7] != UPLOAD_END_OLD:
         raise ValueError("the glyph list uploader is not the original one")
     bank = bytearray(0x4000)
@@ -206,10 +214,19 @@ def apply(rom, tables):
         nonlocal data
         at = data
         if at + len(blob) > 0x8000:
-            raise ValueError("label pictures do not fit their bank")
+            raise ValueError("the label tables do not fit their bank")
         bank[at - 0x4000:at - 0x4000 + len(blob)] = blob
         data += len(blob)
         return at
+
+    stores = [bytearray((number,)).ljust(16, b"\0") for number in PICTURE_BANKS]
+
+    def store(size):
+        """The first picture bank with room for a whole page."""
+        for number, blob in zip(PICTURE_BANKS, stores):
+            if len(blob) + size <= 0x4000:
+                return number, blob
+        raise ValueError("label pictures do not fit their banks")
 
     for at, pictures in sheets:
         _tiles, end = glyph_list(rom, at)
@@ -224,9 +241,11 @@ def apply(rom, tables):
                 last.append(tile)
             else:
                 blocks.append([tile])
-        table = b""
+        number, blob = store(16 * len(pictures))
+        table = bytes((number,))
         for block in blocks:
-            source = put(b"".join(pictures[tile] for tile in block))
+            source = 0x4000 + len(blob)
+            blob += b"".join(pictures[tile] for tile in block)
             for value in (tile_address(block[0]), len(block) * 16, source):
                 table += value.to_bytes(2, "little")
         record = end.to_bytes(2, "little") + put(table + b"\0\0").to_bytes(2, "little")
@@ -238,14 +257,16 @@ def apply(rom, tables):
     for at, tile in rows.items():
         rom[at] = tile
     rom[base:base + 0x4000] = bank
+    for number, blob in zip(PICTURE_BANKS, stores):
+        rom[number * 0x4000:number * 0x4000 + len(blob)] = blob
     rom[UPLOAD_END:UPLOAD_END + 7] = bytes((0xCD, 0xF7, 0x04, CODE & 0xFF, CODE >> 8, BANK, 0xC9))
-    return {"bank": f"{BANK:02X}", "bytes": data - 0x4000, "tiles": usage}
+    return {"bank": f"{BANK:02X}", "bytes": data - 0x4000 + sum(map(len, stores)), "tiles": usage}
 
 
 def main():
     import vwf_rom_harness as harness
     rom = bytearray((ROOT / "build" / "topnd_en.gbc").read_bytes()).ljust(0x400000, b"\0")
-    tables = harness.font_tables()
+    tables = harness.font_tables(make_font_vwf.MENU)
     for page in menu_labels.PAGES:
         try:
             pictures, _writes, available = lay_out(rom, Font(tables), page)

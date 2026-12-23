@@ -403,6 +403,16 @@ def t_title_screen():
     return f"{len(title_screen.SITES)} loaders, {len(changes)} edits"
 
 
+def t_battle_words():
+    """The words over the party after a battle ("Level up!") must be the English ones (tools/battle_words.py)."""
+    import battle_words
+    built = (ROOT / "build" / "topnd_en_vwf.gbc").read_bytes()
+    try:
+        return f"{battle_words.verify(built, ins.ROM.read_bytes())} words"
+    except ValueError as error:
+        raise RuntimeError(str(error)) from error
+
+
 def t_menu_applied():
     """The built ROM must contain the menu-screen patch, not just the dialogue text.
 
@@ -1377,7 +1387,7 @@ def menu_edits():
             raise RuntimeError(f"menu columns at {at:#x} are not the expected ones")
         capitals[at:at + len(old)] = old
     # the names of D58: every pointer and string is the one script/menu_name_list.py gives, and it fits its field
-    for at, new in menu_names.edits(base, ins.ROM.read_bytes(), vwf.font_tables()):
+    for at, new in menu_names.edits(base, ins.ROM.read_bytes(), vwf.font_tables(vwf.font.MENU)):
         if capitals[at:at + len(new)] != new:
             raise RuntimeError(f"the full names at {at:#x} are not the expected ones")
         capitals[at:at + len(new)] = base[at:at + len(new)]
@@ -1393,15 +1403,16 @@ def menu_edits():
         raise RuntimeError("a menu font bank does not start with its own id")
     uploads, at = {}, label_tiles.INDEX
     while word(at):
-        shown, block = {}, word(at + 2)
+        shown, block = {}, word(at + 2) + 1
+        pictures = rom[bank + block - 1] * 0x4000 - 0x4000
         while word(block):
             target, length, source = (word(block + i) for i in (0, 2, 4))
             for i in range(0, length, 16):
-                shown[(target + i >> 4) & 0xFF] = rom[bank + source + i:bank + source + i + 16]
+                shown[(target + i >> 4) & 0xFF] = rom[pictures + source + i:pictures + source + i + 16]
             block += 6
         uploads[word(at)] = shown
         at += 4
-    font = label_tiles.Font(vwf.font_tables())
+    font = label_tiles.Font(vwf.font_tables(vwf.font.MENU))
     for page in menu_labels.PAGES:
         end = 0x4000 + label_tiles.glyph_list(rom, page["list"])[1] % 0x4000
         shown = uploads[end]
@@ -1447,6 +1458,24 @@ def t_menu_font():
     if len(edits) < 10000:
         raise RuntimeError(f"only {len(edits)} menu cells use the small font")
     return f"{len(edits)} menu letters and cells"
+
+
+def t_description_rows():
+    """Costume and personality descriptions fill rows of 16 letters. RC4 lost the spaces between the rows, so words were cut."""
+    import form_descriptions
+    dump, base = ins.ROM.read_bytes(), (ROOT / "build" / "topnd_en.gbc").read_bytes()
+    rom = (ROOT / "build" / "topnd_en_vwf.gbc").read_bytes()
+    starts = [0x8000 + int.from_bytes(rom[at:at + 2], "little") for at, _off in form_descriptions.entries(dump)]
+    # (pointer table in bank 5, entries): personalities of the boy, the girl and the pet
+    for table, count in ((0x147AD, 21), (0x14A7E, 21), (0x14D53, 3)):
+        starts += [0x10000 + int.from_bytes(rom[table + 2 * i:table + 2 * i + 2], "little") for i in range(count)]
+    for at in starts:
+        text = rom[at:rom.index(0, at)]
+        if text.upper() != base[at:at + len(text)].upper():
+            raise RuntimeError(f"the description at {at:#x} is not the one of the 2 MiB base")
+        if len(text) > 16 and text[15] != 0x20 and text[16] != 0x20:
+            raise RuntimeError(f"the description at {at:#x} cuts a word: {text!r}")
+    return f"{len(starts)} descriptions"
 
 
 def t_dialogue_case():
@@ -1600,6 +1629,7 @@ def main():
     check("dialogue comma keeps its tail", t_dialogue_tails)
     check("small letters only where the new font draws", t_dialogue_case)
     check("menus use the small font", t_menu_font)
+    check("menu descriptions break between words", t_description_rows)
     check("typed answers match their dialogue", t_typed_answers)
     check("BPS patches use the published format", t_bps_format)
     check("dungeon and form notices", t_field_notices)
@@ -1639,6 +1669,7 @@ def main():
     check("name-entry MODE page draws the same keys", t_name_mode_page)
     check("title subtitle box is English", t_title_art)
     check("title screen is English in the main build", t_title_screen)
+    check("battle result words are English", t_battle_words)
     if not fast:
         check("build boots in the emulator", t_build_boots)
 

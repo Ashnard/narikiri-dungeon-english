@@ -1,5 +1,7 @@
 ﻿# The VWF blitter: design
 
+The font is `LIGHT` in `script/font_drawings.py` since D61. Older sections name Pixuf, the font up to RC4.
+
 Goal: draw dialogue with per-glyph advances (Pixuf first, m3x6 as the alternative - D24) instead of one 8x8 tile per
 character, so a line holds ~27 characters instead of 16. The branch now builds a separate 4 MB VWF translation ROM
 from the hash-pinned Japanese ROM and the current English translation sources.

@@ -1,4 +1,4 @@
-"""menu_text.py: draw menu strings with the small dialogue font (D57).
+"""menu_text.py: draw menu strings with the bold menu font (D57, D61).
 
 Item names, skill names, descriptions and party names are all printed by one routine, bank 0 `0x123F`, which gives every
 character its own 8x8 tile. This keeps the routine, its tile numbers and its padding, and only changes what goes into the
@@ -53,6 +53,7 @@ BLANKS, BLANK_TILES = 0x583A, 20                    # 320 zero bytes in the same
 # 7-byte pointer, so the tiles of a string share one header and its blanks share one pointer.
 QUEUE_POS = 0xC6BC
 QUEUE_END = 0xC500
+TEXT_ROW = 16               # field of the descriptions, in tiles
 TAB = 0x7E                  # in ROM text: a single space that starts a new column
 TO_COLUMN = 0x7D            # in ROM text: go on at tile SECOND_COLUMN of the row
 SECOND_COLUMN = 6
@@ -241,7 +242,13 @@ def routine():
     load(COUNT)
     a.emit(0x4F)
     load(FIELD)
-    a.emit(0xE6, 0x7F, 0x91, 0xD8, 0xC8, 0x47, 0xC5)
+    a.emit(0xE6, 0x7F, 0xFE, TEXT_ROW)              # a description that wrapped: blank its second row to the end too,
+    a.jr(0x20, "pad_to")                            # or the end of a longer one shown before it stays on the page
+    a.emit(0xB9)
+    a.jr(0x30, "pad_to")
+    a.emit(0x87)
+    a.label("pad_to")
+    a.emit(0x91, 0xD8, 0xC8, 0x47, 0xC5)
     load(FIRST_TILE)
     a.abs(0xCD, "blank")
     a.emit(0xC1)
@@ -401,22 +408,6 @@ COLUMNS = [
 
 SHEET_CHARACTERS = "ABCDEFGHIJKLMNOPQRSTUVWXYZ.,!?/():"
 
-# Numbers fill one tile per digit, and the font's three-pixel digits look scattered there. These are five pixels wide and
-# as tall as the font's capitals (rows 1-6 of the tile).
-DIGITS = """
-.###. ..#.. .###. .###. ...#. ##### .###. ##### .###. .###.
-#...# .##.. #...# #...# ..##. #.... #.... ....# #...# #...#
-#...# ..#.. ...#. ..##. .#.#. ####. ####. ...#. .###. #...#
-#...# ..#.. ..#.. ....# #..#. ....# #...# ..#.. #...# .####
-#...# ..#.. .#... #...# ##### #...# #...# ..#.. #...# ....#
-.###. .###. ##### .###. ...#. .###. .###. ..#.. .###. .###.
-""".split()
-
-
-def digit(number):
-    rows = [int(DIGITS[row * 10 + number].translate({46: "0", 35: "1"}), 2) << 3 for row in range(6)]
-    return [0, *rows, 0]
-
 
 def cell(rows, width, align="centre"):
     """One glyph in an 8-pixel cell of its own, as a 16-byte tile."""
@@ -426,7 +417,7 @@ def cell(rows, width, align="centre"):
 
 
 def shrink_sheet(rom, tables, encode):
-    """Text drawn one letter per tile gets the small letters too, each centred in its tile."""
+    """Text drawn one letter per tile gets the menu font too, each letter centred in its tile. Numbers stay as they are."""
     lookup, widths, _widths_ascii, glyphs = tables
     for char in SHEET_CHARACTERS:
         code = encode[char]
@@ -434,9 +425,6 @@ def shrink_sheet(rom, tables, encode):
         align = "left" if char in ".," else "centre"
         at = SHEET + code * 16
         rom[at:at + 16] = cell(glyphs[glyph * 8:glyph * 8 + 8], widths[glyph], align)
-    for number in range(10):
-        at = SHEET + encode[str(number)] * 16
-        rom[at:at + 16] = cell(digit(number), 6)
 
 
 def apply(rom, tables):

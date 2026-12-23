@@ -15,8 +15,6 @@ import json
 import re
 from pathlib import Path
 
-from PIL import ImageFont
-
 import dialogue_case
 import insert as text_insert
 import make_font_vwf as font
@@ -136,7 +134,8 @@ DYNAMIC_FIXED_SUFFIXES = {0x05A1: "."}
 # scene's bank-1 camera/map state. These name-intro rows therefore use the same
 # VWF layout and map writer as the rest of dialogue.
 VWF_NATIVE_LAYOUT_ROWS: set[int] = set()
-VWF_FIXED_UI_ROWS = {0x014D5F}  # Status description, drawn by the fixed-cell menu renderer.
+# Personality descriptions on the status page: two rows of 16 codes, so the spaces between them must stay.
+VWF_FIXED_UI_ROWS = set(range(0x147D7, 0x14DBA))
 # The Secret Memo draws each title and line separately in fixed cells.
 # E863 is a partial extraction inside the first title at E861.
 VWF_FIXED_UI_ROWS.update(range(0xE861, 0xE978))
@@ -321,13 +320,12 @@ def context_dynamic_width(dynamic_strings: dict[int, tuple[str, int]] | None) ->
                if token <= 0xFFFFFF)
 
 
-def font_tables() -> tuple[bytes, bytes, bytes, bytes]:
-    meta = json.loads((OUT / "font.json").read_text(encoding="utf-8"))
-    cs = meta["charset"]
-    fnt = ImageFont.truetype(str(font.FONTS / meta["font"]), meta["size"])
-    table = {ch: font.glyph_bits(fnt, ch) for ch in cs}
-    widths_blob = (OUT / "widths.bin").read_bytes()
-    widths = {ch: widths_blob[i] for i, ch in enumerate(cs)}
+def font_tables(face: str = font.DIALOGUE) -> tuple[bytes, bytes, bytes, bytes]:
+    """The tables of one font: font.DIALOGUE or font.MENU (D61)."""
+    cs = json.loads((OUT / "font.json").read_text(encoding="utf-8"))["charset"]
+    table = {ch: font.glyphs(face)[ch][0] for ch in cs}
+    widths = {ch: font.glyphs(face)[ch][1] for ch in cs}
+    widths_blob = bytes(widths[ch] for ch in cs)
     glyph_ids = {ch: i for i, ch in enumerate(cs)}
     # The game text codec is not ASCII for punctuation: comma is encoded as 0x2E and
     # period as 0xA1. Build the runtime table from the game's verified encoder so the
@@ -777,7 +775,7 @@ def prepare_full_translation(image: bytearray, source: bytes) -> tuple[bytearray
     for _name, _line, address, _jp, english in rows:
         row_address = address
         counts["translation_rows"] += 1
-        if address in VWF_FIXED_UI_ROWS:
+        if address in VWF_FIXED_UI_ROWS or address in description_addresses:
             counts["native_fixed_layout"] += 1
             continue
         if address in covered_item_rows:
@@ -1005,8 +1003,7 @@ def prepare_full_translation(image: bytearray, source: bytes) -> tuple[bytearray
 def golden_tiles(text: str = TEXT, start_pixel: int = 0) -> list[bytes]:
     meta = json.loads((OUT / "font.json").read_text(encoding="utf-8"))
     cs = meta["charset"]
-    fnt = ImageFont.truetype(str(font.FONTS / meta["font"]), meta["size"])
-    glyph_table = {ch: font.glyph_bits(fnt, ch) for ch in cs}
+    glyph_table = {ch: font.glyphs()[ch][0] for ch in cs}
     raw_widths = (OUT / "widths.bin").read_bytes()
     widths = {ch: raw_widths[i] for i, ch in enumerate(cs)}
     lines = wrapped_lines(widths, text, start_pixel)
@@ -1356,7 +1353,7 @@ def word_measure_helper() -> bytes:
     a.emit(0xD6, 0x20)
     a.jr(0x18, "current_table_index")
     a.label("dot_current")
-    a.emit(0x3E, 0x0E)                           # comma / period have equal Pixuf advances
+    a.emit(0x3E, 0x0E)                           # comma / period have equal advances in LIGHT
     a.label("current_table_index")
     a.abs(0xCD, "get_width")
     a.emit(0x4F)
@@ -1381,7 +1378,7 @@ def word_measure_helper() -> bytes:
     a.emit(0xD6, 0x20)
     a.jr(0x18, "future_table_index")
     a.label("future_dot")
-    a.emit(0x3E, 0x0E)                           # comma / period have equal Pixuf advances
+    a.emit(0x3E, 0x0E)                           # comma / period have equal advances in LIGHT
     a.label("future_table_index")
     a.abs(0xCD, "get_width")
     a.emit(0x81, 0x4F, 0x13)
@@ -2146,7 +2143,8 @@ def build_full_translated(english_path: Path, output_path: Path) -> dict[str, ob
     rom[COPY_CALL_SITE:COPY_CALL_SITE + 3] = bytes((0xCD, COPY_WRAPPER_ADDR & 0xFF,
                                                     COPY_WRAPPER_ADDR >> 8))
     import menu_names
-    full_names = menu_names.apply(rom, source, (lookup, widths, widths_ascii, glyphs))
+    menu_tables = font_tables(font.MENU)
+    full_names = menu_names.apply(rom, source, menu_tables)
     rom[COPY_WRAPPER_ADDR:COPY_WRAPPER_ADDR + len(copy_wrapper)] = copy_wrapper
     rom[RAM_INIT_ADDR:RAM_INIT_ADDR + len(ram_init)] = ram_init
     rom[RAM_INIT_CALL_SITE:RAM_INIT_CALL_SITE + 3] = bytes((0xCD, RAM_INIT_ADDR & 0xFF, RAM_INIT_ADDR >> 8))
@@ -2205,15 +2203,17 @@ def build_full_translated(english_path: Path, output_path: Path) -> dict[str, ob
     import vwf_expanded
     expanded_dialogue = vwf_expanded.apply(rom, source)
     import menu_text
-    menu_strings = menu_text.apply(rom, (lookup, widths, widths_ascii, glyphs))
+    menu_strings = menu_text.apply(rom, menu_tables)
     import menu_case
     menu_case.mark(rom, MARKER_BASE)
     menu_letters = menu_case.apply(rom)
-    menu_text.shrink_sheet(rom, (lookup, widths, widths_ascii, glyphs), text_insert.ENGLISH)
+    menu_text.shrink_sheet(rom, menu_tables, text_insert.ENGLISH)
     import label_tiles
-    menu_labels = label_tiles.apply(rom, (lookup, widths, widths_ascii, glyphs))
+    menu_labels = label_tiles.apply(rom, menu_tables)
     import title_screen
     title = title_screen.apply(rom, source)
+    import battle_words
+    words = battle_words.apply(rom, source)
     checksum(rom)
     output_path.parent.mkdir(parents=True, exist_ok=True)
     output_path.write_bytes(rom)
@@ -2223,7 +2223,7 @@ def build_full_translated(english_path: Path, output_path: Path) -> dict[str, ob
         "vwf_output_sha1": hashlib.sha1(rom).hexdigest(),
         "output_size": len(rom), "renderer": "selective full-corpus VWF with native fallback",
         "expanded_dialogue": expanded_dialogue, "menu_text": menu_strings, "menu_labels": menu_labels, "menu_case": menu_letters,
-        "menu_names": full_names, "title_screen": title,
+        "menu_names": full_names, "title_screen": title, "battle_words": words,
         "font_glyphs": len(widths), "name_entry_patch_records_confirmed": name_entry_rows,
         "name_input_codes": sorted(name_codes), "text_processing": text_stats,
         "marker_bitmap": {"offset": f"{MARKER_BASE:06X}", "bytes": len(marker_bits),

@@ -16,10 +16,10 @@ REVIEW_ENTRIES = {
     0x06446B: recipe("DHAOS", "WIZARD", "TAMER"),
     0x06482F: recipe("PRINCESS", "DIVA", "HEALER"),
     0x0651E4: recipe("ACTOR", "JUGGLER", "TUTOR"),
-    0x065E98: recipe("PRINCE", "ACTOR", "FIRE SWORDSMAN"),
+    0x065E98: recipe("PRINCE", "ACTOR", "FIRE FENCER"),
     0x066703: recipe("REAPER", "ASSASSIN", "DRAGOON", ""),
     0x0671EE: recipe("SAGE", "WITCH", "CLERIC"),
-    0x069DC9: recipe("MORRISON", "THUNDER MAGE", "ACTOR", ""),
+    0x069DC9: recipe("MORRISON", "BOLT MAGE", "ACTOR", ""),
     0x06CCE7: recipe("TRAINER", "BUGBEAR", "FIGHTER")
     + "A COSTUME NAMED AFTER A MONSTER|MUST BE STOLEN FROM THAT MONSTER.",
     0x06D82D: recipe("SMITH", "FISHER", "TUTOR", ""),

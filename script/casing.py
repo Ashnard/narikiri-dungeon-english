@@ -144,7 +144,6 @@ FIXES = {
     0x0909B5: [("Womans", "Woman's")],
     0x090D4F: [("everyones", "everyone's")],
     0x090043: [("funk", "Funk")],
-    0x09334F: [("sct orb", "SCT ORB")],
     0x09347D: [("|now", "|Now")],
     0x0987E2: [("Tell funk", "Tell Funk"), ("Pucks", "Puck's")],
     0x098BBB: [("|great", "|Great"), ("|lame", "|Lame")],

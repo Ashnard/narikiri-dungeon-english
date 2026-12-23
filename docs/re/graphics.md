@@ -82,6 +82,13 @@ frame 759 (before the VRAM copy), so the model is verified in both directions. T
 record, but a span-only replacement cannot work: the first token sits inside a mask group whose mask byte precedes it.
 `tools/title_art.py` therefore re-encodes the whole output at the same stream length, with the box replaced.
 
+## The words after a battle (D62)
+
+Record `2A:690B` (type 1) holds 60 sprite tiles for the result screen, loaded at `0B:5347` through `B000` to VRAM `8480`: big digits,
+EXP, CP, GALD, then three 24x16 words of three 8x16 sprites each: level up (sheet tile 38, VRAM `6E`), new skill (44, `74`) and
+class master (50, `7A`). `0B:5001` picks the word from bits 0, 2 and 1 of `C`. `tools/battle_words.py` puts a redrawn type 0
+copy in bank `0xA5` and points the loader at it. To see a word that was not earned, change `C` at `0B:5001`.
+
 ## The English title screen (D59)
 
 `tools/title_screen.py` changes the main build only; the drawings are in `script/title_drawings.py`. The set-up code is at

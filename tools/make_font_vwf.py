@@ -1,6 +1,7 @@
-"""make_font_vwf.py: the ROM font table for the VWF, plus the golden renderer that must match it.
+"""make_font_vwf.py: the ROM font tables, plus the golden renderer that must match them.
 
-Two products, from the same source so they cannot drift:
+The glyphs come from script/font_drawings.py: LIGHT for dialogue, BOLD for menus. The numbers of the menu font are the
+game's own, read from the Japanese dump. Products, all for the dialogue font:
 
   work/vwf/font.bin     one 8-byte, 8x8, 1-bit, left-aligned bitmap per glyph (rows top to bottom, bit 7 = left)
   work/vwf/widths.bin   one byte of advance per glyph, in the same order
@@ -18,22 +19,23 @@ from __future__ import annotations
 
 import json
 import sys
+from functools import lru_cache
 from pathlib import Path
 
-from PIL import Image, ImageDraw, ImageFont
+from PIL import Image
 
 ROOT = Path(__file__).resolve().parents[1]
-FONTS = ROOT.parent / "fonts"
+sys.path.insert(0, str(ROOT / "script"))
+import font_drawings  # noqa: E402
+
 OUT = ROOT / "work" / "vwf"
 CORPUS = ROOT / "script" / "translations.txt"
+DUMP = ROOT / "rom" / "Tales of Phantasia - Narikiri Dungeon (Japan).gbc"
+SHEET = 0x2A * 0x4000 + 0x190B      # the game's font: 16 bytes per character code, both bitplanes the same
 
-FONT_FILE = "Pixuf.ttf"
-SIZE = 8                 # Pixuf's design size
+DIALOGUE, MENU = "light", "bold"
 LINE_PX = 128            # 16 tiles: the field the engine already owns (E0..EF)
 TILES = LINE_PX // 8
-BASELINE = 6             # leaves the bottom row for tails: at 7 the comma was cut down to a full stop (D55)
-SPECIAL_GLYPHS = {"♥": (0, 0x66, 0xFF, 0xFF, 0x7E, 0x3C, 0x18, 0)}
-SPECIAL_WIDTHS = {"♥": 8}
 
 
 def charset() -> str:
@@ -45,24 +47,49 @@ def charset() -> str:
     used |= set(" ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789.,!?'-:/()+=<>")
     used -= set("&%*[]{}|")         # no game code draws them, and the table holds 254 glyphs with the kana
     used = {c for c in used if 0x20 <= ord(c) < 0x7F}
-    used.update(SPECIAL_GLYPHS)
+    used.add("♥")
     return "".join(sorted(used))
 
 
-def glyph_bits(fnt: ImageFont.FreeTypeFont, ch: str) -> list[int]:
-    """8 rows of one byte, left-aligned to the pen origin, sitting on the baseline."""
-    if ch in SPECIAL_GLYPHS:
-        return list(SPECIAL_GLYPHS[ch])
-    img = Image.new("1", (16, 16), 0)
-    ImageDraw.Draw(img).text((0, BASELINE - fnt.getbbox("H")[3] + 1), ch, font=fnt, fill=1)
-    rows = []
-    for row in range(8):
-        byte = 0
-        for col in range(8):
-            if img.getpixel((col, row)):
-                byte |= 0x80 >> col
-        rows.append(byte)
-    return rows
+def parse(drawing: str) -> dict[str, tuple[list[int], int]]:
+    out = {}
+    for line in drawing.strip().splitlines():
+        char, first, *rows = line.split()
+        width = len(rows[0])
+        if char in out or any(len(row) != width for row in rows) or width > 7 or int(first) + len(rows) > 8:
+            raise ValueError(f"bad drawing of {char!r}")
+        bits = [0] * 8
+        for i, row in enumerate(rows, int(first)):
+            bits[i] = int(row.translate({46: "0", 35: "1"}), 2) << 8 - width
+        out[char] = (bits, width + 1)
+    return out
+
+
+def own_digit(number: int) -> tuple[list[int], int]:
+    at = SHEET + (ord("0") + number) * 16
+    rows = [DUMP.read_bytes()[at + 2 * y] for y in range(8)]
+    ink = 0
+    for row in rows:
+        ink |= row
+    left = 8 - ink.bit_length()
+    width = ink.bit_length() - (ink & -ink).bit_length() + 1
+    return [row << left & 0xFF for row in rows], width + 1
+
+
+@lru_cache(None)
+def glyphs(face: str = DIALOGUE) -> dict[str, tuple[list[int], int]]:
+    """{character: (8 rows, advance)}"""
+    table = parse({"light": font_drawings.LIGHT, "bold": font_drawings.BOLD}[face])
+    table[" "] = ([0] * 8, font_drawings.SPACE)
+    table["♥"] = (list(font_drawings.HEART), 8)
+    if face == "bold":
+        table.update({str(n): own_digit(n) for n in range(10)})
+    missing = set(charset()) - set(table)
+    if missing:
+        raise ValueError(f"the {face} font lacks {''.join(sorted(missing))!r}")
+    if face == DIALOGUE and table["."][1] != table[","][1]:
+        raise ValueError("the word measuring code needs equal advances for the full stop and the comma")
+    return table
 
 
 def compose(line: str, table: dict[str, list[int]], widths: dict[str, int], start_pixel: int = 0) -> Image.Image:
@@ -103,11 +130,9 @@ def to_tiles(img: Image.Image) -> list[list[int]]:
 
 def main() -> int:
     OUT.mkdir(parents=True, exist_ok=True)
-    fnt = ImageFont.truetype(str(FONTS / FONT_FILE), SIZE)
     cs = charset()
-
-    table = {ch: glyph_bits(fnt, ch) for ch in cs}
-    widths = {ch: SPECIAL_WIDTHS.get(ch, max(1, round(fnt.getlength(ch)))) for ch in cs}
+    table = {ch: glyphs()[ch][0] for ch in cs}
+    widths = {ch: glyphs()[ch][1] for ch in cs}
 
     blob = bytearray()
     for ch in cs:
@@ -116,7 +141,7 @@ def main() -> int:
     (OUT / "widths.bin").write_bytes(bytes(widths[ch] for ch in cs))
     (OUT / "charset.txt").write_text(cs, encoding="utf-8")
     (OUT / "font.json").write_text(
-        json.dumps({"font": FONT_FILE, "size": SIZE, "charset": cs,
+        json.dumps({"font": DIALOGUE, "charset": cs,
                     "stride": 8, "line_px": LINE_PX,
                     "offsets": {ch: i * 8 for i, ch in enumerate(cs)}}, indent=1),
         encoding="utf-8",
@@ -127,8 +152,8 @@ def main() -> int:
           f"per 128 px line: ~{int(LINE_PX / (sum(widths[c] for c in 'ABCDEFGHIJKLMNOPQRSTUVWXYZ') / 26))} chars")
 
     # preview: three real lines, and the same text in raw tile bytes for the ROM test
-    sample = ["THE CHEST WAS EMPTY. HOW ODD... I SHUT IT.",
-              "MEL AND DIO WOKE IN THE WIZARD TOWER.",
+    sample = ["The chest was empty. How odd... I shut it.",
+              "Mel and Dio woke in the wizard tower.",
               "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789.,!?'-:"]
     lines = []
     for text in sample:

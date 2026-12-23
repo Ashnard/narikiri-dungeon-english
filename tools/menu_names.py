@@ -71,6 +71,8 @@ def edits(base, dump, tables):
 
     # item lists: the entry of the full name instead of the short label
     for index, (_japanese, full) in repoints.ITEM_NAMES.items():
+        if full in data.SHORT_ITEMS:
+            continue
         width.check(menu_case.title(full), LIST_FIELD)
         entry = repoints.ITEMS_TABLE + 2 * index
         if text_at(base, target(base, entry, 9)) != insert.encode(full):
@@ -114,8 +116,10 @@ def edits(base, dump, tables):
         if text_at(base, target(base, entry, 5)) != insert.encode(short):
             raise ValueError(f"personality at {entry:06X} is not {short!r}")
         width.check(menu_case.title(name), TRAIT_FIELD)
-        out.append((entry, (start + len(raw) - 0x10000).to_bytes(2, "little")))
-        raw += insert.encode(name) + b"\0"
+        text = insert.encode(name) + b"\0"
+        if text not in raw:                         # both children share some words
+            raw += text
+        out.append((entry, (start + raw.index(text) - 0x10000).to_bytes(2, "little")))
     if len(raw) > end - start:
         raise ValueError("the personalities do not fit")
     out.append((start, bytes(raw.ljust(end - start, b"\0"))))
@@ -157,7 +161,7 @@ def apply(rom, dump, tables):
 
 def main():
     import vwf_rom_harness
-    tables = vwf_rom_harness.font_tables()
+    tables = vwf_rom_harness.font_tables(vwf_rom_harness.font.MENU)
     width = Width(tables)
     edits((ROOT / "build" / "topnd_en.gbc").read_bytes(), insert.ROM.read_bytes(), tables)
     for title, table, tiles in (("costumes", data.COSTUMES, HEADER_FIELD), ("monsters", data.MONSTERS, PANEL_FIELD)):

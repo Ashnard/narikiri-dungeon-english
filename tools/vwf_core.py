@@ -104,13 +104,10 @@ def selftest() -> None:
     glyphs = {ch: font[i * 8:(i + 1) * 8] for i, ch in enumerate(charset)}
     widths = {ch: advance[i] for i, ch in enumerate(charset)}
 
-    # Use the same font source to ask the independent Pillow golden renderer for expected bytes.
-    from make_font_vwf import compose, to_tiles  # noqa: PLC0415
-    from PIL import ImageFont  # noqa: PLC0415
-    from make_font_vwf import FONTS, SIZE, glyph_bits  # noqa: PLC0415
+    # Use the same drawings to ask the independent Pillow golden renderer for expected bytes.
+    from make_font_vwf import compose, glyphs as drawings, to_tiles  # noqa: PLC0415
 
-    fnt = ImageFont.truetype(str(FONTS / meta["font"]), SIZE)
-    golden_glyphs = {ch: glyph_bits(fnt, ch) for ch in charset}
+    golden_glyphs = {ch: drawings(meta["font"])[ch][0] for ch in charset}
     lines = ("THE CHEST WAS EMPTY. HOW ODD... I SHUT IT.",
              "MEL AND DIO WOKE IN THE WIZARD TOWER.",
              "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789.,!?'-:")

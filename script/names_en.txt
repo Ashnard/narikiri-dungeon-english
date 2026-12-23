@@ -318,7 +318,7 @@ W・タイフーン	W TYPHOON
 カニにげ	CRAB FLEE
 ジャンプげり	JUMP KICK
 ほしだま	STAR ORB
-サンダーソード	THUNDER SWORD
+サンダーソード	THUNDERSWORD
 闇女らいじんけん	DARK THUNDER
 ゆうばく	BLAST
 ガントレット	GAUNTLET

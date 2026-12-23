@@ -3,19 +3,26 @@
 Every font or glyph sheet the build reads ends up inside the released patch, so its licence must allow that. One row
 per file; a font with no known licence doesn't go into a release.
 
-Current state: **the main build draws dialogue and menus with Pixuf** (CC0), rasterised by `tools/make_font_vwf.py` from
-`../fonts/Pixuf.ttf`, next to the repository folder. Up to RC3 menus used the game's own 8x8 sheet. **m3x6** was the
-alternative (D24) and is not in any build. Measured at 1:1 they hold 31 and 34 glyphs a
-line where the original font holds 16 (`docs/screenshots/47_vwf_font_mock.png`). The measurement tool is
-`tools/research/font_survey.py`; `tools/research/vwf_mock.py` is the pen-positioning proof - its 1-byte advance table
-reproduces a single `draw.text` call **pixel for pixel**, so the ROM needs widths, not floating point.
+Current state (D61): **the main build uses two fonts drawn for this project**, both in `script/font_drawings.py`:
+
+- **Bold** for menus, names and battle text. It keeps the thick left stems of the game's own Latin letters, but is narrow.
+  Its numbers are the game's original ones.
+- **Light** for dialogue: the same shapes with one-pixel stems.
+
+To change a letter, edit its drawing and build. The build stops if a label, a name or a dialogue page no longer fits. Both
+were drawn by hand and are under the project's own licence; the build reads no font file.
+
+Up to RC4 the build used **Pixuf** (CC0): dialogue from RC1, menus in RC4. **m3x6** was the alternative (D24) and is not in any
+build. The rest of this page is the survey that led to them. The measurement tool is `tools/research/font_survey.py`;
+`tools/research/vwf_mock.py` is the pen-positioning proof - its 1-byte advance table reproduces a single `draw.text` call
+**pixel for pixel**, so the ROM needs widths, not floating point.
 
 | File | Source (URL, version) | Licence | Redistributable in a patch | Used for | Changes made |
 |---|---|---|---|---|---|
 | `fonts/Pixuf.ttf` (workspace) | erytau, v001.000 - https://www.dafont.com/pixuf.font | **CC0 1.0**. The author's own note on the download page: "Licensed under CC0, completely free for any purposes. Attribution isn't required (but appreciated)" | Yes, no conditions | VWF dialogue font, first choice. 4.58 px advance, 31 glyphs a line, 6 px caps | None - rasterised 1:1, no glyph redrawn |
 | `fonts/m3x6.ttf` (workspace) | Daniel Linssen, v001.000 - https://managore.itch.io/m3x6 | **Free, attribution required.** The download carries no licence file and the name table holds only `Copyright DanielLinssen`, so the itch page's terms are the source of record | Yes, with the credit line | VWF dialogue font, alternative. 4.15 px advance, 34 glyphs a line, 6 px caps | None |
 
-Credit line for the release notes: `Pixuf by erytau (CC0)`. If m3x6 is ever used: `m3x6 by Daniel Linssen`, and save the
+Credit line for the release notes of RC1 to RC4: `Pixuf by erytau (CC0)`. If m3x6 is ever used: `m3x6 by Daniel Linssen`, and save the
 terms from its itch page next to the file, since the download does not include them.
 
 ## Upper and lower case, and menus (2026-12-22)
@@ -34,9 +41,8 @@ Mixed case was made by a rough rule, so the page counts are estimates.
 - m5x7 needs 9 px rows (7 up, 2 down), so it does not fit. Probly8Denser (OFL 1.1) was not downloaded or measured.
 - A narrow font alone gains nothing in menus: they draw one tile per letter. Labels must be drawn into shared tiles, as
   `tools/floor_item_vwf.py` already does for floor items. In Pixuf `Equipment` fits the 5 tiles that hold `EQUIP` now.
-- All dialogue now uses upper and lower case Pixuf (D56): a-z on codes `0x61`-`0x7A`, text one pixel higher so the tails of
-  g, j, p, q, y and the comma fit. Menus followed in D57; their digits are drawn five pixels wide in
-  `tools/menu_text.py`, because Pixuf's look scattered at one digit per tile.
+- RC4 used upper and lower case Pixuf for dialogue (D56) and menus (D57): a-z on codes `0x61`-`0x7A`, text one pixel higher so
+  the tails of g, j, p, q, y and the comma fit. In menus it left the wide cells looking empty, which led to D61.
 
 ## Measured 2026-11-08
 

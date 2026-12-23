@@ -4,7 +4,7 @@ Status: **solved enough to translate** (verified by patch-and-observe). The dial
 screens; they have their own data and renderer. Everything here was proven by patching a byte, booting, and reading the
 background map, not by inference from the disassembly alone.
 
-## The small font in menus (D57)
+## The small font in menus (D57, bold since D61)
 
 The rest of this page describes the original structures and the 2 MiB base. The main build changes only how they are drawn;
 the number of cells stays the same, so no layout moves.
@@ -12,8 +12,16 @@ the number of cells stays the same, so no layout moves.
 | Text | Original route | Main build |
 |---|---|---|
 | Printed strings (names, descriptions, messages) | bank 0 `0x1236`/`0x123F`, one tile per letter | `tools/menu_text.py`, bank `0xA0`: letters packed side by side. Two spaces or code `0x7E` start a new column |
-| Fixed labels (tile numbers in runs and frame rows) | glyph list uploaded by bank 0 `0x0959` | `tools/label_tiles.py`, bank `0xA1`: after the upload, pictures of whole labels replace the letters. Labels: `script/menu_labels.py` |
-| Letters drawn singly (name keyboard, digits) | font sheet `2A:590B` | the sheet itself holds the small capitals, `menu_text.shrink_sheet` |
+| Fixed labels (tile numbers in runs and frame rows) | glyph list uploaded by bank 0 `0x0959` | `tools/label_tiles.py`, code and tables in bank `0xA1`, pictures in `0xA3` and `0xA4`: after the upload, pictures of whole labels replace the letters. Labels: `script/menu_labels.py` |
+| Letters drawn singly (name keyboard, digits) | font sheet `2A:590B` | the sheet itself holds the small capitals, `menu_text.shrink_sheet`; its digits are the original ones |
+
+- **Extra tiles (D61).** The bold letters are wider, so some pages draw labels into tiles outside their own glyph list: `extra` in
+  `script/menu_labels.py`. Each was found free by filling it with a marker and walking the page with random buttons: the marker
+  never appeared and nothing overwrote it. The field reloads `EC`-`F5`; `DB`-`DE`, `FE` and `FF` keep the label pictures after the
+  menu closes, and nothing was seen to use them. Prove a new tile the same way before adding it.
+- **Descriptions** are two rows of 16 tiles, one string with the second row at letter 17. The spaces between the rows must stay, so
+  `vwf_rom_harness.VWF_FIXED_UI_ROWS` and `form_descriptions.entries` keep the dialogue step away from them. The printer
+  blanks the rest of the second row; the original left the end of the previous description there.
 
 - `script/menu_casing.py` lists the strings that get small letters; `tools/menu_case.py` converts them. Default names and typed
   answers must stay in capitals: the game compares them with the player's input.
