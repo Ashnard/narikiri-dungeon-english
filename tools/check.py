@@ -868,7 +868,7 @@ def t_encyclopedia_row14():
 
 STATUS_CAVE = bytes.fromhex(
     "3E 42 21 20 79 11 00 90 01 10 00 CD DD 09 "
-    "3E 42 21 20 79 11 20 90 01 10 00 CD DD 09 "
+    "00 00 00 00 00 00 00 00 00 00 00 00 00 00 "       # not tile 02, the cursor arrow (D67)
     "21 40 79 11 B0 8F 01 30 00 2A 12 13 0B "
     "78 B1 20 F8 CD 27 5B C3 BD 54"
 )
@@ -880,9 +880,12 @@ STATUS_HPT = bytes.fromhex(
 
 
 def t_status_blank():
-    """The status-detail page's empty cells must be a blank tile, not the pause menu's glyph."""
+    """The status-detail page's empty cells must be a blank tile, not the pause menu's glyph; the cursor arrow must stay."""
     built = (ROOT / "build" / "topnd_en.gbc").read_bytes()
     bad = []
+    main_build = (ROOT / "build" / "topnd_en_vwf.gbc").read_bytes()
+    if main_build[0x338C6:0x338C6 + len(STATUS_CAVE)] != STATUS_CAVE:
+        bad.append("status cave at 0x338C6 is missing or changed in the main build")
     if built[0x314BA:0x314BD] != bytes.fromhex("CD C6 78"):
         bad.append(f"status entry is {built[0x314BA:0x314BD].hex(' ')}, expected CD C6 78")
     if built[0x338C6:0x338C6 + len(STATUS_CAVE)] != STATUS_CAVE:
@@ -912,9 +915,9 @@ CURSOR_ARROW = bytes.fromhex("00 00 C0 C0 F0 F0 FC FC FF FF FC FC F0 F0 C0 C0")
 def t_cursor_restore():
     """The pause-menu and CHG-list cursor arrow must survive the status/info pages.
 
-    The status page blanks VRAM 0x9020 (tile 02 in the 0x8800 window), which is the pause cursor's
-    arrow, and the menu does not re-upload it after the stats pop. The VBlank cave restores the tile and
-    repaints the cursor cell whenever the SKILL or CHG column is on screen.
+    The arrow is tile 02 (VRAM 0x9020) and the menu does not load it again. The VBlank cave restores the tile and
+    repaints the cursor cell whenever the SKILL or CHG column of the 2 MiB build is on screen. The main build has
+    other labels, so there the status page must not blank the tile: see t_status_blank (D67).
     """
     built = (ROOT / "build" / "topnd_en.gbc").read_bytes()
     bad = []

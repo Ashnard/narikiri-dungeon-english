@@ -1106,16 +1106,17 @@ BYTES += [
 # pause-menu graphics leave a diagonal glyph there. Its setup at file 0x314A7 uploads graphics and the
 # status glyph list, then calls 0x5B27; that call is replaced by a cave which blanks VRAM 0x9000 through
 # the game's own 0x09DD uploader, runs 0x5B27, and resumes at 0x54BD. The cave and its zero source sit
-# in bank 12's zero tail.
+# in bank 12's zero tail. The 14 NOPs used to blank tile 02 as well: that is the cursor arrow of every menu,
+# which this page also shows beside the name, and nothing loads it again (D67).
 BYTES += [
     (0x314BA, bytes.fromhex("CD 27 5B"), bytes.fromhex("CD C6 78"),
      "status page: blank stale tile 00 at entry"),
     (0x338C6, bytes(51),
      bytes.fromhex("3E 42 21 20 79 11 00 90 01 10 00 CD DD 09 "
-                   "3E 42 21 20 79 11 20 90 01 10 00 CD DD 09 "
+                   "00 00 00 00 00 00 00 00 00 00 00 00 00 00 "
                    "21 40 79 11 B0 8F 01 30 00 2A 12 13 0B "
                    "78 B1 20 F8 CD 27 5B C3 BD 54"),
-     "status page: blank tiles 00/02, restore H/P/T, run 5B27, resume 54BD"),
+     "status page: blank tile 00, restore H/P/T, run 5B27, resume 54BD"),
     (0x33940, bytes(48), bytes.fromhex(
         "00 00 62 62 62 62 62 62 7E 7E 62 62 62 62 62 62 "
         "00 00 FC FC 66 66 66 66 64 64 78 78 60 60 F0 F0 "
@@ -1123,10 +1124,10 @@ BYTES += [
      "status page: H/P/T font tiles (0x48/0x50/0x54)"),
 ]
 
-# The pause-menu cursor arrow is tile 02 in the 0x8800 tile-data window (VRAM 0x9020). The status page
-# blanks 0x9020 on entry and the menu does not re-upload it; the CHG list also loses its cursor. A VBlank
-# hook restores the cursor on both screens. The info page's name/border corruption was the doubled page
-# entry fixed at the row-14 cave above (D44); its glyph upload is the game's native call again.
+# The pause-menu cursor arrow is tile 02 in the 0x8800 tile-data window (VRAM 0x9020). This VBlank hook puts
+# it back on the pause menu and the CHG list. It knows them by the tile numbers of the old capital labels, so
+# it only works in the 2 MiB build; the main build relies on the status page leaving the tile alone (D67).
+# The info page's name/border corruption was the doubled page entry fixed at the row-14 cave above (D44); its glyph upload is the game's native call again.
 BYTES += [
     (0x0040, bytes.fromhex("C3 D6 C8"), bytes.fromhex("C3 7F 3F"),
      "menu cursor: VBlank hook restores cursor on pause and CHG screens"),

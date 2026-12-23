@@ -24,7 +24,7 @@ You need your own dump of the Japanese game (2 MiB `.gbc`) and a patcher that su
 | File | SHA-1 |
 | --- | --- |
 | Japanese ROM (input) | `ef322f4160ceebd8da67758ebd73225190af6d23` |
-| English RC6 (result) | `14a5a5336c3e377f3beac76e3bfe83aacbe6702c` |
+| English RC6 (result) | `fbf15fcc6b7f226081cdce5c8f5d6ba54dfa24a2` |
 
 If the patcher rejects your ROM, it is a different or modified dump. Patches from RC1 or the Betas do not work in normal
 patchers; use RC6.

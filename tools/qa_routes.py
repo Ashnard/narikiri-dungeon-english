@@ -102,6 +102,17 @@ ROUTES = {
             ("shot", "pause"),
         ],
     },
+    # The cursor arrow must be there on the status page and in the menu after it (D67). It blinks, hence two shots.
+    "status_return": {
+        "save": JP_SAVE,
+        "steps": [
+            ("tap", "start", 90), ("tap", "a", 90), ("tap", "a", 180), ("tap", "a", 60),
+            ("tap", "b", 90), ("repeat", "down", 5, 20), ("tap", "a", 90), ("tap", "a", 110),
+            ("shot", "status"), ("wait", 16), ("shot", "status_b"),
+            ("tap", "b", 90),
+            ("shot", "menu_return"), ("wait", 16), ("shot", "menu_return_b"),
+        ],
+    },
     "items_menu": {
         "save": JP_SAVE,
         "steps": [

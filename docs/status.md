@@ -7,13 +7,13 @@ that is no longer in the repository; the comment itself holds what still matters
 
 | | |
 | --- | --- |
-| Release candidate | RC6, ROM SHA-1 `14a5a5336c3e377f3beac76e3bfe83aacbe6702c`; release notes are on the [releases page](../../../releases) |
+| Release candidate | RC6, ROM SHA-1 `fbf15fcc6b7f226081cdce5c8f5d6ba54dfa24a2`; release notes are on the [releases page](../../../releases) |
 | Addon | QOL and QOL Plus - [guide](qol-addon.md) |
 | Checks | `tools/check.py` 56/56; dialogue audit 0 fallback pages, 0 row overflows |
 
 `main` is the only development branch.
 
-## New in RC6 (D63, D64, D65, D66)
+## New in RC6 (D63, D64, D65, D66, D67)
 
 - **Script rewrite, opening and main story**: translated in full in `script/vwf_mixed_text.py`: Norn, the Time Warriors, the Dhaos war,
   the twelve spirits, the lands beyond, the Chaos Cave, Dios and Meltia, and the doors, signs and prompts of every dungeon.
@@ -21,6 +21,7 @@ that is no longer in the repository; the comment itself holds what still matters
 - **Side quests and townspeople**: 1,300 lines in `script/vwf_side_text.py`, which also serve their copies in other scenes (D65).
   With this no story line is shortened to fit its slot, except a few receipts that are cut inside a control code (`X RECEIVED`).
 - **The card after the opening credits** ("And then... thirteen years went by...") was a Japanese picture in every earlier release.
+- **Fixed: the menu cursor disappeared after the Status page** (D67). The page now also shows its own cursor, as in Japanese.
 - The redirect table now fills two banks (`0x92`, `0xAF`).
 - **Fixed: the width check counted a double space as one**, so a choice line could pass and still overlap or lose a letter.
 - **Fixed: last pages that vanished before they could be read.** 466 lines had lost the button wait that ends them in Japanese (D64).

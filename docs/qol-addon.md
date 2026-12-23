@@ -18,9 +18,9 @@ QOL Plus changes the game's balance; QOL does not change any numbers.
 
 | ROM | SHA-1 |
 | --- | --- |
-| RC6 (input of the addon) | `14a5a5336c3e377f3beac76e3bfe83aacbe6702c` |
-| RC6 + QOL | `7f7d2c5d2e75670a7fa1f28bf4ea4f7314454545` |
-| RC6 + QOL Plus | `e2bd68bc1a3df0580aaf3f85ea99d614768ff457` |
+| RC6 (input of the addon) | `fbf15fcc6b7f226081cdce5c8f5d6ba54dfa24a2` |
+| RC6 + QOL | `b6e1ac62ce1a5d42b7f58a138c2c23b96ca2f005` |
+| RC6 + QOL Plus | `71afd04db2832d78b53445dcb063877d5461fba2` |
 
 Each addon patch fits only the release it is named after.
 
