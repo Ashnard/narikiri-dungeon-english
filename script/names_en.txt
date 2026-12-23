@@ -555,7 +555,7 @@ Bドラゴン	B DRAGN
 ノーム	GNOME
 マクスウェル	MAXWELL
 グレムリンレア	GRMLNRA
-アスカ	ASUKA
+アスカ	ASKA
 ルナ	LUNA
 ヴォルト	VOLT
 シャドウ	SHADOW

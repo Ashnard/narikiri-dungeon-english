@@ -14,6 +14,9 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path[:0] = [str(ROOT / "script"), str(ROOT / "tools")]
 
 import casing  # noqa: E402
+from dialogue_stream import token_width, tokens  # noqa: E402
+
+JAPANESE = ROOT / "rom" / "Tales of Phantasia - Narikiri Dungeon (Japan).gbc"
 
 STORY_BANKS = range(0x19, 0x2B)     # dialogue only; the lower banks hold menu text drawn with the original font
 TOKEN = re.compile(r"\{[0-9A-Fa-f ]+\}|[A-Za-z']+|\.\.+|.", re.S)
@@ -113,8 +116,35 @@ def is_story(address):
     return address // 0x4000 in STORY_BANKS
 
 
+def final_wait(rom, address):
+    """True when the line at `address` ends with a button wait."""
+    stream = [raw for _, raw in tokens(rom, address)]
+    return len(stream) > 1 and stream[-2] == b"\x02"
+
+
 def redirected(rows):
-    """address -> text of every line stored in the dialogue banks: ENTRIES, and lines that gained an apostrophe."""
+    """address -> text of every line stored in the dialogue banks.
+
+    These are ENTRIES, lines that gained an apostrophe, and lines whose slot was too short for the button wait that ends
+    the Japanese line. Without that wait the last page vanishes as soon as the next line starts, so it is put back (D64).
+    """
+    lines = _moved(rows)
+    japanese = JAPANESE.read_bytes()
+    for address, text in sorted(rows.items()):
+        text = lines.get(address, text)
+        # A record at a bank base opens with the bank's id, so it is left in its slot.
+        # A row that breaks off inside a control code has the rest of its line in the next row, so it stays too.
+        code = re.search(r"\{(0[3-6][0-9A-F]+)\}$", text)
+        broken = code and token_width(bytes.fromhex(code[1]) + b"\0\0", 0) != len(code[1]) // 2
+        if (is_story(address) and address % 0x4000 and not broken and not text.endswith("|")
+                and final_wait(japanese, address)):
+            if address not in lines:
+                text = convert(re.sub(r" +", " ", text), address)
+            lines[address] = text.rstrip(" ") + "|"
+    return lines
+
+
+def _moved(rows):
     from vwf_expanded_text import ENTRIES
     lines = {address: convert(text, address) for address, text in ENTRIES.items()}
     for address in sorted(casing.FIXES):

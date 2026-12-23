@@ -1554,7 +1554,7 @@ def t_typed_answers():
             if rom[quiz.LIMITS + entry] != len(answer) + 1:
                 raise RuntimeError(f"{name}: typed answer {entry} has the wrong length limit")
     for entry, address in taught.items():
-        if quiz.ANSWERS[entry][0] not in ENTRIES[address]:
+        if quiz.ANSWERS[entry][0] not in ENTRIES[address].upper():      # the keyboard only has capitals
             raise RuntimeError(f"line {address:#x} does not show the answer {quiz.ANSWERS[entry][0]!r}")
     return f"{len(taught)} answers in both builds"
 

@@ -29,7 +29,7 @@ Sources, in order of authority:
 - Two lines per dialogue page; a page break is a stored control code and every line break is a stored `0x0D`, so keep
   each line to <= 12 glyphs. **verified** (12-glyph limit in `docs/re/font.md`; stored breaks in `docs/re/text.md`).
 
-## Voices (D63, trial on the opening chapter)
+## Voices (D63)
 
 Translate the whole line. If it does not fit, use another page or move the line (`script/vwf_mixed_text.py`); do not cut it.
 The overall tone is a classic 1990s RPG: plain, complete, slightly storybook sentences. Townspeople and the children use
@@ -45,6 +45,9 @@ page with it to continue a sentence; end the sentence and start a new one.
 | Mel | sensible and kind, full sentences, gently doubtful |
 | Norn, the spirits | **formal**: calm, slow, solemn; no contractions, "I shall" |
 | Dhaos, Pluto, the masked man | **formal**: proud and threatening; never slangy |
+| Gnome, Volt, Shadow | the exceptions among the spirits: Gnome a boisterous kid, Volt buzzing with his words in capitals in brackets, Shadow broken words (`I, name, Shadow.`); Undine says "thee" and "ye" |
+| Suzu | **formal**: short, reserved |
+| Arche; Chester; Klarth | bubbly, stretched words; rough but caring; dry, exact scholar |
 | Shy tailor | hesitant, many "um..." and pauses |
 | Rabbits, frogs, the merchant | the tic (`pyon`, `usausa`, `croak`, `zamasu`) in every line that has it in Japanese |
 

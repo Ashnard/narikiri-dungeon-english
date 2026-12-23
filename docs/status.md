@@ -13,10 +13,15 @@ that is no longer in the repository; the comment itself holds what still matters
 
 `main` is the only development branch.
 
-## After RC5, not released (D63)
+## After RC5, not released (D63, D64)
 
-- **Script rewrite, sample**: the opening up to Norn's first words is translated in full, in `script/vwf_mixed_text.py`. About 2,100
-  story lines are still shortened to fit their Japanese slots.
+- **Script rewrite, opening and main story**: translated in full in `script/vwf_mixed_text.py`: Norn, the Time Warriors, the Dhaos war,
+  the twelve spirits, the lands beyond, the Chaos Cave, Dios and Meltia, and the doors, signs and prompts of every dungeon.
+  Still shortened: the personality quiz and home scenes, then side quests and townspeople.
+- **Fixed: last pages that vanished before they could be read.** 466 lines had lost the button wait that ends them in Japanese (D64).
+- The redirect lookup only searches the records of the current bank, so the longer table does not slow the text down.
+- Tested: all 1,394 different new pages drawn in the game, through one scene that was made to show them; New Game up to the house
+  tutorial played for real. The new pages have not been seen in their own scenes, nor have the other lines that got a wait back.
 - **Wrong meanings fixed**: the quiz choice `No way` (now `Can't be helped`), the shy tailor who `lent` her shop corner, and who
   tells Silver about the device.
 

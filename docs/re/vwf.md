@@ -377,7 +377,8 @@ in a free 4 MB extension bank:
 | | |
 |---|---|
 | payload text | bank `0x91`, allocated from `0x4000` upward (125 entries use 10,830 bytes; 5,554 free) |
-| table | bank `0x92:0x4200`..`0x8000` (15,872 bytes = 3,174 five-byte records; 126 records used) |
+| table | bank `0x92:0x4200`..`0x8000` (room for 2,645 six-byte records, sorted by source bank since D64) |
+| index | bank `0x92:0x4180`: address of the first record of each source bank, from the lowest one up |
 | helper | bank `0x92:0x4001`, after the bank-id byte at `0x4000` |
 | bank-5 stub | `0x7D90`: `DI; CALL 0x04F7; 01 40 92; EI; RET` (the old table area) |
 | hook | bank 5 `0x4086`: `CALL 0x7D90` (was `CALL 0x7D20`) |

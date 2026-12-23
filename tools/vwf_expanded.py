@@ -25,6 +25,7 @@ BANK = h.EXPANDED_DIALOGUE_BANK          # 0x91: payload text
 # frame restores it.
 TABLE_BANK = 0x92
 HELPER = 0x4001                          # after the bank-id byte at 0x4000
+INDEX = 0x4180                           # address of each source bank's first record
 TABLE = 0x4200
 TABLE_END = 0x8000
 STUB = 0x7D90                            # bank 5, inside the freed table area
@@ -35,22 +36,23 @@ FETCH_CALL = 0x14086
 
 
 def fetch_helper(source_banks):
-    """Match source bank and pointer, then load the destination pointer and bank."""
+    """Match source bank and pointer, then load the destination pointer and bank.
+
+    This runs for every letter, so it only looks at the records of the source bank: they stand together in the table, and
+    INDEX holds the address of the first one for each bank from the lowest source bank up.
+    """
+    first, count = min(source_banks), max(source_banks) - min(source_banks) + 1
     a = h.Asm(HELPER)
-    a.emit(0xFA, 0x06, 0xC7)
-    for bank in sorted(source_banks):
-        a.emit(0xFE, bank)
-        a.jr(0x28, "search")
+    a.emit(0xFA, 0x06, 0xC7, 0xD6, first, 0xFE, count)      # LD A,(C706); SUB first; CP count
+    a.jr(0x38, "search")
     a.abs(0xC3, "fetch")
     a.label("search")
-    a.emit(0xC5, 0xD5, 0xE5, 0xFA, 0x06, 0xC7, 0x47,
-           0xFA, 0x07, 0xC7, 0x4F, 0xFA, 0x08, 0xC7, 0x57,
-           0x21, TABLE & 0xFF, TABLE >> 8)
+    a.emit(0xC5, 0xD5, 0xE5,
+           0x6F, 0x26, 0x00, 0x29, 0x11, INDEX & 0xFF, INDEX >> 8, 0x19, 0x2A, 0x66, 0x6F,      # HL = INDEX[A]
+           0xFA, 0x06, 0xC7, 0x47, 0xFA, 0x07, 0xC7, 0x4F, 0xFA, 0x08, 0xC7, 0x57)
     a.label("next")
-    a.emit(0x2A, 0xB7)
-    a.jr(0x28, "done")
-    a.emit(0xB8)
-    a.jr(0x20, "skip4")
+    a.emit(0x2A, 0xB8)
+    a.jr(0x20, "done")                  # another bank's record, or the terminator
     a.emit(0x2A, 0xB9)
     a.jr(0x20, "skip3")
     a.emit(0x2A, 0xBA)
@@ -58,8 +60,6 @@ def fetch_helper(source_banks):
     a.emit(0x2A, 0xEA, 0x07, 0xC7, 0x2A, 0xEA, 0x08, 0xC7,
            0x7E, 0xEA, 0x06, 0xC7)
     a.jr(0x18, "done")
-    a.label("skip4")
-    a.emit(0x23)
     a.label("skip3")
     a.emit(0x23)
     a.label("skip2")
@@ -98,7 +98,7 @@ def apply(rom, source):
         raise ValueError("expanded-dialogue bank is occupied")
     rom[bank_start] = bank
     offset = 1
-    records = bytearray()
+    records = []
     report = []
     # Insertion order, not address order: existing payload offsets stay stable
     # when a line is added, so savestates captured mid-conversation (and the
@@ -116,10 +116,10 @@ def apply(rom, source):
         if source_controls != target_controls:
             raise ValueError(f"expanded dialogue changes source controls at {address:06X}: "
                              f"{source_controls!r} != {target_controls!r}")
-        native_stream = list(tokens(rom, address))
-        if (len(native_stream) > 1 and native_stream[-2][1] == b"\x02") != (
-                len(target_stream) > 1 and target_stream[-2][1] == b"\x02"):
-            raise ValueError(f"expanded dialogue changes final page wait at {address:06X}")
+        # dialogue_case.redirected() has already put back the waits that the short slots had lost.
+        if len(target_stream) > 1 and target_stream[-2][1] == b"\x02" and not (
+                dialogue_case.final_wait(source, address) or dialogue_case.final_wait(rom, address)):
+            raise ValueError(f"expanded dialogue adds a final page wait at {address:06X}")
         if offset + len(payload) > 0x4000:
             bank = next(banks, None)
             if bank is None or len(payload) > 0x3FFF:
@@ -132,14 +132,19 @@ def apply(rom, source):
         original_bank = address // 0x4000
         original_ptr = 0x4000 + address % 0x4000
         destination = 0x4000 + offset
-        records.extend((original_bank, original_ptr & 255, original_ptr >> 8,
-                        destination & 255, destination >> 8, bank))
+        records.append(bytes((original_bank, original_ptr & 255, original_ptr >> 8,
+                              destination & 255, destination >> 8, bank)))
         rom[bank_start + offset:bank_start + offset + len(payload)] = payload
         report.append({"source": f"{address:06X}", "destination": f"{bank:02X}:{destination:04X}",
                        "bytes": len(payload)})
         offset += len(payload)
-    records.append(0)
-    helper = fetch_helper({address // 0x4000 for address in entries})
+    records.sort(key=lambda record: record[0])      # stable: within a bank they keep the order above
+    source_banks = {record[0] for record in records}
+    index = bytearray()
+    for source_bank in range(min(source_banks), max(source_banks) + 1):
+        index += (TABLE + 6 * sum(record[0] < source_bank for record in records)).to_bytes(2, "little")
+    records = b"".join(records) + b"\0"
+    helper = fetch_helper(source_banks)
     stub = far_call_stub(HELPER, TABLE_BANK)
     bank_file = TABLE_BANK * 0x4000
     helper_file = bank_file + (HELPER - 0x4000)
@@ -147,7 +152,7 @@ def apply(rom, source):
     stub_file = 5 * 0x4000 + (STUB - 0x4000)
     if any(rom[bank_file:bank_file + 0x4000]):
         raise ValueError(f"expanded-dialogue table bank {TABLE_BANK:02X} is occupied")
-    if HELPER + len(helper) > TABLE:
+    if HELPER + len(helper) > INDEX or INDEX + len(index) > TABLE:
         raise ValueError("expanded-dialogue helper overlaps the redirect table")
     if TABLE + len(records) > TABLE_END:
         raise ValueError("expanded-dialogue redirect table exhausted")
@@ -157,6 +162,8 @@ def apply(rom, source):
         raise ValueError("text fetch hook is occupied")
     rom[bank_file] = TABLE_BANK          # bank id, read by the far-call frame
     rom[helper_file:helper_file + len(helper)] = helper
+    index_file = bank_file + (INDEX - 0x4000)
+    rom[index_file:index_file + len(index)] = index
     rom[table_file:table_file + len(records)] = records
     rom[stub_file:stub_file + len(stub)] = stub
     rom[FETCH_CALL:FETCH_CALL + 3] = bytes((0xCD, STUB & 255, STUB >> 8))
