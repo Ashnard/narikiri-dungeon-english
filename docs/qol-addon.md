@@ -1,30 +1,30 @@
 # QOL addon
 
-An optional patch applied on top of the finished English RC5 ROM. It changes no text and does not touch the save
+An optional patch applied on top of the finished English RC6 ROM. It changes no text and does not touch the save
 format. Pick one of the two versions, not both.
 
 | Version | What it does | Patch |
 | --- | --- | --- |
-| **QOL** | Fast text, fast battles (hold START for a slower battle), running by default (hold A to walk) | `dist/Narikiri Dungeon GBC English RC5 - QOL addon.bps` |
-| **QOL Plus** | All of QOL, half as many random encounters, double EXP, CP and GALD from enemies | `dist/Narikiri Dungeon GBC English RC5 - QOL Plus addon.bps` |
+| **QOL** | Fast text, fast battles (hold START for a slower battle), running by default (hold A to walk) | `dist/Narikiri Dungeon GBC English RC6 - QOL addon.bps` |
+| **QOL Plus** | All of QOL, half as many random encounters, double EXP, CP and GALD from enemies | `dist/Narikiri Dungeon GBC English RC6 - QOL Plus addon.bps` |
 
 QOL Plus changes the game's balance; QOL does not change any numbers.
 
 ## How to apply
 
-1. Apply `Narikiri Dungeon GBC English RC5.bps` to the clean Japanese dump.
+1. Apply `Narikiri Dungeon GBC English RC6.bps` to the clean Japanese dump.
 2. Apply **one** addon patch to the ROM from step 1.
 3. Cold boot. Battery saves carry over; emulator savestates made on another build should not be used.
 
 | ROM | SHA-1 |
 | --- | --- |
-| RC5 (input of the addon) | `f79c95a84c19a22a86af672e07aea8cb6785478c` |
-| RC5 + QOL | `f801e8ea8753df6759eafa55c39de4a9f8c2f53a` |
-| RC5 + QOL Plus | `4d9b3ca49d6b73af6bbd7ddf6f3c53155e6c6083` |
+| RC6 (input of the addon) | `14a5a5336c3e377f3beac76e3bfe83aacbe6702c` |
+| RC6 + QOL | `7f7d2c5d2e75670a7fa1f28bf4ea4f7314454545` |
+| RC6 + QOL Plus | `e2bd68bc1a3df0580aaf3f85ea99d614768ff457` |
 
 Each addon patch fits only the release it is named after.
 
-Build: `python -X utf8 tools/build_qol.py --source build/topnd_en_rc5.gbc --bps 5`. Without arguments it patches the
+Build: `python -X utf8 tools/build_qol.py --source build/topnd_en_rc6.gbc --bps 6`. Without arguments it patches the
 working build and writes only `build/topnd_en_qol.gbc` and `build/topnd_en_qol_plus.gbc`. Every write checks the bytes
 it replaces, and every code cave must be empty.
 

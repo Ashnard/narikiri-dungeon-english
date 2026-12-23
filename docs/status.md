@@ -7,25 +7,27 @@ that is no longer in the repository; the comment itself holds what still matters
 
 | | |
 | --- | --- |
-| Release candidate | RC5, ROM SHA-1 `f79c95a84c19a22a86af672e07aea8cb6785478c`; release notes are on the [releases page](../../../releases) |
+| Release candidate | RC6, ROM SHA-1 `14a5a5336c3e377f3beac76e3bfe83aacbe6702c`; release notes are on the [releases page](../../../releases) |
 | Addon | QOL and QOL Plus - [guide](qol-addon.md) |
-| Checks | `tools/check.py` 55/55; dialogue audit 0 fallback pages, 0 row overflows |
+| Checks | `tools/check.py` 56/56; dialogue audit 0 fallback pages, 0 row overflows |
 
 `main` is the only development branch.
 
-## After RC5, not released (D63, D64, D65)
+## New in RC6 (D63, D64, D65, D66)
 
 - **Script rewrite, opening and main story**: translated in full in `script/vwf_mixed_text.py`: Norn, the Time Warriors, the Dhaos war,
   the twelve spirits, the lands beyond, the Chaos Cave, Dios and Meltia, and the doors, signs and prompts of every dungeon.
 - **Home scenes**: the children's questions and your answers after a dungeon, the books, the frog and the furniture at home.
 - **Side quests and townspeople**: 1,300 lines in `script/vwf_side_text.py`, which also serve their copies in other scenes (D65).
   With this no story line is shortened to fit its slot, except a few receipts that are cut inside a control code (`X RECEIVED`).
-- The redirect table now fills two banks (`0x92`, `0xAF`); QOL and QOL Plus still apply to this build, but were not played on it.
+- **The card after the opening credits** ("And then... thirteen years went by...") was a Japanese picture in every earlier release.
+- The redirect table now fills two banks (`0x92`, `0xAF`).
 - **Fixed: the width check counted a double space as one**, so a choice line could pass and still overlap or lose a letter.
 - **Fixed: last pages that vanished before they could be read.** 466 lines had lost the button wait that ends them in Japanese (D64).
 - The redirect lookup only searches the records of the current bank, so the longer table does not slow the text down.
-- Tested: all new pages (1,394 of the main story, 472 of the home scenes, 4,039 of the side quests and townspeople) drawn in the game, through one scene that was made to show them; New Game up to the house
-  tutorial played for real. The new pages have not been seen in their own scenes, nor have the other lines that got a wait back.
+- Tested: all new pages (1,394 of the main story, 472 of the home scenes, 4,039 of the side quests and townspeople) drawn in the game, through one scene that was made to show them. Played for real:
+  New Game up to naming the pet, in colour and original Game Boy mode; walks in Olive Village, at home, in the Witch Tower and in
+  Valhalla; the battle against Arche to its end on RC6, QOL and QOL Plus. Most new pages have not been seen in their own scenes.
 - **Wrong meanings fixed**: the quiz choice `No way` (now `Can't be helped`), the shy tailor who `lent` her shop corner, and who
   tells Silver about the device.
 
