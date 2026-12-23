@@ -413,6 +413,16 @@ def t_battle_words():
         raise RuntimeError(str(error)) from error
 
 
+def t_story_card():
+    """The card after the opening credits ("And then... thirteen years went by...") must be English (tools/story_card.py)."""
+    import story_card
+    built = (ROOT / "build" / "topnd_en_vwf.gbc").read_bytes()
+    try:
+        return f"{story_card.verify(built, ins.ROM.read_bytes())} lines"
+    except ValueError as error:
+        raise RuntimeError(str(error)) from error
+
+
 def t_menu_applied():
     """The built ROM must contain the menu-screen patch, not just the dialogue text.
 
@@ -1678,6 +1688,7 @@ def main():
     check("title subtitle box is English", t_title_art)
     check("title screen is English in the main build", t_title_screen)
     check("battle result words are English", t_battle_words)
+    check("card after the opening credits is English", t_story_card)
     if not fast:
         check("build boots in the emulator", t_build_boots)
 

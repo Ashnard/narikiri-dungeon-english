@@ -89,6 +89,12 @@ EXP, CP, GALD, then three 24x16 words of three 8x16 sprites each: level up (shee
 class master (50, `7A`). `0B:5001` picks the word from bits 0, 2 and 1 of `C`. `tools/battle_words.py` puts a redrawn type 0
 copy in bank `0xA5` and points the loader at it. To see a word that was not earned, change `C` at `0B:5001`.
 
+## The card after the opening credits (D66)
+
+Record `17:7BE9` (type 1, 128 tiles) is a 16 x 8 tile picture with the text "そして… 13年の月日が流れました…", loaded at `04:7038` through
+`B000` to tiles `20`-`9F`; the map shows them in order from column 2, row 5. `tools/story_card.py` puts an English type 0 copy at
+`A5:4500`. All type 1 records of the Japanese ROM were unpacked and looked at: no other picture with Japanese words was left (29 found).
+
 ## The English title screen (D59)
 
 `tools/title_screen.py` changes the main build only; the drawings are in `script/title_drawings.py`. The set-up code is at
