@@ -1281,10 +1281,19 @@ def t_expanded_redirects():
     import vwf_expanded as ex
     ENTRIES = dialogue_case.redirected({row[2]: row[4] for row in ins.load_translations()})
     rom = (ROOT / "build" / "topnd_en_vwf.gbc").read_bytes()
-    pos = ex.TABLE_BANK * 0x4000 + ex.TABLE - 0x4000
     seen = set()
     banks = set()
-    while pos < (ex.TABLE_BANK + 1) * 0x4000 and rom[pos]:
+    records = []
+    for table in ex.TABLE_BANKS:
+        pos = table * 0x4000 + ex.TABLE - 0x4000
+        while pos < (table + 1) * 0x4000 and rom[pos]:
+            if (rom[pos] >= ex.SECOND_TABLE_FROM) != (table == ex.TABLE_BANKS[1]):
+                raise RuntimeError(f"redirect in the wrong table at {pos:#x}")
+            records.append(pos)
+            pos += 6
+        if pos >= (table + 1) * 0x4000 or rom[table * 0x4000] != table:
+            raise RuntimeError(f"table bank {table:02X} lacks its terminator or its bank id")
+    for pos in records:
         src, lo, hi, out_lo, out_hi, bank = rom[pos:pos + 6]
         address = src * 0x4000 + (hi * 256 + lo) - 0x4000
         if address in seen or address not in ENTRIES or not 0x40 <= hi < 0x80:
@@ -1298,9 +1307,8 @@ def t_expanded_redirects():
             raise RuntimeError(f"wrong expanded text for {address:#x}")
         banks.add(bank)
         seen.add(address)
-        pos += 6
-    if seen != set(ENTRIES) or pos >= (ex.TABLE_BANK + 1) * 0x4000:
-        raise RuntimeError("missing expanded redirects or table terminator")
+    if seen != set(ENTRIES):
+        raise RuntimeError("missing expanded redirects")
     for bank in banks:
         if rom[bank * 0x4000] != bank:
             raise RuntimeError(f"bank {bank:02X} does not start with its own id, so inserted names can break (D55)")

@@ -13,16 +13,18 @@ that is no longer in the repository; the comment itself holds what still matters
 
 `main` is the only development branch.
 
-## After RC5, not released (D63, D64)
+## After RC5, not released (D63, D64, D65)
 
 - **Script rewrite, opening and main story**: translated in full in `script/vwf_mixed_text.py`: Norn, the Time Warriors, the Dhaos war,
   the twelve spirits, the lands beyond, the Chaos Cave, Dios and Meltia, and the doors, signs and prompts of every dungeon.
 - **Home scenes**: the children's questions and your answers after a dungeon, the books, the frog and the furniture at home.
-  Still shortened: side quests and townspeople.
+- **Side quests and townspeople**: 1,300 lines in `script/vwf_side_text.py`, which also serve their copies in other scenes (D65).
+  With this no story line is shortened to fit its slot, except a few receipts that are cut inside a control code (`X RECEIVED`).
+- The redirect table now fills two banks (`0x92`, `0xAF`); QOL and QOL Plus still apply to this build, but were not played on it.
 - **Fixed: the width check counted a double space as one**, so a choice line could pass and still overlap or lose a letter.
 - **Fixed: last pages that vanished before they could be read.** 466 lines had lost the button wait that ends them in Japanese (D64).
 - The redirect lookup only searches the records of the current bank, so the longer table does not slow the text down.
-- Tested: all new pages (1,394 of the main story, 472 of the home scenes) drawn in the game, through one scene that was made to show them; New Game up to the house
+- Tested: all new pages (1,394 of the main story, 472 of the home scenes, 4,039 of the side quests and townspeople) drawn in the game, through one scene that was made to show them; New Game up to the house
   tutorial played for real. The new pages have not been seen in their own scenes, nor have the other lines that got a wait back.
 - **Wrong meanings fixed**: the quiz choice `No way` (now `Can't be helped`), the shy tailor who `lent` her shop corner, and who
   tells Silver about the device.

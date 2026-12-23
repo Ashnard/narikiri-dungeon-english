@@ -36,7 +36,8 @@ FONT_BANK = 0x80
 EXPANDED_DIALOGUE_BANK = 0x91
 EXTRA_DIALOGUE_BANK = 0x93  # 0x92 contains the redirect helper and table
 DIALOGUE_BANK_END = 0xA0  # exclusive, keep the marker test constant size
-DIALOGUE_BANKS = (EXPANDED_DIALOGUE_BANK, *range(EXTRA_DIALOGUE_BANK, DIALOGUE_BANK_END))
+LATE_DIALOGUE_BANKS = range(0xB0, 0xC0)     # A0 and up hold the menus
+DIALOGUE_BANKS = (EXPANDED_DIALOGUE_BANK, *range(EXTRA_DIALOGUE_BANK, DIALOGUE_BANK_END), *LATE_DIALOGUE_BANKS)
 ROUTINE_ADDR = 0x4000
 FLUSH_ADDR = 0x4400
 TEXT_ADDR = 0x5300
@@ -1465,6 +1466,10 @@ def marker_check_routine(expanded_bank: int | None = None) -> bytes:
         a.emit(0xFE, EXTRA_DIALOGUE_BANK)
         a.jr(0x38, "check_native")
         a.emit(0xFE, DIALOGUE_BANK_END)
+        a.abs(0xDA, "marked")
+        a.emit(0xFE, LATE_DIALOGUE_BANKS.start)
+        a.jr(0x38, "check_native")
+        a.emit(0xFE, LATE_DIALOGUE_BANKS.stop)
         a.abs(0xDA, "marked")
         a.label("check_native")
     a.emit(0xFE, 0x80)

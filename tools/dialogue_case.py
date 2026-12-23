@@ -112,6 +112,19 @@ def convert(text, address=None):
     return result
 
 
+def contract(text, address):
+    """Short forms for casual speakers. The capitals script spells them out, which sounds stiff in a townsperson (D65).
+
+    Only lines in casing.CASUAL change: scholars, nobles, spirits and the talking statues keep the long forms.
+    """
+    if not any(low <= address < high for low, high in casing.CASUAL):
+        return text
+    for long, short in casing.CONTRACTIONS:
+        # A short form needs a word after it on the same page, and none fits after "where", "what"...: "where she is now"
+        text = re.sub(rf"(?<!what )(?<!where )(?<!who )(?<!how )\b{long}(?= [a-z{{])", short, text)
+    return text
+
+
 def is_story(address):
     return address // 0x4000 in STORY_BANKS
 
@@ -128,8 +141,8 @@ def redirected(rows):
     These are ENTRIES, lines that gained an apostrophe, and lines whose slot was too short for the button wait that ends
     the Japanese line. Without that wait the last page vanishes as soon as the next line starts, so it is put back (D64).
     """
-    lines = _moved(rows)
     japanese = JAPANESE.read_bytes()
+    lines = _moved(rows, japanese)
     for address, text in sorted(rows.items()):
         text = lines.get(address, text)
         # A record at a bank base opens with the bank's id, so it is left in its slot.
@@ -144,9 +157,23 @@ def redirected(rows):
     return lines
 
 
-def _moved(rows):
+def _moved(rows, japanese):
     from vwf_expanded_text import ENTRIES
-    lines = {address: convert(text, address) for address, text in ENTRIES.items()}
+    from vwf_mixed_text import MIXED_ENTRIES
+    lines = {address: text if address in MIXED_ENTRIES else contract(convert(text, address), address)
+             for address, text in ENTRIES.items()}
+    # The same Japanese line gets the same English: a line written by hand also serves its copies in other scenes, and a
+    # reviewed line the copies that have nothing better.
+    written, reviewed = {}, {}
+    for address, text in lines.items():
+        copies = written if address in MIXED_ENTRIES else reviewed
+        copies.setdefault(japanese[address:japanese.index(b"\0", address)], text)
+    for address in rows:
+        if is_story(address) and address % 0x4000 and address not in MIXED_ENTRIES:
+            original = japanese[address:japanese.index(b"\0", address)]
+            text = written.get(original) or (reviewed.get(original) if address not in lines else None)
+            if text is not None:
+                lines[address] = text
     for address in sorted(casing.FIXES):
         if address not in lines:
             cased = convert(re.sub(r" +", " ", rows[address]), address)

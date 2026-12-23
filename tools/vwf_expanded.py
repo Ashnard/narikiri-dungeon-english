@@ -23,7 +23,11 @@ BANK = h.EXPANDED_DIALOGUE_BANK          # 0x91: payload text
 # to read one source byte, so that call restores *its* bank (0x92). Bank 0x92
 # starts with its own id byte, as every bank in this ROM does, so the far-call
 # frame restores it.
-TABLE_BANK = 0x92
+#
+# One bank's table is too small for the whole script, so there are two banks of the same layout: the stub calls the
+# first one for source banks below SECOND_TABLE_FROM and the second one for the rest.
+TABLE_BANKS = (0x92, 0xAF)
+SECOND_TABLE_FROM = 0x20
 HELPER = 0x4001                          # after the bank-id byte at 0x4000
 INDEX = 0x4180                           # address of each source bank's first record
 TABLE = 0x4200
@@ -69,24 +73,47 @@ def fetch_helper(source_banks):
     a.emit(0xE1, 0xD1, 0xC1)
     a.label("fetch")
     # 163D maps the source bank, reads one byte and restores bank 5. This
-    # helper runs in TABLE_BANK, so call 163D through the stock far-call
-    # trampoline: it restores the caller bank (0x92) on return, which keeps the
+    # helper runs in a table bank, so call 163D through the stock far-call
+    # trampoline: it restores the caller bank on return, which keeps the
     # RET below fetchable. Interrupts stay off (the bank-5 stub did DI) until
     # the outer trampoline has restored bank 5.
     a.emit(0xF3, 0xCD, 0xF7, 0x04, 0x3D, 0x16, 0x00, 0xC9)
     return a.resolve()
 
 
-def far_call_stub(target, bank):
-    """`DI; CALL 0x04F7; target, bank; EI; RET` - switches bank and comes back."""
-    return bytes((0xF3, 0xCD, 0xF7, 0x04, target & 0xFF, target >> 8, bank, 0xFB, 0xC9))
+def far_call_stub():
+    """Pick the table bank for the source bank, then `DI; CALL 0x04F7; helper, bank; EI; RET`: it comes back to bank 5."""
+    calls = [bytes((0xF3, 0xCD, 0xF7, 0x04, HELPER & 0xFF, HELPER >> 8, bank, 0xFB, 0xC9)) for bank in TABLE_BANKS]
+    # LD A,(C706); CP SECOND_TABLE_FROM; JR NC over the first call
+    return bytes((0xFA, 0x06, 0xC7, 0xFE, SECOND_TABLE_FROM, 0x30, len(calls[0]))) + b"".join(calls)
+
+
+def write_table(rom, bank, records):
+    """The helper, the index and the records of one table bank."""
+    source_banks = {record[0] for record in records}
+    index = bytearray()
+    for source_bank in range(min(source_banks), max(source_banks) + 1):
+        index += (TABLE + 6 * sum(record[0] < source_bank for record in records)).to_bytes(2, "little")
+    table = b"".join(records) + b"\0"
+    helper = fetch_helper(source_banks)
+    if any(rom[bank * 0x4000:(bank + 1) * 0x4000]):
+        raise ValueError(f"expanded-dialogue table bank {bank:02X} is occupied")
+    if HELPER + len(helper) > INDEX or INDEX + len(index) > TABLE:
+        raise ValueError("expanded-dialogue helper overlaps the redirect table")
+    if TABLE + len(table) > TABLE_END:
+        raise ValueError(f"expanded-dialogue redirect table {bank:02X} exhausted")
+    rom[bank * 0x4000] = bank            # bank id, read by the far-call frame
+    for address, data in ((HELPER, helper), (INDEX, index), (TABLE, table)):
+        at = bank * 0x4000 + address - 0x4000
+        rom[at:at + len(data)] = data
 
 
 def apply(rom, source):
     rows = {row[2]: row[4] for row in insert.load_translations()}
     entries = dialogue_case.redirected(rows)
     # A scene at the start of a bank opens after the bank's id byte, while its script row starts at the id.
-    starts = set(rows) | {address + 1 for address in rows if address % 0x4000 == 0}
+    # The row at 0644A0 starts inside a control code; its text goes on at 0644A1.
+    starts = set(rows) | {address + 1 for address in rows if address % 0x4000 == 0} | {0x0644A1}
     meta = json.loads((h.OUT / "font.json").read_text(encoding="utf-8"))
     widths = dict(zip(meta["charset"], (h.OUT / "widths.bin").read_bytes()))
     glyphs = h.glyph_for_encoded_code()
@@ -139,32 +166,14 @@ def apply(rom, source):
                        "bytes": len(payload)})
         offset += len(payload)
     records.sort(key=lambda record: record[0])      # stable: within a bank they keep the order above
-    source_banks = {record[0] for record in records}
-    index = bytearray()
-    for source_bank in range(min(source_banks), max(source_banks) + 1):
-        index += (TABLE + 6 * sum(record[0] < source_bank for record in records)).to_bytes(2, "little")
-    records = b"".join(records) + b"\0"
-    helper = fetch_helper(source_banks)
-    stub = far_call_stub(HELPER, TABLE_BANK)
-    bank_file = TABLE_BANK * 0x4000
-    helper_file = bank_file + (HELPER - 0x4000)
-    table_file = bank_file + (TABLE - 0x4000)
+    stub = far_call_stub()
     stub_file = 5 * 0x4000 + (STUB - 0x4000)
-    if any(rom[bank_file:bank_file + 0x4000]):
-        raise ValueError(f"expanded-dialogue table bank {TABLE_BANK:02X} is occupied")
-    if HELPER + len(helper) > INDEX or INDEX + len(index) > TABLE:
-        raise ValueError("expanded-dialogue helper overlaps the redirect table")
-    if TABLE + len(records) > TABLE_END:
-        raise ValueError("expanded-dialogue redirect table exhausted")
     if any(rom[stub_file:stub_file + len(stub)]):
         raise ValueError("expanded-dialogue bank-5 stub overlaps existing data")
     if source[FETCH_CALL:FETCH_CALL + 3] != bytes.fromhex("CD 3D 16") or rom[FETCH_CALL:FETCH_CALL + 3] != bytes.fromhex("CD 3D 16"):
         raise ValueError("text fetch hook is occupied")
-    rom[bank_file] = TABLE_BANK          # bank id, read by the far-call frame
-    rom[helper_file:helper_file + len(helper)] = helper
-    index_file = bank_file + (INDEX - 0x4000)
-    rom[index_file:index_file + len(index)] = index
-    rom[table_file:table_file + len(records)] = records
+    write_table(rom, TABLE_BANKS[0], [record for record in records if record[0] < SECOND_TABLE_FROM])
+    write_table(rom, TABLE_BANKS[1], [record for record in records if record[0] >= SECOND_TABLE_FROM])
     rom[stub_file:stub_file + len(stub)] = stub
     rom[FETCH_CALL:FETCH_CALL + 3] = bytes((0xCD, STUB & 255, STUB >> 8))
     return report

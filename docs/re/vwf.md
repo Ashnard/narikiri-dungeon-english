@@ -390,6 +390,11 @@ one source byte; that call restores *its* caller bank (`0x92`) instead of bank 5
 5 before returning to the stub. Interrupts stay off from the stub's `DI` until the outer trampoline returns, because a
 VBlank can remap the ROM in between. Bank `0x92` starts with `0x92` so the far-call frame reads the right bank id.
 
+**Since D65 there are two table banks** of the same layout, because the whole script needs more records than one holds:
+`0x92` for source banks below `0x20`, `0xAF` for the rest (`TABLE_BANKS`, `SECOND_TABLE_FROM`). The stub is now
+`LD A,(C706); CP 20; JR NC,+9`, then the far call above for `0x92`, then the same for `0xAF`. Text banks run on into
+`0xB0`..`0xBF` (`LATE_DIALOGUE_BANKS` in `tools/vwf_rom_harness.py`). The next two paragraphs are from before that.
+
 The next capacity step, if needed, is a destination-bank byte on each record (6 bytes): the payload side is now the
 limit (5,554 bytes, ~70 average lines), while the table has room for ~3,000. `tools/vwf_expanded.py` checks both before
 writing.

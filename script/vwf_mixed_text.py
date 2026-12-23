@@ -1306,7 +1306,7 @@ MIXED_ENTRIES = {
               "When the Food Sack is empty, you stop recovering.|Keep an eye on how much food is left.|",
     0x09DE01: "You already have 15 of these. You put it back.",
     0x09DE1C: "Found inside: {05C05A}.|",
-    0x09DE2C: "The word 'gummy' comes from a word for rubber.|But this is not rubber. It is a gummy candy.|"
+    0x09DE2C: "A gel is a 'gummy', from a word for rubber.|But this is not rubber. It is a gummy candy.|"
               "And though it is a candy, it is not food but medicine.|How very mysterious!|"
               "In any case, this candy restores HP or TP.|And that, too, is very mysterious!|",
     0x09DEC3: "You already have 15 of these. You put it back.",
@@ -1316,3 +1316,7 @@ MIXED_ENTRIES = {
     **dict.fromkeys((0x0743A5, 0x08012F, 0x083018, 0x0840FA, 0x0863F0, 0x088706, 0x08E9A4, 0x0901B1, 0x09D53A),
                     "Are you sleepy?"),
 }
+
+from vwf_side_text import SIDE_ENTRIES  # noqa: E402
+
+MIXED_ENTRIES.update(SIDE_ENTRIES)

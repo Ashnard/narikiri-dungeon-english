@@ -20,6 +20,23 @@ TRITTENHEIM UKYOO UKYU ULYSSES UNDINE USAPYON VALHALLA VIRGO VOLT YAGUCHI YGGDRA
 # Written exactly like this.
 FIXED = {word: word for word in "BGM CP GB HP III IQ OK SP STG SYS TP".split()} | {"CDS": "CDs"}
 
+# Lines of casual speakers, start to end (end excluded). dialogue_case.contract() gives them the short forms below.
+CASUAL = (
+    (0x074000, 0x076300),       # Valhalla in the war and the mining village
+    (0x0865F3, 0x0866F0),       # Miraldo
+    (0x090682, 0x090D60),       # Valhalla Town
+    (0x0916A4, 0x092749),       # the portrait couple and Funk
+)
+CONTRACTIONS = (
+    ("I am not", "I'm not"), ("is not", "isn't"), ("are not", "aren't"), ("was not", "wasn't"),
+    ("Do not", "Don't"), ("do not", "don't"), ("does not", "doesn't"), ("did not", "didn't"),
+    ("cannot", "can't"), ("could not", "couldn't"), ("would not", "wouldn't"), ("will not", "won't"),
+    ("I am", "I'm"), ("I will", "I'll"), ("I would", "I'd"), ("I have tried", "I've tried"),
+    ("You are", "You're"), ("you are", "you're"), ("We are", "We're"), ("we are", "we're"),
+    ("They are", "They're"), ("they are", "they're"), ("It is", "It's"), ("it is", "it's"),
+    ("That is", "That's"), ("that is", "that's"), ("There is", "There's"), ("there is", "there's"),
+)
+
 # Capital when used as a name ("Hey, Dad"), small after one of the words in OWNERS ("my dad").
 KIN = set("MOM DAD PAPA MAMA GRANDMA GRANDPA GRANNY BRO SIS FATHER MOTHER".split())
 OWNERS = set("MY YOUR HIS HER OUR THEIR A THE NO DOG GOOD".split())
