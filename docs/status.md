@@ -13,6 +13,13 @@ that is no longer in the repository; the comment itself holds what still matters
 
 `main` is the only development branch.
 
+## After RC5, not released (D63)
+
+- **Script rewrite, sample**: the opening up to Norn's first words is translated in full, in `script/vwf_mixed_text.py`. About 2,100
+  story lines are still shortened to fit their Japanese slots.
+- **Wrong meanings fixed**: the quiz choice `No way` (now `Can't be helped`), the shy tailor who `lent` her shop corner, and who
+  tells Silver about the device.
+
 ## New in RC5 (D61, D62)
 
 - **New fonts**: bold in menus, names and battle text, light in dialogue. Some names and labels changed to fit; the lists are in

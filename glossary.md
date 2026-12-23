@@ -29,6 +29,27 @@ Sources, in order of authority:
 - Two lines per dialogue page; a page break is a stored control code and every line break is a stored `0x0D`, so keep
   each line to <= 12 glyphs. **verified** (12-glyph limit in `docs/re/font.md`; stored breaks in `docs/re/text.md`).
 
+## Voices (D63, trial on the opening chapter)
+
+Translate the whole line. If it does not fit, use another page or move the line (`script/vwf_mixed_text.py`); do not cut it.
+The overall tone is a classic 1990s RPG: plain, complete, slightly storybook sentences. Townspeople and the children use
+contractions (I'm, can't, let's); the characters marked **formal** do not.
+
+Use `...` only for real hesitation, a trailing thought or a dramatic pause, not wherever the Japanese has ・・・. Do not open a
+page with it to continue a sentence; end the sentence and start a new one.
+
+| Who | Voice |
+|---|---|
+| Narrator / house guide | **formal**, but warm: an old storybook with a dry joke now and then; talks to "you", the parent; ふしぎ ふしぎ = `How very mysterious!` |
+| Dio | loud, cocky, quick: "gonna", "kinda", "Heh heh heh" |
+| Mel | sensible and kind, full sentences, gently doubtful |
+| Norn, the spirits | **formal**: calm, slow, solemn; no contractions, "I shall" |
+| Dhaos, Pluto, the masked man | **formal**: proud and threatening; never slangy |
+| Shy tailor | hesitant, many "um..." and pauses |
+| Rabbits, frogs, the merchant | the tic (`pyon`, `usausa`, `croak`, `zamasu`) in every line that has it in Japanese |
+
+The same Japanese line gets the same English everywhere.
+
 ## Characters
 
 Names follow D5 (series spellings). メル / ディオ / クルール are the leads from the reference guide's name list; their
