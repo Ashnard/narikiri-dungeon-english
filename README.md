@@ -35,7 +35,7 @@ Apply **one** of these to the English RC6 ROM, in the same way:
 
 | Addon | What it does |
 | --- | --- |
-| **QOL** | Fast text, fast battles (hold START to slow down), running by default (hold A to walk) |
+| **QOL** | Faster text and battles, about twice normal speed (hold START to slow a battle down), running by default (hold A to walk) |
 | **QOL Plus** | The same, plus half the random encounters and double EXP, CP and GALD from enemies |
 
 Details and checksums: [QOL addon](docs/qol-addon.md).

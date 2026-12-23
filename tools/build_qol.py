@@ -28,20 +28,18 @@ CAVE = None         # marks a site that must be all zeros
 # (bank, CPU address, old bytes or CAVE, new bytes, why)
 QOL = [
     # Text: the VBlank handler of text state 7 prints one queued glyph and then waits out the text-speed counter.
-    # The cave ignores the counter and prints up to three glyphs per frame, stopping as soon as the state changes.
+    # The cave ignores the counter and prints one glyph per frame, except on every fourth frame.
     (0x01, 0x4CDB, "F0 B6 E6", "C3 28 7A", "text state 7 -> cave"),
     (0x01, 0x7A28, CAVE,
-     "06 03 "           # LD B,3
-     "C5 CD E6 4C C1 "  # loop: PUSH BC; CALL print one record; POP BC
-     "F0 D4 FE 07 C0 "  # LDH A,(state); CP 7; RET NZ
-     "F0 44 FE 90 D8 FE 95 D0 "     # LDH A,(LY); RET unless 144 <= LY < 149: a late glyph would miss VBlank
-     "05 20 EB C9",     # DEC B; JR NZ,loop; RET
-     "text: three glyphs per frame"),
+     "F0 AC E6 03 C8 "  # LDH A,(frame count); AND 3; RET Z
+     "C3 E6 4C",        # JP print one record
+     "text: a glyph on three frames out of four"),
     # Running: the test of the held A button is inverted.
     (0x06, 0x60B7, "28 09", "20 09", "field: run unless A is held"),
     # Battle: one pass of the battle loop takes about 0.8 frame, so the CPU is the limit. The cave at 7BA0 runs the loop
     # in the Game Boy Color's double-speed mode. Music is driven by VBlank and keeps its tempo. A pass then ends early
-    # enough in the frame for a second one, so the cave at 7B5A skips every other frame wait; START restores it.
+    # enough in the frame for a second one, so the cave at 7B5A skips the wait on every second frame: three passes in two
+    # frames. START restores one pass per frame.
     # Entry and exit run exactly once per battle, so the switch is a plain toggle. The game's own routine (01:446A,
     # boot only) polls the speed flag until it agrees, which hangs in emulators that misreport it (PyBoy 2.9).
     (0x46, 0x45A6, "CD B1 46", "CD A0 7B", "battle loop entry -> double speed"),
@@ -57,11 +55,12 @@ QOL = [
      "battle: CPU speed"),
     (0x46, 0x4745, "21 AB FF", "C3 5A 7B", "battle frame wait -> cave"),
     (0x46, 0x7B5A, CAVE,
-     "F0 B6 E6 08 20 06 "           # LDH A,(held); AND START; JR NZ,wait
+     "F0 B6 E6 08 20 0B "           # LDH A,(held); AND START; JR NZ,wait
+     "F0 AC 0F 38 06 "              # LDH A,(frame count); RRCA; JR C,wait
      "F0 44 FE 48 38 0A "           # LDH A,(LY); CP 72; JR C,skip
      "21 AB FF CB DE CB E6 C3 4C 47 "   # wait: the replaced code, back to 474C
      "C3 5F 47",                    # skip: 475F, after the wait
-     "battle: two passes per frame unless START is held"),
+     "battle: three passes in two frames unless START is held"),
 ]
 
 _SUM_TAIL = "42 4B E1 D1 F1 C9"     # LD B,D; LD C,E; POP HL; POP DE; POP AF; RET

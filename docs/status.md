@@ -13,7 +13,7 @@ that is no longer in the repository; the comment itself holds what still matters
 
 `main` is the only development branch.
 
-## New in RC6 (D63, D64, D65, D66, D67)
+## New in RC6 (D63 to D68)
 
 - **Script rewrite, opening and main story**: translated in full in `script/vwf_mixed_text.py`: Norn, the Time Warriors, the Dhaos war,
   the twelve spirits, the lands beyond, the Chaos Cave, Dios and Meltia, and the doors, signs and prompts of every dungeon.
@@ -22,6 +22,7 @@ that is no longer in the repository; the comment itself holds what still matters
   With this no story line is shortened to fit its slot, except a few receipts that are cut inside a control code (`X RECEIVED`).
 - **The card after the opening credits** ("And then... thirteen years went by...") was a Japanese picture in every earlier release.
 - **Fixed: the menu cursor disappeared after the Status page** (D67). The page now also shows its own cursor, as in Japanese.
+- **QOL and QOL Plus are calmer** (D68): battles 1.8 times normal speed instead of 2.5, text 53 letters per second instead of 71.
 - The redirect table now fills two banks (`0x92`, `0xAF`).
 - **Fixed: the width check counted a double space as one**, so a choice line could pass and still overlap or lose a letter.
 - **Fixed: last pages that vanished before they could be read.** 466 lines had lost the button wait that ends them in Japanese (D64).

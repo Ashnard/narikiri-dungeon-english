@@ -5,7 +5,7 @@ format. Pick one of the two versions, not both.
 
 | Version | What it does | Patch |
 | --- | --- | --- |
-| **QOL** | Fast text, fast battles (hold START for a slower battle), running by default (hold A to walk) | `dist/Narikiri Dungeon GBC English RC6 - QOL addon.bps` |
+| **QOL** | Text about twice as fast, battles about 1.8 times as fast (hold START for a slower battle), running by default (hold A to walk) | `dist/Narikiri Dungeon GBC English RC6 - QOL addon.bps` |
 | **QOL Plus** | All of QOL, half as many random encounters, double EXP, CP and GALD from enemies | `dist/Narikiri Dungeon GBC English RC6 - QOL Plus addon.bps` |
 
 QOL Plus changes the game's balance; QOL does not change any numbers.
@@ -19,8 +19,8 @@ QOL Plus changes the game's balance; QOL does not change any numbers.
 | ROM | SHA-1 |
 | --- | --- |
 | RC6 (input of the addon) | `fbf15fcc6b7f226081cdce5c8f5d6ba54dfa24a2` |
-| RC6 + QOL | `b6e1ac62ce1a5d42b7f58a138c2c23b96ca2f005` |
-| RC6 + QOL Plus | `71afd04db2832d78b53445dcb063877d5461fba2` |
+| RC6 + QOL | `029819f541894859463dfec04efc37d549de1dec` |
+| RC6 + QOL Plus | `563242f91f6659af837feb3894c05cc93ae6adf8` |
 
 Each addon patch fits only the release it is named after.
 
@@ -31,12 +31,13 @@ it replaces, and every code cave must be empty.
 ## How each part works
 
 - **Text** (`01:4CDB`, cave `01:7A28`): text state 7 printed one glyph per VBlank and then waited out the speed counter.
-  The cave prints up to three per VBlank and only starts another one on lines 144-148, so none is lost to the LCD.
-  The text-speed option therefore has no effect with the addon.
+  The cave prints one per VBlank and rests on every fourth. (Up to RC5 it never rested. It also allowed three per VBlank, but
+  the queue never held more than one.) The text-speed option therefore has no effect with the addon.
 - **Running** (`06:60B7`): the test of the held A button is inverted.
 - **Battle** (`46:45A6`, `46:45EC`, `46:4745`, caves `46:7B5A` and `46:7BA0`): a pass of the battle loop costs about 0.8
   frame, so skipping waits alone hardly helped. The loop now runs in the CPU's double-speed mode and does two passes
-  per frame. START restores one pass per frame, which is still quicker than the original because no frame is missed.
+  on every second frame, so three in two frames (up to RC5: two on every frame). START restores one pass per frame, which is
+  still a little quicker than the original because no frame is missed.
   The speed goes back to normal when the battle loop ends. On an original Game Boy, which has no double speed, the switch
   is skipped (since RC4; its `STOP` would freeze that console), so battles are only a little faster there.
 - **Encounters** (`07:7DA9`, cave `07:7E0C`): the rolled number of steps is doubled, capped at 255.
@@ -45,23 +46,24 @@ it replaces, and every code cave must be empty.
 
 ## Measured (emulator)
 
-| | RC2 | QOL | QOL, START held | QOL Plus |
+| | RC6 | QOL | QOL, START held | QOL up to RC5 |
 | --- | --- | --- | --- | --- |
-| Same battle, frames to the reward | 3170 | 920 | 1640 | 920 |
-| Prologue, frames spent printing text | 2216 | 760 | | |
-| Steps in 60 frames, plain / A held | 3 / 6 | 6 / 3 | | |
-| EXP / GALD of that battle | 28 GALD | 38 / 38 | | 76 / 76 |
+| Battle against Arche, frames per pass of the battle loop | 1.33 | 0.73 | 1.15 | 0.54 |
+| The same as a speed | 1x | 1.8x | 1.2x | 2.5x |
+| Opening text, letters per second | 24 | 53 | | 71 |
+| Steps in 60 frames, plain / A held | 3 / 6 | 6 / 3 | | 6 / 3 |
 
-The RC2 battle played out differently (random numbers follow the timing), so its reward is not comparable; compare QOL
-with QOL Plus.
+Compare passes, not whole battles: random numbers follow the timing, so every battle plays out differently.
+In an ordinary battle at RC2, QOL gave 38 EXP and 38 GALD, and QOL Plus 76 and 76.
 
-Checked in two emulators (gbemu-cli and PyBoy): full battles to the return to the field, and the prologue. In PyBoy,
-also the battle item menu opened and closed mid-battle. All 24 prologue pages read the same as in RC2.
+Checked in PyBoy on RC6, with both versions: the battle against Arche to its end, with the item menu opened on the way, the
+opening (every page read the same as without the addon; QOL also in original Game Boy mode), and every pause menu page except
+Suspend. The faster addon of RC2 was also checked in gbemu-cli.
 
 ## Not verified
 
 - **Real hardware or a flash cart.** Switching CPU speed with the screen on is allowed, but may flicker for a moment.
 - Music tempo in battle was judged from the code (it is driven by VBlank), not by listening.
-- Boss battles, link features, and a full playthrough.
+- Other boss battles, link features, and a full playthrough.
 - An early version of the battle patch froze in PyBoy when a battle ended; the released version uses its own speed
   switch, which does not poll the flag that caused it.
