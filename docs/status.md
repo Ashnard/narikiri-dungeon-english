@@ -7,11 +7,26 @@ that is no longer in the repository; the comment itself holds what still matters
 
 | | |
 | --- | --- |
-| Release candidate | RC4, ROM SHA-1 `f6cb32a3a4a27b18d74d86a2fd26bec772651f23`; release notes are on the [releases page](../../../releases) |
+| Release candidate | RC5, ROM SHA-1 `f79c95a84c19a22a86af672e07aea8cb6785478c`; release notes are on the [releases page](../../../releases) |
 | Addon | QOL and QOL Plus - [guide](qol-addon.md) |
-| Checks | `tools/check.py` 53/53; dialogue audit 0 fallback pages, 0 row overflows |
+| Checks | `tools/check.py` 55/55; dialogue audit 0 fallback pages, 0 row overflows |
 
 `main` is the only development branch.
+
+## New in RC5 (D61, D62)
+
+- **New fonts**: bold in menus, names and battle text, light in dialogue. Some names and labels changed to fit; the lists are in
+  `script/menu_name_list.py` and `script/menu_labels.py`. Twelve dialogue pages were reworded or split.
+- **Fixed: words cut in two in costume and personality descriptions** (`Lively tomboy ne / eds to calm?`), and the end of the
+  previous personality description staying on the status page. Both faults are in RC4.
+- Personality names on the status page use the dialogue's words (`Honest`, `Curious`, `Friendly`).
+- Tested in the emulator: every menu page, shop, status, equipment, costume book and costume change, also with the longest names
+  forced in; 143 dialogue pages; the opening in original Game Boy mode.
+- Tested on QOL and QOL Plus: whole battles against Arche and three kinds of random enemies, won and lost, with the item menu, the
+  results and the return to the field; the CPU speed goes back to normal; 270 menu page visits with random buttons.
+- Not seen: the result page of the opening's personality test in its real scene, and the pages listed under "Not verified".
+- **The words over the party after a battle are English** (D62): `LEVEL UP!`, `NEW SKILL!`, `CLASS MASTER`. The first was seen after
+  won battles, also in original Game Boy mode; the other two were forced on the same screen.
 
 ## New in RC4 (D56-D60)
 

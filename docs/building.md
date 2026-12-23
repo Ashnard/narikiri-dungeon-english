@@ -5,8 +5,6 @@
 - Python 3.12+ with Pillow and numpy.
 - Your own Japanese dump, saved as `rom/Tales of Phantasia - Narikiri Dungeon (Japan).gbc` (2,097,152 bytes, SHA-1
   `ef322f4160ceebd8da67758ebd73225190af6d23`).
-- The CC0 font [Pixuf](https://www.dafont.com/pixuf.font), saved as `fonts/Pixuf.ttf` **next to** the repository folder,
-  not inside it.
 - PyBoy, for the boot check: `python -X utf8 tools/setup_emu.py` puts it in `work/pylibs`.
 
 ## Build and check
@@ -16,7 +14,7 @@ Run from the repository root, with `work/pylibs` on `PYTHONPATH` for the check:
 ```sh
 python -X utf8 tools/check_rom.py    # is the dump the right one?
 python -X utf8 tools/build.py        # build/topnd_en_vwf.gbc
-python -X utf8 tools/check.py        # 51 checks, including a cold boot
+python -X utf8 tools/check.py        # 55 checks, including a cold boot
 ```
 
 `tools/build.py` first makes a 2 MiB ROM with the original font, `build/topnd_en.gbc`, then adds the variable-width
@@ -30,18 +28,19 @@ renderer. The 2 MiB ROM is only an intermediate step.
 | `tools/menu_case.py` | the same for menu strings |
 | `tools/menu_names.py` | the spelled-out costume and monster names and their widths in pixels |
 | `tools/title_screen.py out.png` | check the English title screen in the build and draw its logo |
+| `tools/battle_words.py out.png` | check the words shown after a battle and draw their sheet |
 | `tools/label_tiles.py` | how many tiles the fixed labels of every menu page use |
 | `tools/restore_pages.py` | report page-break repairs; `--apply` writes `script/page_breaks.txt` |
 | `tools/clean.py` | list rebuildable files; `--yes` deletes them, keeping saves, savestates and release ROMs |
 
 ## Cut a release
 
-RC4 shown. A numbered ROM is never replaced by a different one unless you pass `--force`.
+RC5 shown. A numbered ROM is never replaced by a different one unless you pass `--force`.
 
 ```sh
-python -X utf8 tools/snapshot_build.py 4
-python -X utf8 tools/make_bps.py --target build/topnd_en_rc4.gbc --out "dist/Narikiri Dungeon GBC English RC4.bps"
-python -X utf8 tools/build_qol.py --source build/topnd_en_rc4.gbc --bps 4
+python -X utf8 tools/snapshot_build.py 5
+python -X utf8 tools/make_bps.py --target build/topnd_en_rc5.gbc --out "dist/Narikiri Dungeon GBC English RC5.bps"
+python -X utf8 tools/build_qol.py --source build/topnd_en_rc5.gbc --bps 5
 ```
 
 Releases are BPS only.
