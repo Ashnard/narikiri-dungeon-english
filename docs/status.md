@@ -7,22 +7,22 @@ that is no longer in the repository; the comment itself holds what still matters
 
 | | |
 | --- | --- |
-| Release candidate | RC6 snapshot `build/topnd_en_rc6.gbc`, ROM SHA-1 `fbf15fcc6b7f226081cdce5c8f5d6ba54dfa24a2`; release notes are on the [releases page](../../../releases) |
-| Working tree main build | `build/topnd_en_vwf.gbc` SHA-1 `75cf839ed3c8ecd741ea0fcdbe1482ad74602fdb` (RC6 plus the dialogue audio-pause fix below; not snapshotted yet) |
-| Addon | QOL and QOL Plus - [guide](qol-addon.md) |
+| Release candidate | RC7 snapshot `build/topnd_en_rc7.gbc`, ROM SHA-1 `75cf839ed3c8ecd741ea0fcdbe1482ad74602fdb`; patch `dist/Narikiri Dungeon GBC English RC7.bps` (327,330 B, SHA-1 `f3de9cd57da541385427711504350d606955c12b`); release notes are on the [releases page](../../../releases) |
+| Addon | QOL and QOL Plus for RC7 - [guide](qol-addon.md) |
 | Checks | `tools/check.py` 57/57; dialogue audit 0 fallback pages, 0 row overflows; audio gap probe 0 silent frames (RC6: 25) |
 
 `main` is the only development branch.
 
-## Fixed after the RC6 snapshot (working tree)
+## New in RC7
 
 - **Music no longer pauses between dialogue boxes.** RC6's VWF hooks selected the renderer's WRAM bank 2 before
   disabling interrupts, and re-enabled interrupts (`EI`) while bank 2 was still mapped; the page flush held `DI` long
   enough that its pending VBlank nearly always entered the sound driver with bank 2 mapped. The driver read bank-2
   zeros for its state, wrote `NR51=0`, and audio went silent for 1-8 frames at every page advance. The dispatch now
   masks interrupts before selecting bank 2 and restores bank 1 before every `EI` (`tools/check.py` guard
-  `t_vwf_wram_bank_order`, 57/57). Verified with `tools/research/audio_gap_probe.py`: fixed build 0 silent frames,
-  RC6 snapshot 25 silent frames across six page transitions. The RC6 snapshot and dist patches remain the old bytes.
+  `t_vwf_wram_bank_order`, 57/57). Verified with `tools/research/audio_gap_probe.py`: RC7 0 silent frames, RC6 25
+  silent frames across six page transitions. RC7 snapshots, the BPS patches and both addons are built and verified
+  byte-identical (`make_bps.py --check`); the RC6 snapshot and dist patches remain the old bytes.
 
 ## New in RC6 (D63 to D68)
 

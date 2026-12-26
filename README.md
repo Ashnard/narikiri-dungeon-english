@@ -7,16 +7,16 @@ the quiz are all in English, with two fonts drawn for it: a bold one for menus a
 
 | | | |
 |:---:|:---:|:---:|
-| ![Title screen](docs/screenshots/rc6/01_title.png) | ![Story dialogue](docs/screenshots/rc6/02_story.png) | ![Olive Village](docs/screenshots/rc6/03_village.png) |
-| ![World map](docs/screenshots/rc6/04_world_map.png) | ![Battle against Arche](docs/screenshots/rc6/05_battle.png) | ![Status page](docs/screenshots/rc6/06_status.png) |
-| ![Costume book](docs/screenshots/rc6/07_costume_book.png) | ![Costume shop](docs/screenshots/rc6/08_shop.png) | ![Witch Tower](docs/screenshots/rc6/09_witch_tower.png) |
+| ![Title screen](docs/screenshots/rc7/01_title.png) | ![Story dialogue](docs/screenshots/rc7/02_story.png) | ![Olive Village](docs/screenshots/rc7/03_village.png) |
+| ![World map](docs/screenshots/rc7/04_world_map.png) | ![Battle against Arche](docs/screenshots/rc7/05_battle.png) | ![Status page](docs/screenshots/rc7/06_status.png) |
+| ![Costume book](docs/screenshots/rc7/07_costume_book.png) | ![Costume shop](docs/screenshots/rc7/08_shop.png) | ![Witch Tower](docs/screenshots/rc7/09_witch_tower.png) |
 
 ## How to patch
 
 You need your own dump of the Japanese game (2 MiB `.gbc`) and a patcher that supports BPS, such as
 [Flips](https://github.com/Alcaro/Flips).
 
-1. Download `Narikiri Dungeon GBC English RC6.bps` from [Releases](../../releases).
+1. Download `Narikiri Dungeon GBC English RC7.bps` from [Releases](../../releases).
 2. In Flips, choose **Apply Patch**, pick the `.bps` file, then your Japanese ROM.
 3. Start the new 4 MiB ROM from a cold boot. Existing battery saves should carry over, but back them up first; do not
    load savestates made on another version.
@@ -24,14 +24,14 @@ You need your own dump of the Japanese game (2 MiB `.gbc`) and a patcher that su
 | File | SHA-1 |
 | --- | --- |
 | Japanese ROM (input) | `ef322f4160ceebd8da67758ebd73225190af6d23` |
-| English RC6 (result) | `fbf15fcc6b7f226081cdce5c8f5d6ba54dfa24a2` |
+| English RC7 (result) | `75cf839ed3c8ecd741ea0fcdbe1482ad74602fdb` |
 
 If the patcher rejects your ROM, it is a different or modified dump. Patches from RC1 or the Betas do not work in normal
-patchers; use RC6.
+patchers; use RC7.
 
 ### Optional: quality-of-life addon
 
-Apply **one** of these to the English RC6 ROM, in the same way:
+Apply **one** of these to the English RC7 ROM, in the same way:
 
 | Addon | What it does |
 | --- | --- |
@@ -45,6 +45,7 @@ Details and checksums: [QOL addon](docs/qol-addon.md).
 - This is a release candidate. It has not had a full playthrough or a test on real hardware yet, so
   [bug reports](../../issues/new/choose) are welcome; a savestate helps most.
 - RC3 crashes in the opening on an original Game Boy, or an emulator set to that. RC4 and later are fixed.
+- RC6 pauses the music briefly at every dialogue page; RC7 fixes it.
 
 ## For contributors
 

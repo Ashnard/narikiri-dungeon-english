@@ -36,12 +36,12 @@ renderer. The 2 MiB ROM is only an intermediate step.
 
 ## Cut a release
 
-RC6 shown. A numbered ROM is never replaced by a different one unless you pass `--force`.
+RC7 shown. A numbered ROM is never replaced by a different one unless you pass `--force`.
 
 ```sh
-python -X utf8 tools/snapshot_build.py 6
-python -X utf8 tools/make_bps.py --target build/topnd_en_rc6.gbc --out "dist/Narikiri Dungeon GBC English RC6.bps"
-python -X utf8 tools/build_qol.py --source build/topnd_en_rc6.gbc --bps 6
+python -X utf8 tools/snapshot_build.py 7
+python -X utf8 tools/make_bps.py --target build/topnd_en_rc7.gbc --out "dist/Narikiri Dungeon GBC English RC7.bps"
+python -X utf8 tools/build_qol.py --source build/topnd_en_rc7.gbc --bps 7
 ```
 
 Releases are BPS only.

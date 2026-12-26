@@ -1,30 +1,30 @@
 # QOL addon
 
-An optional patch applied on top of the finished English RC6 ROM. It changes no text and does not touch the save
+An optional patch applied on top of the finished English RC7 ROM. It changes no text and does not touch the save
 format. Pick one of the two versions, not both.
 
 | Version | What it does | Patch |
 | --- | --- | --- |
-| **QOL** | Text about twice as fast, battles about 1.8 times as fast (hold START for a slower battle), running by default (hold A to walk) | `dist/Narikiri Dungeon GBC English RC6 - QOL addon.bps` |
-| **QOL Plus** | All of QOL, half as many random encounters, double EXP, CP and GALD from enemies | `dist/Narikiri Dungeon GBC English RC6 - QOL Plus addon.bps` |
+| **QOL** | Text about twice as fast, battles about 1.8 times as fast (hold START for a slower battle), running by default (hold A to walk) | `dist/Narikiri Dungeon GBC English RC7 - QOL addon.bps` |
+| **QOL Plus** | All of QOL, half as many random encounters, double EXP, CP and GALD from enemies | `dist/Narikiri Dungeon GBC English RC7 - QOL Plus addon.bps` |
 
 QOL Plus changes the game's balance; QOL does not change any numbers.
 
 ## How to apply
 
-1. Apply `Narikiri Dungeon GBC English RC6.bps` to the clean Japanese dump.
+1. Apply `Narikiri Dungeon GBC English RC7.bps` to the clean Japanese dump.
 2. Apply **one** addon patch to the ROM from step 1.
 3. Cold boot. Battery saves carry over; emulator savestates made on another build should not be used.
 
 | ROM | SHA-1 |
 | --- | --- |
-| RC6 (input of the addon) | `fbf15fcc6b7f226081cdce5c8f5d6ba54dfa24a2` |
-| RC6 + QOL | `029819f541894859463dfec04efc37d549de1dec` |
-| RC6 + QOL Plus | `563242f91f6659af837feb3894c05cc93ae6adf8` |
+| RC7 (input of the addon) | `75cf839ed3c8ecd741ea0fcdbe1482ad74602fdb` |
+| RC7 + QOL | `86d715b94063c297804dc794ff2a5feaff513980` |
+| RC7 + QOL Plus | `af723762d83b8911f1f216c9996da88952ac5b67` |
 
 Each addon patch fits only the release it is named after.
 
-Build: `python -X utf8 tools/build_qol.py --source build/topnd_en_rc6.gbc --bps 6`. Without arguments it patches the
+Build: `python -X utf8 tools/build_qol.py --source build/topnd_en_rc7.gbc --bps 7`. Without arguments it patches the
 working build and writes only `build/topnd_en_qol.gbc` and `build/topnd_en_qol_plus.gbc`. Every write checks the bytes
 it replaces, and every code cave must be empty.
 
@@ -46,7 +46,7 @@ it replaces, and every code cave must be empty.
 
 ## Measured (emulator)
 
-| | RC6 | QOL | QOL, START held | QOL up to RC5 |
+| | RC7 | QOL | QOL, START held | QOL up to RC5 |
 | --- | --- | --- | --- | --- |
 | Battle against Arche, frames per pass of the battle loop | 1.33 | 0.73 | 1.15 | 0.54 |
 | The same as a speed | 1x | 1.8x | 1.2x | 2.5x |
@@ -56,7 +56,7 @@ it replaces, and every code cave must be empty.
 Compare passes, not whole battles: random numbers follow the timing, so every battle plays out differently.
 In an ordinary battle at RC2, QOL gave 38 EXP and 38 GALD, and QOL Plus 76 and 76.
 
-Checked in PyBoy on RC6, with both versions: the battle against Arche to its end, with the item menu opened on the way, the
+Checked in PyBoy on RC6 (the addon code is unchanged in RC7), with both versions: the battle against Arche to its end, with the item menu opened on the way, the
 opening (every page read the same as without the addon; QOL also in original Game Boy mode), and every pause menu page except
 Suspend. The faster addon of RC2 was also checked in gbemu-cli.
 
