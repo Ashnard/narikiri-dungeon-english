@@ -218,6 +218,15 @@ def emit_atomic_far_call(a: Asm, address: int, bank: int = 0x80) -> None:
     a.emit(0xF3, 0xCD, 0xF7, 0x04, address & 0xFF, address >> 8, bank, 0xFB)
 
 
+def emit_far_call(a: Asm, address: int, bank: int = 0x80) -> None:
+    """Far call for a caller that already ran DI; returns with interrupts still masked.
+
+    The caller must restore SVBK to the game's bank (1) and only then run EI, so a pending VBlank
+    cannot enter the VBlank sound driver with the renderer's WRAM bank 2 mapped.
+    """
+    a.emit(0xCD, 0xF7, 0x04, address & 0xFF, address >> 8, bank)
+
+
 def checksum(rom: bytearray) -> None:
     x = 0
     for i in range(0x134, 0x14D):
@@ -1560,12 +1569,19 @@ def ram_init_routine() -> bytes:
 
 
 def full_dispatch_routine() -> bytes:
-    """Use source-page markers to VWF-render eligible translated dialogue and keep other pages native."""
+    """Use source-page markers to VWF-render eligible translated dialogue and keep other pages native.
+
+    Renderer state lives in switchable WRAM bank 2 (SVBK=2); the game's VBlank sound driver keeps its
+    state in bank 1 (D000-DFFF). Every entry masks interrupts before selecting bank 2 and restores
+    bank 1 before EI (or any call that could enable interrupts): an ISR entered with SVBK=2 reads
+    bank-2 bytes as sound state, clears NR51 and pauses the music for several frames.
+    """
     global DISPATCH_LABELS
     a = Asm(DISPATCH_ADDR)
     a.label("wrap_entry")
-    a.select_wram_preserving_af(VWF_WRAM_BANK)
-    a.emit(0xF5, 0xC5, 0xD5, 0xE5,
+    a.emit(0xF5, 0xF3)                                # PUSH AF; DI (SVBK switch is atomic)
+    a.emit(0x3E, VWF_WRAM_BANK, 0xE0, 0x70)           # LD A,2; LDH (SVBK),A
+    a.emit(0xC5, 0xD5, 0xE5,                          # PUSH BC; PUSH DE; PUSH HL
            0xFA, PAGE_NAME_CONTROL & 0xFF, PAGE_NAME_CONTROL >> 8, 0xB7)
     a.jr(0x20, "wrap_name_pending")
     a.emit(0xFA, PAGE_CHECKED & 0xFF, PAGE_CHECKED >> 8, 0xFE, 0xA5)
@@ -1599,7 +1615,7 @@ def full_dispatch_routine() -> bytes:
     a.label("wrap_name_dynamic")
     a.jr(0x18, "wrap_marker_done")
     a.label("wrap_marker_lookup")
-    emit_atomic_far_call(a, MARKER_CHECK_ADDR, FONT_BANK)
+    emit_far_call(a, MARKER_CHECK_ADDR, FONT_BANK)     # DI already; returns with DI
     a.label("wrap_marker_done")
     a.emit(0xE1, 0xD1, 0xC1, 0xF1)
     a.label("marker_return")
@@ -1607,29 +1623,33 @@ def full_dispatch_routine() -> bytes:
            0xFA, PAGE_ACTIVE & 0xFF, PAGE_ACTIVE >> 8, 0xFE, 0x5A)
     a.jr(0x28, "wrap_vwf")
     a.select_wram_preserving_af(1)
+    a.emit(0xFB)                                      # EI only after SVBK=1
     a.emit(0xFA, 0x05, 0xC7, 0xB9, 0xD2, 0x06, 0x41, 0xC3, 0xB8, 0x40)
     a.label("wrap_vwf")
     a.select_wram_preserving_af(1)
+    a.emit(0xFB)
     a.emit(0xC3, 0xB8, 0x40)
 
     a.label("glyph_entry")
-    a.emit(0xF5)
-    a.select_wram(VWF_WRAM_BANK)
+    a.emit(0xF5, 0xF3)                                # PUSH AF; DI
+    a.emit(0x3E, VWF_WRAM_BANK, 0xE0, 0x70)
     a.emit(0xFA, PAGE_ACTIVE & 0xFF, PAGE_ACTIVE >> 8, 0xFE, 0x5A)
     a.jr(0x20, "stock_glyph")
     a.emit(0xF1, 0xF5)
-    emit_atomic_far_call(a, ROUTINE_ADDR, FONT_BANK)
+    emit_far_call(a, ROUTINE_ADDR, FONT_BANK)         # DI already; returns with DI
     a.emit(0xF1)
     a.select_wram_preserving_af(1)
-    a.emit(0xAF, 0xEA, 0x05, 0xC7, 0xC3, 0x86, 0x40)
+    a.emit(0xAF, 0xEA, 0x05, 0xC7, 0xFB)              # XOR A; LD (C705),A; EI
+    a.emit(0xC3, 0x86, 0x40)
     a.label("stock_glyph")
     a.emit(0xF1)
     a.select_wram_preserving_af(1)
+    a.emit(0xFB)
     a.emit(0x21, 0x48, 0xC7, 0xC3, 0xBE, 0x40)
 
     a.label("page_entry")
-    a.emit(0xF5)
-    a.select_wram(VWF_WRAM_BANK)
+    a.emit(0xF5, 0xF3)                                # PUSH AF; DI
+    a.emit(0x3E, VWF_WRAM_BANK, 0xE0, 0x70)
     a.emit(0xFA, PAGE_ACTIVE & 0xFF, PAGE_ACTIVE >> 8, 0xFE, 0x5A)
     a.jr(0x20, "stock_page")
     # Let the stock handler terminate the previous display queue before the VWF
@@ -1637,17 +1657,17 @@ def full_dispatch_routine() -> bytes:
     # VWF queue creation overwrites that first 0x03 record with the stock 0x01.
     a.emit(0xF1, 0xF5, 0xC5, 0xD5, 0xE5)
     a.select_wram_preserving_af(1)
-    a.emit(0xCD, 0x32, 0x41)
-    a.select_wram(VWF_WRAM_BANK)
+    a.emit(0xCD, 0x32, 0x41)                          # CALL 4132 (still masked; tiny)
+    a.emit(0x3E, VWF_WRAM_BANK, 0xE0, 0x70)
     a.emit(
            # A stock 0x01 hard break can leave the line counter set to one.
            # Reset both native counters after each VWF page transition so the
            # next page starts at line zero, even when the previous page used
            # an explicit line break.
            0xAF, 0xEA, 0x04, 0xC7, 0xEA, 0x05, 0xC7,
-           0xE1, 0xD1, 0xC1, 0xF1, 0xF5,
-           0xF3, 0xCD, 0xF7, 0x04, FLUSH_ADDR & 0xFF, FLUSH_ADDR >> 8, FONT_BANK, 0xFB,
-           0xF1, 0xAF, 0xEA, PAGE_ACTIVE & 0xFF, PAGE_ACTIVE >> 8,
+           0xE1, 0xD1, 0xC1, 0xF1, 0xF5)
+    emit_far_call(a, FLUSH_ADDR, FONT_BANK)           # DI already; no EI with SVBK=2
+    a.emit(0xF1, 0xAF, 0xEA, PAGE_ACTIVE & 0xFF, PAGE_ACTIVE >> 8,
            0xEA, PAGE_CHECKED & 0xFF, PAGE_CHECKED >> 8,
            0xEA, PAGE_DRAWN & 0xFF, PAGE_DRAWN >> 8,
            0xEA, PAGE_BITMAP & 0xFF, PAGE_BITMAP >> 8)
@@ -1655,18 +1675,19 @@ def full_dispatch_routine() -> bytes:
     a.emit(0xEA, PAGE_NAME_CONTROL & 0xFF, PAGE_NAME_CONTROL >> 8,
            0xEA, PAGE_NAME_SEEN & 0xFF, PAGE_NAME_SEEN >> 8)
     a.select_wram_preserving_af(1)
-    a.emit(0xC9)
+    a.emit(0xFB, 0xC9)                                # EI only now SVBK is back to 1
     a.label("stock_page")
     a.emit(0xF1, 0xAF, 0xEA, PAGE_ACTIVE & 0xFF, PAGE_ACTIVE >> 8,
            0xEA, PAGE_CHECKED & 0xFF, PAGE_CHECKED >> 8,
            0xEA, PAGE_DRAWN & 0xFF, PAGE_DRAWN >> 8,
            0xEA, PAGE_BITMAP & 0xFF, PAGE_BITMAP >> 8)
     a.select_wram_preserving_af(1)
+    a.emit(0xFB)
     a.emit(0xC3, 0x32, 0x41)
 
     a.label("term_entry")
-    a.emit(0xF5)
-    a.select_wram(VWF_WRAM_BANK)
+    a.emit(0xF5, 0xF3)                                # PUSH AF; DI
+    a.emit(0x3E, VWF_WRAM_BANK, 0xE0, 0x70)
     a.emit(0xFA, PAGE_ACTIVE & 0xFF, PAGE_ACTIVE >> 8, 0xFE, 0x5A)
     a.jr(0x20, "native_terminator")
     # ROM-backed insertions use C717 just like the stock 4117 handler.
@@ -1687,26 +1708,27 @@ def full_dispatch_routine() -> bytes:
     # destroys the first copy record, leaving short yes/no prompts half drawn.
     a.emit(0xF1, 0xF5, 0xC5, 0xD5, 0xE5)
     a.select_wram_preserving_af(1)
-    a.emit(0xCD, 0x17, 0x41)
-    a.select_wram(VWF_WRAM_BANK)
-    a.emit(0xE1, 0xD1, 0xC1, 0xF1, 0xF5,
-           0xF3, 0xCD, 0xF7, 0x04, FLUSH_ADDR & 0xFF, FLUSH_ADDR >> 8, FONT_BANK)
+    a.emit(0xCD, 0x17, 0x41)                          # CALL 4117 (still masked; tiny)
+    a.emit(0x3E, VWF_WRAM_BANK, 0xE0, 0x70)
+    a.emit(0xE1, 0xD1, 0xC1, 0xF1, 0xF5)
+    emit_far_call(a, FLUSH_ADDR, FONT_BANK)           # DI already; no EI with SVBK=2
     # Match 4117's non-pausing terminator for streams with D7's high bits set.
     a.emit(0xF0, 0xD7, 0xE6, 0xC0)
     a.jr(0x28, "nul_queue_end_ready")
     a.emit(0xAF, 0xEA, (STREAM_WRAM + 31 * 8) & 0xFF, (STREAM_WRAM + 31 * 8) >> 8)
     a.label("nul_queue_end_ready")
-    a.emit(0xFB, 0xF1, 0xAF, 0xEA, PAGE_ACTIVE & 0xFF, PAGE_ACTIVE >> 8,
+    a.emit(0xF1, 0xAF, 0xEA, PAGE_ACTIVE & 0xFF, PAGE_ACTIVE >> 8,
            0xEA, PAGE_CHECKED & 0xFF, PAGE_CHECKED >> 8,
            0xEA, PAGE_DRAWN & 0xFF, PAGE_DRAWN >> 8,
            0xEA, PAGE_BITMAP & 0xFF, PAGE_BITMAP >> 8)
     a.emit(0xEA, PAGE_NAME_CONTROL & 0xFF, PAGE_NAME_CONTROL >> 8,
            0xEA, PAGE_NAME_SEEN & 0xFF, PAGE_NAME_SEEN >> 8)
     a.select_wram_preserving_af(1)
-    a.emit(0xC9)
+    a.emit(0xFB, 0xC9)                                # EI only after SVBK=1
     a.label("ram_name_terminator")
     a.emit(0xF1)
     a.select_wram_preserving_af(1)
+    a.emit(0xFB)
     a.emit(0xC3, 0x17, 0x41)
     a.label("native_terminator")
     a.emit(0xF1, 0xAF, 0xEA, PAGE_ACTIVE & 0xFF, PAGE_ACTIVE >> 8,
@@ -1714,6 +1736,7 @@ def full_dispatch_routine() -> bytes:
            0xEA, PAGE_DRAWN & 0xFF, PAGE_DRAWN >> 8,
            0xEA, PAGE_BITMAP & 0xFF, PAGE_BITMAP >> 8)
     a.select_wram_preserving_af(1)
+    a.emit(0xFB)
     a.emit(0xC3, 0x17, 0x41)
 
     # A page that begins with an approved dynamic token has no ordinary glyph
@@ -1722,8 +1745,8 @@ def full_dispatch_routine() -> bytes:
     # names, 05C0xx bank-9 labels, and numeric 0x06E8/0x06E4 forms. Keep the original
     # OR/PUSH/CALL sequence and return at its original POP AF/RST dispatch.
     a.label("control_entry")
-    a.emit(0xF5)
-    a.select_wram(VWF_WRAM_BANK)
+    a.emit(0xF5, 0xF3)                                # PUSH AF; DI
+    a.emit(0x3E, VWF_WRAM_BANK, 0xE0, 0x70)
     a.emit(0xF1, 0xF5, 0xFE, 0x03)
     a.jr(0x28, "control_parameter")
     a.emit(0xFE, 0x06)
@@ -1735,17 +1758,17 @@ def full_dispatch_routine() -> bytes:
     a.label("control_dynamic")
     a.emit(0xAF, 0xEA, PAGE_NAME_CONTROL & 0xFF, PAGE_NAME_CONTROL >> 8,
            0xEA, PAGE_NAME_SEEN & 0xFF, PAGE_NAME_SEEN >> 8)
-    a.emit(0xC5, 0xD5, 0xE5,
-           0xF3, 0xCD, 0xF7, 0x04, MARKER_CHECK_ADDR & 0xFF, MARKER_CHECK_ADDR >> 8, FONT_BANK, 0xFB,
-           0xE1, 0xD1, 0xC1)
+    a.emit(0xC5, 0xD5, 0xE5)
+    emit_far_call(a, MARKER_CHECK_ADDR, FONT_BANK)    # DI already; returns with DI
+    a.emit(0xE1, 0xD1, 0xC1)
     a.emit(0xFA, PAGE_ACTIVE & 0xFF, PAGE_ACTIVE >> 8, 0xFE, 0x5A)
     a.jr(0x20, "control_name_original")
     a.emit(0x3E, 0x01, 0xEA, PAGE_NAME_CONTROL & 0xFF, PAGE_NAME_CONTROL >> 8)
     a.label("control_name_original")
-    a.emit(0xF1, 0xB7, 0xF5)
+    a.emit(0xF1, 0xB7, 0xF5)                          # POP AF; OR A; PUSH AF
     a.select_wram_preserving_af(1)
-    a.emit(0xC4, 0x54, 0x41)
-    a.select_wram(VWF_WRAM_BANK)
+    a.emit(0xC4, 0x54, 0x41)                          # CALL NZ,4154 (still masked; tiny)
+    a.emit(0x3E, VWF_WRAM_BANK, 0xE0, 0x70)
     a.emit(
            0xFA, PAGE_NAME_CONTROL & 0xFF, PAGE_NAME_CONTROL >> 8, 0xB7)
     a.jr(0x28, "control_name_resume")
@@ -1755,15 +1778,15 @@ def full_dispatch_routine() -> bytes:
            0xEA, PAGE_NAME_LINE & 0xFF, PAGE_NAME_LINE >> 8)
     a.label("control_name_resume")
     a.select_wram_preserving_af(1)
-    a.emit(0xC3, 0x92, 0x40)
+    a.emit(0xFB, 0xC3, 0x92, 0x40)                    # EI (SVBK=1); JP 4092
     a.label("control_original")
-    a.emit(0xF1, 0xB7, 0xF5)
+    a.emit(0xF1, 0xB7, 0xF5)                          # POP AF; OR A; PUSH AF
     a.select_wram_preserving_af(1)
-    a.emit(0xC4, 0x54, 0x41, 0xC3, 0x92, 0x40)
+    a.emit(0xC4, 0x54, 0x41, 0xFB, 0xC3, 0x92, 0x40)  # CALL NZ,4154; EI; JP 4092
     a.label("control_parameter")
-    a.emit(0xC5, 0xD5, 0xE5,
-           0xF3, 0xCD, 0xF7, 0x04, MARKER_CHECK_ADDR & 0xFF, MARKER_CHECK_ADDR >> 8, FONT_BANK, 0xFB,
-           0xE1, 0xD1, 0xC1)
+    a.emit(0xC5, 0xD5, 0xE5)
+    emit_far_call(a, MARKER_CHECK_ADDR, FONT_BANK)    # DI already; returns with DI
+    a.emit(0xE1, 0xD1, 0xC1)
     a.abs(0xC3, "control_original")
     code = a.resolve()
     DISPATCH_LABELS = dict(a.labels)

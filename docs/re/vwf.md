@@ -324,6 +324,15 @@ is on, which is the rule that avoids the white-screen class of bug this project 
   map the target bank. Letting VBlank interrupt that interval can corrupt the text renderer's return path. Banked VWF,
   marker, and flush routines return with interrupts masked; their caller executes `EI` only after the trampoline has
   restored the previous ROM bank. The regression was reproducible as a cold-boot stall on the third prologue page.
+- **Restore the game's WRAM bank (1) before `EI`, never after it.** The renderer's state lives in switchable WRAM bank 2
+  (`SVBK`), while the VBlank sound driver keeps its state in bank 1 (`D000-DFFF`). In RC6 each dispatch entry selected
+  bank 2 with interrupts on and then ran `EI` (after a far call or at the hook exit) before restoring bank 1; the page
+  flush also held `DI` for about half a frame, so its pending VBlank nearly always entered the sound driver with bank 2
+  mapped. The driver read zeros/garbage for its state, wrote `NR51=0`, and the music paused for 1-8 frames at every
+  dialogue page. Every hook now does `DI` before selecting bank 2, keeps interrupts masked through the work, restores
+  bank 1 while still masked, and only then executes `EI`. `tools/check.py` (`t_vwf_wram_bank_order`) rejects a dispatch
+  that runs `EI` with SVBK=2; `tools/research/audio_gap_probe.py` plays the prologue with sound emulation and rejects
+  silent frames after the first box (fixed build: 0 silent frames; `build/topnd_en_rc6.gbc`: 25 across six runs).
 - The golden renderer (`tools/make_font_vwf.py`, `render_line`/`to_tiles`) is the definition of correct output. If the
   ROM and the model disagree, the model is checked first and only then the ROM - never "fix" the model to match a bug.
 

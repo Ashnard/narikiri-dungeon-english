@@ -1347,6 +1347,37 @@ def t_dialogue_tails():
     return "comma and full stop differ; the bottom row is kept for tails"
 
 
+def t_vwf_wram_bank_order():
+    """VWF hooks may only re-enable interrupts after SVBK is back on the game's WRAM bank 1.
+
+    The renderer keeps its state in bank 2; the VBlank sound driver reads its own state from bank 1
+    (D000-DFFF). An EI with SVBK=2 lets the sound driver run against bank-2 bytes, clearing NR51 and
+    pausing the music for several frames at every page flush (fixed after RC6).
+    """
+    import gbdis
+    import vwf_rom_harness as vwf
+    code = vwf.full_dispatch_routine()
+    bank, prev, eis, pc = 1, None, 0, 0
+    while pc < len(code):
+        text, size = gbdis.decode(code, pc)
+        if text == "LDH (FF70),A":
+            if prev == "LD A,02":
+                bank = 2
+            elif prev == "LD A,01":
+                bank = 1
+            else:
+                raise RuntimeError(f"unexpected SVBK write after {prev!r} at dispatch offset {pc:#x}")
+        elif text == "EI":
+            eis += 1
+            if bank != 1:
+                raise RuntimeError(f"dispatch runs EI with SVBK={bank} at offset {pc:#x}")
+        prev = text
+        pc += size
+    if eis < 8:
+        raise RuntimeError(f"only {eis} EI sites found in the VWF dispatch")
+    return f"{eis} EI sites, SVBK=1 at each"
+
+
 MENU_EDITS = {}
 
 
@@ -1648,6 +1679,7 @@ def main():
     check("Arcana rewards begin in English", t_arcana_reward_starts)
     check("expanded dialogue redirects", t_expanded_redirects)
     check("dialogue comma keeps its tail", t_dialogue_tails)
+    check("VWF dispatch restores WRAM bank 1 before EI", t_vwf_wram_bank_order)
     check("small letters only where the new font draws", t_dialogue_case)
     check("menus use the small font", t_menu_font)
     check("menu descriptions break between words", t_description_rows)

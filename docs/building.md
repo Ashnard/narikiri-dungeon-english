@@ -14,7 +14,7 @@ Run from the repository root, with `work/pylibs` on `PYTHONPATH` for the check:
 ```sh
 python -X utf8 tools/check_rom.py    # is the dump the right one?
 python -X utf8 tools/build.py        # build/topnd_en_vwf.gbc
-python -X utf8 tools/check.py        # 56 checks, including a cold boot
+python -X utf8 tools/check.py        # 57 checks, including a cold boot
 ```
 
 `tools/build.py` first makes a 2 MiB ROM with the original font, `build/topnd_en.gbc`, then adds the variable-width
