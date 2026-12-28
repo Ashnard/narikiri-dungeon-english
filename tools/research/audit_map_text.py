@@ -74,6 +74,23 @@ def audit(source, built, translated):
                    "map" if a == base else "relative", f"{ref:06X}", reason, text)
 
 
+def verified_starts(source, *, check_size=True):
+    """Pinned map references survive changes to the extractor and its filters."""
+    pairs = maps(source)
+    with (ROOT / "tests/map_messages.tsv").open(encoding="utf-8") as stream:
+        for row in csv.DictReader(stream, delimiter="\t"):
+            address, base, script, ref = (int(row[k], 16) for k in ("address", "base", "script", "reference_at"))
+            if (script, base) not in pairs:
+                raise ValueError(f"Missing map pair for {address:06X}")
+            if row["reference"] == "map":
+                valid = ref in pairs[script, base] and address == base
+            else:
+                valid = source[ref-1] in (0, 1) and base + int.from_bytes(source[ref:ref+2], "little") == address
+            if not valid or (check_size and list(tokens(source, address))[-1][0] + 1 - address != int(row["bytes"])):
+                raise ValueError(f"Map message reference or size changed at {address:06X}")
+            yield address
+
+
 def preview(rows):
     """Exercise only the text dispatcher. The saved prologue background is unrelated."""
     import nd

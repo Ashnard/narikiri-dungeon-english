@@ -225,9 +225,9 @@ TEXT_REGIONS = {
     # Bank 29's text ends at 0x76AFC. 0x76AFD starts a 4-byte-record string pointer table (02 02 10 04, 02 01 2A 04,
     # with ascending addresses) and 0x76B49 is SM83 code, which the decoder renders as kana noise: 99 rows
     # of the old extract.
-    # Bank 29 also has a small block past its old bound: dungeon room names and prompts at 0x77437-0x77580
+    # Bank 29 also has Earth Cave banners, prompts and events at 0x77427-0x7786B
     # (e.g. 0x077443 "<03D9>だいちのどうくつ、じゅんびしつ", 0x07747D the save prompt).
-    29: ((0x074000, 0x076AFC), (0x077420, 0x0775A0)),
+    29: ((0x074000, 0x076AFC), (0x07740D, 0x07786B)),
     # Bank 33 has TWO text areas. Dialogue ends at 0x86B13; from 0x86B14 it is code and data (`21 02 02 D4 03…`), and a
     # second block of menu, trial and recipe text runs at 0x87D07-0x87FFF. One range per bank either exposed 89 rows of
     # code or hid the second block entirely.
@@ -254,13 +254,13 @@ TEXT_REGIONS = {
     #     16-bit values, and text resumes at 0x81F4D (`よう!、クレスが...`).
     25: ((0x064000, 0x064A38), (0x064E6F, 0x0652F0), (0x065BA3, 0x065F62), (0x066205, 0x066218),
          (0x0663AE, 0x066780), (0x066C4B, 0x0672E9)),
-    32: ((0x080000, 0x0813A3), (0x081F4D, 0x083FFF)),
+    32: ((0x080000, 0x0813A3), (0x081F4A, 0x083FFF)),
     # Bank 34's dialogue ends at 0x8BE2F; from 0x8BE30 it is a kana-noise table carrying broken control codes
     # (<06><06>, <06FE04>).
     34: ((0x088000, 0x08BE2F),),
-    # Bank 40's story text ends at 0x0A2D1E. From 0x0A2D7A the extract was reporting pointer tables (0x0A2D70 begins
+    # Bank 40's first story block ends at 0x0A2D1E. From 0x0A2D7A the extract was reporting pointer tables (0x0A2D70 begins
     # `97 00 23 02 0A CA 08 02`) and code (0x0A2E63 = `C0 2E 16 D8`), 71 rows in all.
-    40: ((0x0A0000, 0x0A2D1E),),
+    40: ((0x0A0000, 0x0A2D1E), (0x0A3C18, 0x0A3FE0)),  # Devil's Tower
     # Banks 27 and 28 were missing from TEXT_BANKS entirely, so a whole block of the game shipped untranslated: the chest
     # message tail at 0x06F154 (a user screenshot showed an English item name followed by Japanese) and the Arcana card
     # messages at 0x06CC2E / 0x071293. Bounds from a prose-density scan (tools/research/prose_scan.py, strings containing
@@ -322,7 +322,10 @@ DATA_PREFIX = {
     0x065BA3: 3,    # six map records point to 065BA6, past 70 03 F0
     0x0663BD: 3,    # six map records point to 0663C0, past 76 03 F0
     0x066C4F: 20,   # six map records point to 066C63, past the graphics/data record
+    0x07740D: 26,   # Earth Cave entrance at 077427
+    0x081F4A: 3,    # Tortis greeting at 081F4D
     0x087CED: 26,   # Water Cave entrance starts at 087D07, immediately after the event data
+    0x0A3C18: 20,   # Devil's Tower entrance at 0A3C2C
     0x09AC0D: 18,   # `2f` + 17 record bytes, then `ここは、マーテルのへや です。` + 0x02 + 0x00
 }
 

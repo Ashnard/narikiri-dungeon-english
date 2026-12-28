@@ -1,10 +1,10 @@
 # Pre-RC9 coverage review
 
-Reviewed the working VWF ROM at commit `ec76be2` (SHA-1 `8991e77ea0a9f81ea23c44760791194af72c578d`).
-Hold the release until the following map text is handled. No new bank full of story dialogue was identified.
-The existing list of 20 extraction banks contains all five banks below.
+The initial audit used commit `ec76be2` (SHA-1 `8991e77ea0a9f81ea23c44760791194af72c578d`).
+All 53 entries below are now translated. The existing list of 20 extraction banks contains all five
+banks below. No additional bank of story dialogue was identified.
 
-| Decimal bank | Untranslated entries | ROM offsets | Evidence |
+| Decimal bank | Entries fixed | ROM offsets | Evidence |
 | --- | ---: | --- | --- |
 | 29 | 18 | `077427`, `07765D–07786B` | Earth Cave entrance and 17 later messages including The Fool, doors, recipe and rabbit events |
 | 40 | 29 | `0A3C2C–0A3FE0` | Devil's Tower entrance, rooms, save and escape prompts, trial, The Tower and rabbit events |
@@ -12,7 +12,50 @@ The existing list of 20 extraction banks contains all five banks below.
 | 26 | 2 | `069C5A`, `069F2C` | Chaos Cave “zero” and a spoken question |
 | 33 | 2 | `085214`, `085D1F` | Two copies of a growl |
 
-## Reproduce
+## Verification after translation
+
+The normal `tools/check.py` run validates the 211 map records, the 53 pinned references in
+`tests/map_messages.tsv`, extraction and translation membership, redirects, both split gift streams
+and the full-ROM map audit without excluding addresses just because they appear in the script.
+The approved map entries occupy 55 physical rows. The two gifts each span two rows and resolve
+item A1 to Gold Button. There are no remaining candidates under this scan.
+
+After building the main ROM and both addons, run the following with the project runtime and
+`work/pylibs` on PYTHONPATH.
+
+```text
+python -X utf8 tools/research/map_message_qa.py vwf qol qol_plus
+python -X utf8 tools/research/menu_upload_qa.py vwf qol qol_plus
+python -X utf8 tools/research/issue2_qa.py
+python -X utf8 tools/research/credit_sequences.py vwf qol qol_plus
+python -X utf8 tools/research/credit_sequences.py --preview
+```
+
+The first test enters the live dispatcher before its redirect lookup, using the local checkpoint
+`work/vwf/control_prefix_entry.state`. All 86 pages matched the expected 31 uploaded tiles per page,
+including dynamic names and gifts. The screenshot sheets are in `work/qa/map_messages/<ROM stem>/`.
+The menu test cold boots each ROM, calls the game's uploader on all 27 lists, and compares 965
+fixed pictures with the font renderer before and after 255 calls to the game's text writer.
+It uses bounded test fields across the ranges in `script/menu_labels.py`. These are synthetic writes.
+This test cannot find a writer outside those ranges. The issue 2 route additionally stages actual
+menu redraws, six names, two- and three-digit prices, and returning from Fire Mage preview.
+
+## Alternate opening
+
+The bonus-room conversation at `099179–0991D6` offers a version for children. Its event script
+at `09EB87` references the offer and choice. The scene 7 opening routine at `032B53` selects a
+script via `D241` and the table at `032C01`. The normal script at `032691` has 16 staff cards
+in English. The alternate script at `0328DA` shows the same staff with eight informal Japanese
+job descriptions, Japanese names and different character graphics, then an English NAMCO card.
+The game renders this text independently of the map dialogue. Both sequences were run via the
+scene dispatcher on all three builds. The bonus-room route itself was not played through.
+
+`credit_sequences.py --preview` changes only PyBoy memory. It reuses the 16 English name pointers
+from the standard sequence and puts short English job descriptions in the space freed by those names.
+It preserves the original alternate character, timing and producer commands. Compare the three
+sheets under `work/qa/credits/topnd_en_vwf/`. The builds still contain the Japanese alternate script.
+
+## Reproduce the initial scan
 
 Run `python -X utf8 tools/research/audit_map_text.py` after building. The optional `--screens` flag needs
 the project PyBoy runtime and local `work/vwf/control_prefix_entry.state`. The tab-separated inventory
@@ -36,7 +79,7 @@ Japanese word fragments also found alternate credits in bank 12 (a pointer at `0
 debug-style choices in bank 42 and old name tables. Check the alternate opening separately.
 Raw Japanese bytes in a relocated table do not establish that the game still displays it.
 
-## Why the checks passed
+## Why the original checks passed
 
 - 48 entries fell outside the extractor's permitted run starts. Earth Cave starts its zero-delimited
   run at `07740D`, 26 bytes before the caption. Tortis starts at `081F4A`, three bytes before the
@@ -45,10 +88,10 @@ Raw Japanese bytes in a relocated table do not establish that the game still dis
 - Two bank 26 entries lack a required prose ending. Three reactions fail the Japanese density threshold
   because they contain many punctuation marks. Keep these filters for unknown binary data and admit
   independently verified starts separately.
-- Import the two item gifts at `0777BB` and `0A3F2B` as complete messages. The zero in
-  `05 C8 A1 00` belongs to the control operand. Preserve the original selector and test with an item.
-- The build checks validate known rows and redirects. Add independent map coverage checks for verified
-  addresses and review any newly detected offsets. Keep detection separate from automatic writes.
+- The two item gifts at `0777BB` and `0A3F2B` have an embedded zero in `05 C8 A1 00`.
+  The existing split-item path handles both now.
+- The previous checks validated only known rows and redirects. Detection remains separate from the
+  translation writes so newly detected offsets can be reviewed.
 
 ## Menu recurrence
 
@@ -60,6 +103,5 @@ Rerunning `tools/research/issue2_qa.py` passed on VWF, QOL and QOL Plus, includi
 The same price-fill loop occurs in the shop at `022410` and `022559`, where tile `7A` is explicitly
 blank. Monster data's last eight-cell item field at `0272D4` uses `69–70`, just below its labels at
 `71`. The printer's dynamic field begins at `23`, just above its low fixed tiles `20–22`.
-No additional collision was confirmed in those checks. Across all 27 label pages, model the maximum
-tile range for each writer and hardcoded tile reader, then verify transitions with full lists, long names
-and return paths. Raw glyph-list scans cannot account for the bold picture uploads on their own.
+No additional collision was confirmed. All 27 pages have explicit reservations checked against the
+ROM upload tables. Raw glyph-list scans cannot account for the bold picture uploads on their own.

@@ -1326,6 +1326,39 @@ def t_field_notices():
     return "six bank-1 notices in both builds, including name and item selectors"
 
 
+def t_map_coverage():
+    """Map references are independent of the extraction boundaries and language filters."""
+    import audit_map_text as maps
+    import dialogue_case
+    import extract
+    from dialogue_stream import tokens
+    source = ins.ROM.read_bytes()
+    built = (ROOT / "build/topnd_en_vwf.gbc").read_bytes()
+    rows = {row[2]: row[4] for row in ins.load_translations()}
+    redirects = dialogue_case.redirected(rows)
+    starts = set(maps.verified_starts(source))
+    pairs = maps.maps(source)
+    if len(starts) != 53 or len(pairs) != 35 or sum(map(len, pairs.values())) != 211:
+        raise RuntimeError("map reference coverage changed")
+    if maps.maps(built) != pairs or set(maps.verified_starts(built, check_size=False)) != starts:
+        raise RuntimeError("a live map reference changed")
+    extracted = {a for bank in {a // 0x4000 for a in starts} for a, _ in extract.bank_strings(source, bank)}
+    gifts = {0x0777BB, 0x0A3F2B}
+    missing = (starts | {a + 5 for a in gifts}) - (rows.keys() & extracted)
+    if missing or (starts - gifts - redirects.keys()):
+        raise RuntimeError(f"map entries missing: {sorted(missing | (starts - gifts - redirects.keys()))}")
+    for a in gifts:
+        parts = list(tokens(built, a))
+        if b"".join(raw for _, raw in parts) != ins.encode_dialogue(" {05C8A100} is now yours.|") + b"\0":
+            raise RuntimeError(f"split gift broken at {a:06X}")
+    # Scan independently of the script inventory. Bank-leading rows may
+    # start at the bank ID, so compare the actual in-place text too.
+    candidates = list(maps.audit(source, built, set()))
+    if candidates:
+        raise RuntimeError(f"remaining map text: {len(candidates)}, first {candidates[0]}")
+    return "53 messages, 35 map pairs, 211 records"
+
+
 def t_expanded_redirects():
     """Follow every production redirect, including the first stream after a bank rollover."""
     import dialogue_case
@@ -1505,9 +1538,18 @@ def menu_edits():
         uploads[word(at)] = shown
         at += 4
     font = label_tiles.Font(vwf.font_tables(vwf.font.MENU))
+    if {p["name"] for p in menu_labels.PAGES} != menu_labels.RESERVED.keys():
+        raise RuntimeError("review dynamic tile reservations for every label page")
     for page in menu_labels.PAGES:
         end = 0x4000 + label_tiles.glyph_list(rom, page["list"])[1] % 0x4000
         shown = uploads[end]
+        for low, high in menu_labels.RESERVED[page["name"]]:
+            collisions = shown.keys() & set(range(low, high + 1))
+            if collisions:
+                raise RuntimeError(f"{page['name']}: picture uses reserved tile {min(collisions):02X}")
+        if page["name"] == "shop" and (shown.get(0x7A) != bytes(16) or
+                any(rom[i:i+2] != b"\x3e\x7a" for i in (0x22410, 0x22559))):
+            raise RuntimeError("shop price padding is no longer blank")
         # Fixed pictures must survive the game's later name uploads. The price
         # and CP loops also refer directly to the original dot in each list.
         if page["name"] in ("tailor", "costume change"):
@@ -1666,7 +1708,7 @@ def t_arcana_reward_starts():
     starts = (0x64690, 0x64FD5, 0x65C3F, 0x6647B, 0x6700D,
               0x6CC2E, 0x6D768, 0x6E610, 0x6FCE2,
               0x71293, 0x72158, 0x73838,
-              0x7B0AE, 0x7BDDA, 0xABE09)
+              0x7765D, 0x7B0AE, 0x7BDDA, 0xA3E07, 0xABE09)
     original = ins.ROM.read_bytes()
     built = (ROOT / "build" / "topnd_en_vwf.gbc").read_bytes()
     extracts = ins.extracted_japanese()
@@ -1682,7 +1724,8 @@ def t_arcana_reward_starts():
             raise RuntimeError(f"Arcana prefix mistaken for a pointer table at {addr:#x}")
         if not extracts.get(addr, "").startswith("アルカナカード") or addr not in rows or addr + 6 in rows:
             raise RuntimeError(f"Arcana extract or translation starts at the wrong address: {addr:#x}")
-        if built[addr:addr + len(english)] != english:
+        prefix = ins.encode_dialogue("Got Arcana Card|") if addr in (0x7765D, 0xA3E07) else english
+        if built[addr:addr + len(prefix)] != prefix:
             raise RuntimeError(f"Arcana reward still has an untranslated prefix at {addr:#x}")
     return f"{len(starts)} complete Arcana reward messages"
 
@@ -1728,6 +1771,7 @@ def main():
     check("personality insertion labels are English", t_personality_labels)
     check("Arcana rewards begin in English", t_arcana_reward_starts)
     check("expanded dialogue redirects", t_expanded_redirects)
+    check("map dialogue coverage", t_map_coverage)
     check("dialogue comma keeps its tail", t_dialogue_tails)
     check("VWF dispatch restores WRAM bank 1 before EI", t_vwf_wram_bank_order)
     check("small letters only where the new font draws", t_dialogue_case)

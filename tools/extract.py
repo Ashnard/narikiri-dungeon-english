@@ -23,6 +23,9 @@ import charmap_solved as cs  # noqa: E402
 ROM = ROOT / "rom" / "Tales of Phantasia - Narikiri Dungeon (Japan).gbc"
 SCRIPT = ROOT / "script"
 TEXT_BANKS = list(cs.TEXT_BANKS)
+# Confirmed map operands. Short reactions and casual speech can fail the
+# kana-density or prose tests. The two gift prefixes end inside 05 C8 A1 00.
+MAP_EXCEPTIONS = {0x069C5A, 0x069F2C, 0x083959, 0x085214, 0x085D1F, 0x0777BB, 0x0A3F2B}
 
 
 def is_text(run):
@@ -65,7 +68,9 @@ def bank_strings(data, bank):
                     extra = cs.data_prefix_length(start + shift)
                     address = start + shift + extra
                     body = bytes(run[shift + extra:])
-                    if is_text(body):
+                    if address in MAP_EXCEPTIONS:
+                        out.append((address, body))
+                    elif is_text(body):
                         # banks 35 and 42 are graphics with a prose island: require a real sentence there
                         if not (cs.needs_prose(address) and not cs.is_prose(body)):
                             out.append((address, body))

@@ -1327,3 +1327,62 @@ MIXED_ENTRIES.update(SIDE_ENTRIES)
 MIXED_ENTRIES.update(EARLY)
 MIXED_ENTRIES.update(MIDDLE)
 MIXED_ENTRIES.update(LATE)
+
+# Map entries missed by the region and prose filters. Both gift messages
+# keep their original 05 C8 A1 00 operands in the split-item path.
+MIXED_ENTRIES.update({
+    0x069C5A: "Zero",
+    0x069F2C: "...???|Huh? Did you just say something?|",
+    0x077427: "{03D9}Earth Cave:{01}Entrance",
+    0x07765D: "Got an Arcana Card!|Arcana 0: The Fool|",
+    0x077681: "What's up? Did you come to see me?|Hmm... The heart of earth? "
+              "It's being thankful!|Here, I'll send you back outside!|",
+    0x0776C5: "It's a rock. You're stuck between it and a hard place.",
+    0x0776DC: "The door is shut.",
+    0x0776EA: "What? Wanna fight!?|No way am I losing to someone who relies on a costume!|",
+    0x077714: "You got the stolen oak box back!|",
+    0x077730: "Running away!?|No way am I losing to someone who relies on a costume!|"
+              "Come fight me as your real self!",
+    0x077767: "There was a scroll inside.|A recipe for Oracle:|Artist + Magician.",
+    0x081F4D: "Hey! Cless is back!|",
+    0x083959: "Ukyu? Ukyu?|???????|",
+    0x085214: "ROAR!!!", 0x085D1F: "ROAR!!!",
+    0x0A3C2C: "{03D9}Devil's Tower:{01}Entrance",
+    0x0A3C39: "{03D9}Devil's Tower:{01}Preparation room",
+    0x0A3C48: "{03D9}Changing Room", 0x0A3C50: "{03D9}Rest Area",
+    0x0A3C5A: "{03D9}Devil's Tower:{01}Final floor",
+    0x0A3C6D: "{03D9}Open the save menu?", 0x0A3C7F: "{03D9}Leave the dungeon?",
+    0x0A3C96: "Keh heh heh!|The name's Gremlin Lair!|A Spirit Trial, huh? What a pain...|"
+              "Well, I guess I'll teach you about the evil in your heart!|"
+              "Huh!? You'd rather skip it?|Too bad! Rules are rules! Here goes!|",
+    0x0A3D23: "Ugh, what a pain... Here goes!|",
+    0x0A3D3D: "Having a wicked side doesn't make you evil.|"
+              "If you couldn't tell what was wrong...|how would you know what was right? See?|"
+              "Good and evil are two sides of the same coin.|What matters is how you act.|"
+              "Me, I'm rooting for evil! Keh heh heh!|",
+    0x0A3DDE: "A Dark side has awakened in {04D9}!|",
+    0x0A3DF2: "A Mean side has awakened in {04DA}!|",
+    0x0A3E07: "Got an Arcana Card!|Arcana 16: The Tower|",
+    0x0A3E2D: "Keh heh heh! Got time to kill, huh?|Or do you want to give in to your wicked side?|",
+    0x0A3E5C: "Go on, get lost... Keh heh heh!",
+    0x0A3E6C: "It's a statue of a demon called a gargoyle.",
+    0x0A3E89: "The door is shut.",
+    0x0A3E97: "Something appeared in the blank mirror!|You can see what's on the other side of the door!|",
+    0x0A3EC6: "The door was an illusion!|",
+    0x0A3ED5: "There was a scroll inside.|A recipe for Fisher:|Chef + Hunter.",
+})
+
+for ending, addresses in (
+    ("bunny", (0x077799, 0x0777AE, 0x0777D0, 0x0777FD, 0x077809, 0x07781A, 0x077842, 0x077855)),
+    ("usausa", (0x0A3F07, 0x0A3F1D, 0x0A3F40, 0x0A3F6D, 0x0A3F7A, 0x0A3F8C, 0x0A3FB4, 0x0A3FC8)),
+):
+    MIXED_ENTRIES.update(zip(addresses, (
+        "{03D9}Eek! You found me, " + ending + "!|",
+        f"Here, this is for you, {ending}!|",
+        "(To all you good children out there:|please don't put funny words|at the end of everything you say.)|",
+        f"Bye bye, {ending}!|",
+        f"Ohh, that was scary, {ending}...|",
+        "{04D9} and {04DA}...|were beaten... by Usapyon, of all things...|",
+        f"Eek! Me run away, too, {ending}!",
+        f"Eek! So scary, {ending}!|Run away, {ending}!",
+    ), strict=True))

@@ -42,6 +42,40 @@ def affinities(word, rows):
 # Tiles that only other pages use.
 FREE = range(0xD3, 0xDD)
 
+# Inclusive tile reservations for the fixed-picture allocator. These are
+# conservative envelopes around changing text and artwork, including padding.
+# They are not a claim that every slot is used simultaneously. Keep page
+# coverage explicit even for pages with only shared graphics.
+RESERVED = {
+    "pause menu": ((0x20, 0x3F), (0xE0, 0xEB)),
+    "skills": ((0x20, 0x83), (0xE0, 0xEB)),       # 39124 list, 393E1 help
+    "equipment": ((0x20, 0x7B), (0xE0, 0xEB)),    # 22DCE five names + 22EB3 help
+    "items": ((0x20, 0x83), (0xE0, 0xEB)),        # 20DCC eight names + 20EC6 help
+    "party order": ((0x20, 0x43), (0xE0, 0xEB)),
+    "tactics": ((0x20, 0x83), (0xE0, 0xEB)),
+    "status": ((0x20, 0x77), (0xE0, 0xEB)),       # 31679 form, 31920 description
+    "memory stone save": ((0x20, 0x2B),),          # 2D784 three names
+    "load a save": ((0x76, 0x81),),                # 35DC1 three names
+    "costume book": ((0x20, 0x9C), (0xE0, 0xEB)), # 10CEE name and help buffers
+    "title": ((0x20, 0x4F),),
+    "shop": ((0x20, 0x63), (0xE0, 0xEB)),         # 224F1 four names + 22449 help
+    "sound test": ((0xE0, 0xEB),),
+    "monster data": ((0x20, 0x70),),               # 270E1, 2726B, 272D4
+    "Secret Memo": ((0x20, 0xCF),),
+    "tailor": ((0x20, 0x4F), (0x60, 0x8C), (0xE0, 0xEB)),
+    "link trade": ((0x20, 0x5F), (0x90, 0xB1)),   # 2E152, 2E096, 2DF89, 2DFE4
+    "game suspended": ((0xE0, 0xEB),),
+    "form change": ((0x20, 0x77), (0xE0, 0xEB)),
+    "costume change": ((0x20, 0x56), (0x58, 0x8D), (0x90, 0x96), (0x98, 0xA2), (0xE0, 0xEB)),
+    "tailor's order log": ((0x20, 0x91),),         # 36E66 twelve names + 36E0B help
+    "printer": ((0x23, 0x2A),),                    # 3561E, 356E8
+    "Tower of Druaga": ((0x20, 0x2F),),            # 36A6F sixteen cells
+    "name entry": ((0x20, 0x53),),
+    "battle result": ((0x57, 0x6E), (0x77, 0x8E)),
+    "personality result": ((0x20, 0x2A),),         # 2EB21 copies B0 bytes to 9200
+    "personality result, girl": ((0x20, 0x2A),),
+}
+
 PAGES = [
     {"name": "pause menu", "list": 0x11661, "extra": FREE, "labels": [
         (0x115DA, 4, "Food"), (0x115E3, 4, "Gald"),
