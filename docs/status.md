@@ -13,6 +13,11 @@ that is no longer in the repository; the comment itself holds what still matters
 
 `main` is the only development branch.
 
+## Pre-RC9 review
+
+The [map text audit](re/pre-rc9-review.md) found 53 untranslated entries in five known banks after the
+issue 2 fixes. Earth Cave and Devil's Tower account for 47. These are still open. No RC9 snapshot yet.
+
 ## Local fixes since RC8 for [issue 2](https://github.com/Ashnard/narikiri-dungeon-english/issues/2)
 
 RC7 and RC8 share all four causes. The working builds for base, QOL and QOL Plus pass the PyBoy
