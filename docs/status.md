@@ -13,24 +13,22 @@ that is no longer in the repository; the comment itself holds what still matters
 
 `main` is the only development branch.
 
-## Open findings from [issue 2](https://github.com/Ashnard/narikiri-dungeon-english/issues/2)
+## Local fixes since RC8 for [issue 2](https://github.com/Ashnard/narikiri-dungeon-english/issues/2)
 
-RC7 and RC8 share all four causes across base, QOL and QOL Plus. Verified against the ROM routines, decoded
-page uploads and reporter's pixels. No live emulator replay or fixes yet.
+RC7 and RC8 share all four causes. The working builds for base, QOL and QOL Plus pass the PyBoy
+pixel checks in `tools/research/issue2_qa.py`. Run it after building both main and addons. It uses
+`tests/costume-menu-bug/test_save.sav` from the parent workspace for cold boots, calls the menu routines
+with staged lists, and feeds the entrance pointer to `work/vwf/control_prefix_entry.state` in the dialogue
+dispatcher. Screens are under `work/qa/issue2/`. This tests rendering without walking to Water Cave.
 
-- **Water Cave**. The zero-delimited run starts at `0x87CED`, outside bank 33's second text range.
-  `tools/extract.py` rejects the run before reaching `03 D9` at `0x87D07`. Extract from that boundary,
-  preserving the preceding data. The kana start at `0x87D09`. Test both entrance and prep room.
+- **Water Cave**. Extraction now includes the run at `0x87CED` and skips its 26-byte data prefix.
+  The redirect at `0x87D07` displays Water Cave and Entrance on separate lines.
 - **Cloth Change**. `0x21C6E` starts six list names at tile `58`. The bank 9 lookup at `0x27AE0` returns
-  a nine-tile field even though the row maps eight. Row six starts at `85`. The header at `0x12974` maps
-  `85 86 00 87 88 89` for Off and Book, inserting a blank into the overwritten name. Test six entries
-  with Scholar (ID `1C`) last and check Wear/On too. Reserve `58–8D` for the list.
-- **Cloth Making**. `0x30B89` fills up to the first price digit with tile `AB`, originally Japanese
-  `・`. The bold page now assigns it to the first tile of Have (`0x12558`). Give the loop a dedicated
-  separator or blank. Check two-digit and longer prices.
-- **Make/Back**. `0x3042D` prints the preview into `82–89`. Fire Mage padding clears `88 89` of
-  `88 89 8D` at `0x12561`, leaving the final e. Keep preview tiles out of the fixed label pool
-  in `script/menu_labels.py`. Check Make what?, Make/Back and both child selectors after returning.
+  a nine-tile field even though the row maps eight. The header avoids `58–8D` so Scholar in slot six
+  leaves Wear, On, Off and Book intact.
+- **Cloth Making**. The price loop at `0x30B89` retains its dot at `AB`. The costume list keeps `DA` too.
+- **Make/Back**. Fixed labels avoid the material and preview tiles through `89`. The Fire Mage
+  preview now preserves Make, and returning restores Make what? and dotted prices.
 
 ## New in RC8
 

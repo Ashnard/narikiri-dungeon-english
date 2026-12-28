@@ -231,7 +231,7 @@ TEXT_REGIONS = {
     # Bank 33 has TWO text areas. Dialogue ends at 0x86B13; from 0x86B14 it is code and data (`21 02 02 D4 03…`), and a
     # second block of menu, trial and recipe text runs at 0x87D07-0x87FFF. One range per bank either exposed 89 rows of
     # code or hid the second block entirely.
-    33: ((0x084000, 0x086B13), (0x087D07, 0x087FFF)),
+    33: ((0x084000, 0x086B13), (0x087CED, 0x087FFF)),  # include the entrance run's DATA_PREFIX
     # Bank 38's text ends at 0x998D0. From 0x998D1 it is a 4-byte-record pointer table (0x10C7, 0x10D5, 0x10D9
     # ascending) followed by SM83 code (0x9A593 = LD (0xC808),A / LD A,(C000)), with the longest 0x00-free run being
     # 1181 bytes. All 69 extracted rows there were data, and the extract carried the same tail,
@@ -322,6 +322,7 @@ DATA_PREFIX = {
     0x065BA3: 3,    # six map records point to 065BA6, past 70 03 F0
     0x0663BD: 3,    # six map records point to 0663C0, past 76 03 F0
     0x066C4F: 20,   # six map records point to 066C63, past the graphics/data record
+    0x087CED: 26,   # Water Cave entrance starts at 087D07, immediately after the event data
     0x09AC0D: 18,   # `2f` + 17 record bytes, then `ここは、マーテルのへや です。` + 0x02 + 0x00
 }
 

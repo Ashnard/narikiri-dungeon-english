@@ -112,7 +112,10 @@ PAGES = [
     {"name": "Secret Memo", "list": 0x12440, "keep": [(0x12433, 10)], "labels": [
         (0x123A4, 6, "Quests"), *runs((0x1242E, 3, "No."), (0x1243D, 2, "OK"))]},
     # Some lines are set word by word here, because a word at the start of a tile can be shared between lines.
-    {"name": "tailor", "list": 0x12607, "extra": (*range(0x76, 0x8A), *FREE), "labels": [
+    # List names end at 4F. Description, materials and preview write 60..89.
+    # Keep AB for the price leader loop at 30B89, including after a preview.
+    {"name": "tailor", "list": 0x12607,
+     "only": (*range(0x50, 0x60), *range(0x8D, 0xAB), *range(0xAC, 0xD2), *FREE), "labels": [
         (0x125D5, 12, "Life Exp needed:"), (0x125E3, 4, ""),
         (0x12508, 2, "1st"), (0x1250A, 12, "costume"), (0x12517, 2, "2nd"), (0x12519, 12, "costume"),
         (0x1252A, 3, "Make"), (0x1252D, 12, "what?"),
@@ -136,7 +139,9 @@ PAGES = [
         (0x1282F, 4, "Change"),
         (0x128AE, 4, "Change"), (0x128B3, 3, "Back"),
         *runs((0x12915, 4, "Atk"), (0x1291A, 4, "Def"), (0x1291F, 4, "Int"), (0x12924, 4, "Agi"), (0x1293B, 7, "Form Lv"))]},
-    {"name": "costume change", "list": 0x12AD4, "extra": range(0x80, 0x90), "labels": [
+    # Six nine-tile list fields use 58..8D. Leave DA to the dot loop at 21D23.
+    {"name": "costume change", "list": 0x12AD4, "blank": 0,
+     "only": (0x57, 0x8E, 0x8F, 0x97, *range(0xA3, 0xDA), *range(0xDB, 0xE0)), "labels": [
         (0x12976, 3, "Wear"), (0x1297F, 2, "On"), (0x12982, 2, "Off"), (0x12985, 3, "Book"),
         (0x12AA1, 12, "Life Exp needed:"), (0x12AAF, 4, ""),
         (0x12AB4, 4, "Needs"), (0x12AB8, 4, "master"), (0x12ABC, 9, "costume"),

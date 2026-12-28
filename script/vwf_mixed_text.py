@@ -957,6 +957,7 @@ MIXED_ENTRIES = {
     0x07AB5A: "{03D9}Witch Tower:{01}Final floor",
     0x07BB6B: "{03D9}Wind Valley:{01}Entrance", 0x07BB78: "{03D9}Wind Valley:{01}Preparation room",
     0x07BB99: "{03D9}Wind Valley:{01}Final floor",
+    0x087D07: "{03D9}Water Cave:{01}Entrance",
     0x087D16: "{03D9}Water Cave:{01}Preparation room", 0x087D39: "{03D9}Water Cave:{01}Final floor",
     0x0ABCD3: "{03D9}Fire Cave:{01}Entrance", 0x0ABCE3: "{03D9}Fire Cave:{01}Preparation room",
     0x0ABD07: "{03D9}Fire Cave:{01}Final floor",

@@ -1360,6 +1360,8 @@ def t_expanded_redirects():
         seen.add(address)
     if seen != set(ENTRIES):
         raise RuntimeError("missing expanded redirects")
+    if 0x087D07 not in seen:
+        raise RuntimeError("Water Cave entrance is missing from the dialogue redirects")
     for bank in banks:
         if rom[bank * 0x4000] != bank:
             raise RuntimeError(f"bank {bank:02X} does not start with its own id, so inserted names can break (D55)")
@@ -1506,6 +1508,16 @@ def menu_edits():
     for page in menu_labels.PAGES:
         end = 0x4000 + label_tiles.glyph_list(rom, page["list"])[1] % 0x4000
         shown = uploads[end]
+        # Fixed pictures must survive the game's later name uploads. The price
+        # and CP loops also refer directly to the original dot in each list.
+        if page["name"] in ("tailor", "costume change"):
+            if page["name"] == "tailor":
+                dynamic, dot = range(0x60, 0x8A), 0xAB
+            else:
+                dynamic, dot = range(0x58, 0x8E), 0xDA
+            original, _ = label_tiles.glyph_list(rom, page["list"])
+            if original.get(dot) != 0xA5 or dot in shown or set(dynamic).intersection(shown):
+                raise RuntimeError(f"{page['name']}: label tiles conflict with names or the dot separator")
         for at, cells, text, option in ((*label, None)[:4] for label in page["labels"]):
             right = text.startswith(">")
             text = text.lstrip(">")
