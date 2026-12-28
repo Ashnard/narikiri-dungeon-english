@@ -695,7 +695,9 @@ def prepare_full_translation(image: bytearray, source: bytes) -> tuple[bytearray
     # costume_names.py and menu_names.py repack these strings; the translation rows only document the original slots.
     import costume_names
     import menu_names
+    import packed_labels
     repacked_name_rows = costume_names.string_addresses(source) | set(range(*menu_names.OLD_TRAITS))
+    repacked_name_rows.update(old for _, _, group in packed_labels.GROUPS for old, _ in group)
     # These records carry a two-byte type prefix ("1 " / "2 "), while the
     # SKL screen also addresses their English body directly at +2. The manual
     # translation intentionally writes that body so both readers get the same

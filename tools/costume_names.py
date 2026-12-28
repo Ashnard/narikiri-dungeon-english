@@ -37,7 +37,7 @@ NAMES = {
     "ちょうきょうし": "TRAINER", "まものつかい": "TAMER", "ドラゴンナイト": "DRAGOON", "しにがみ": "REAPER",
     "あそびにん": "IDLER", "ギャンブラー": "GAMBLER", "やくしゃ": "ACTOR", "てじなし": "JUGGLER",
     "さすらいけんし": "WANDERER", "りょうりにん": "CHEF", "りょうし": "FISHER", "かじや": "SMITH",
-    "えかき": "ARTIST", "おうじさま": "PRINCE", "クレス": "CLESS", "クラース": "KLARTH", "チェスター": "CHESTER",
+    "えかき": "ARTIST", "おうじさま": "PRINCE", "クレス": "CRESS", "クラース": "CLAUS", "チェスター": "CHESTER",
     "モリスン": "MORRISON", "ダオス": "DHAOS", "パックマン": "PACMAN", "グロブダー": "GROBDA", "ピノ": "PINO",
     "クロービス": "CLOVIS", "かげきよ": "KAGEKIYO", "サンドラ": "SANDRA", "へいはち": "HEIHACHI",
     "バキュラ": "BACURA", "ギル": "GIL", "まんがか": "MANGAKA", "にんじゃがしら": "HEAD NIN", "たかのしん": "TAKANO",
@@ -45,7 +45,7 @@ NAMES = {
     "せいなるけんし": "HOLY SWD", "けんじゃ": "SAGE", "かに": "CRAB", "おどりこ": "DANCER", "モデル": "MODEL",
     "うたひめ": "DIVA", "めがみけんし": "GODDESS", "うらないし": "ORACLE", "ふうすいし": "GEOMANT",
     "おひめさま": "PRINCESS", "ミント": "MINT", "アーチェ": "ARCHE", "すず": "SUZU", "アチャ": "ACHA",
-    "ワルキューレ": "VALKYRIE", "モモ": "MOMO", "ワンダーモモ": "W. MOMO", "ながせれいこ": "NAGASE", "カイ": "KAI",
+    "ワルキューレ": "VALKYRIE", "モモ": "MOMO", "ワンダーモモ": "W. MOMO", "ながせれいこ": "NAGASE", "カイ": "KI",
     "ソーサリス": "SORCRESS", "ウィッチ": "WITCH", "ギャル": "GAL", "のいちご": "NOICHIGO",
 }
 

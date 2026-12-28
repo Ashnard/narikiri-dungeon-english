@@ -1024,7 +1024,7 @@ for _at, _jp, _label in (
     (0x12568, "0e1ff2a2ad99ae9aafb0b19daea1a2", ":CAN WEAR NOW"),
     (0x12577, "0e1ff3a196ae9aafb0b19daea19091", ":NOT READY"),
     (0x12586, "0e1fb2b3b4b5b6b7b1a5f9a19091b8", ":WRONG SIZE"),
-    (0x12595, "05b9bab49bbb", "ARTS"),
+    (0x12595, "05b9bab49bbb", "SKILL"),
     (0x1259b, "04afbcbdae", "ATK"),
     (0x125a0, "04bebcbfa6", "DEF"),
     (0x125a5, "04c0a0a693", "INT"),
@@ -1195,19 +1195,19 @@ def _result_row(text):
 
 
 _RESULT_MALE = (
-    ("05 00 00 2B 2C 2D", "KIND"),
+    ("05 00 00 2B 2C 2D", "TRUE"),
     ("05 2E 2F 30 31 32", "FUNNY"),
-    ("05 00 33 34 35 36", "EAGER"),
+    ("05 00 33 34 35 36", "FIERY"),
     ("05 00 00 37 38 39", "DARK"),
-    ("05 2D 3A 3B 3C 3D", "CARE"),
+    ("05 2D 3A 3B 3C 3D", "KIND"),
     ("05 00 3A 3E 3F 31", "KEEN"),
 )
 _RESULT_FEMALE = (
-    ("05 00 00 2B 2C 2D", "KIND"),
+    ("05 00 00 2B 2C 2D", "TRUE"),
     ("05 00 2D 40 41 42", "PLAY"),
     ("05 00 2D 3B 43 35", "CHARM"),
     ("05 00 3B 44 45 46", "MEAN"),
-    ("05 00 3B 47 45 3D", "GRACE"),
+    ("05 00 3B 47 45 3D", "CARE"),
     ("05 00 3A 3E 3F 31", "KEEN"),
 )
 _RESULT_LATE = (

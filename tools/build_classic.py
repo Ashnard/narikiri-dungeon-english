@@ -118,6 +118,8 @@ def main():
     quest_memo.apply(image, insert.encode, insert.ROM.read_bytes())
     import tactics
     tactics.apply(image, insert.encode)
+    import packed_labels
+    packed_labels.apply(image, insert.encode)
     insert.fix_checksum(image)
     out.write_bytes(bytes(image))
 

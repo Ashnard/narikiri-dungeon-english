@@ -2,8 +2,31 @@
 
 Binding for all translation and review work. Propose additions in an issue before changing a term here.
 
+## RC8 decisions
+
+These supersede conflicting names and limits in the historical notes below. For returning characters follow the
+[English GBA dialogue](https://gamefaqs.gamespot.com/gba/582247-tales-of-phantasia/faqs/47705) and
+[Bandai Namco's spelling of Cress](https://www.bandainamcoent.com/news/tales-of-30th-anniversary-interview-with-kosuke-fujishima).
+
+| Japanese | RC8 |
+|---|---|
+| クレス / クラース / ミラルド | Cress Albane (Cress), Claus, Milard |
+| トーティス / ミッドガルズ | Toltus, Midgards |
+| アスカ / イフリート | Aska, Efreet |
+| リリス＝エルロン | Lilith Aileron |
+| ギル / カイ | Gil and Ki, as in [The Tower of Druaga](https://www.nintendo.com/en-gb/Games/Arcade/The-Tower-of-Druaga--279943.html) |
+| まじんけん / こがはざん / ほうおうてんく | Demon Fang, Tiger Blade, Rising Phoenix |
+| ダオス | Dhaos, including Dhaos Attack, Laser and Beam |
+| ねっけつ / おいろけ | Fiery and Allure are traits. Charming is a resulting personality. |
+| おとめ / ギャル / はっぽうびじん | Maiden is a personality, Gal is a costume, Pleaser is a personality. |
+| だいしょうにん / りょうし / かくとうけんし | Tycoon, Fisher, Brawler. Preserve these names in all hints. |
+
+Keep Dio, Mel and Klue. The four-letter pet name is a project nickname. Use Key items, Skills and Request.
+Use the Great Tree Kharlan and the Great Harvest. RC8 dialogue overrides live in script/rc8_early.py,
+script/rc8_middle.py and script/rc8_late.py. They use mixed case and allow apostrophes.
+
 Sources, in order of authority:
-1. Official Tales of Phantasia material (the SNES/PS1 English release, Bandai Namco spelling) for anything that
+1. Official Tales of Phantasia material (the English GBA release, Bandai Namco spelling) for anything that
    already has an official English name.
 2. Our own translation of the Japanese text.
 3. *Never* the 2002 GameFAQs menu guide (`ND1 Walkthrough.htm`) as a source of prose - it is a cross-check only (D2).
@@ -47,7 +70,7 @@ page with it to continue a sentence; end the sentence and start a new one.
 | Dhaos, Pluto, the masked man | **formal**: proud and threatening; never slangy |
 | Gnome, Volt, Shadow | the exceptions among the spirits: Gnome a boisterous kid, Volt buzzing with his words in capitals in brackets, Shadow broken words (`I, name, Shadow.`); Undine says "thee" and "ye" |
 | Suzu | **formal**: short, reserved |
-| Arche; Chester; Klarth | bubbly, stretched words; rough but caring; dry, exact scholar |
+| Arche; Chester; Claus | bubbly, stretched words; rough but caring; dry, exact scholar |
 | Shy tailor | hesitant, many "um..." and pauses |
 | Rabbits, frogs, the merchant | the tic (`pyon`, `usausa`, `croak`, `zamasu`) in every line that has it in Japanese |
 
@@ -202,21 +225,21 @@ nouns. The ones our text uses:
 | カーラーンの大樹 | KHARLAN TREE | Kharlan Tree | |
 | ミッドガルズ | MIDGARD | (not named in the article) | was MIDGALDS; the user's ruling (D33) fixed the shared spelling |
 
-## Wiki cross-check: characters, terms and what changed (2026-11-15)
+## Historical wiki cross-check (superseded by RC8)
 
 Source: <https://aselia.fandom.com/wiki/Tales_of_Phantasia:_Narikiri_Dungeon>.
 
 | JP | Ours | Wiki | Ruling |
 |---|---|---|---|
 | クルール | KLUE | Couleur | **Keep KLUE.** The name-entry screen's field is 4 characters; Couleur is 7 and cannot be typed. KLUE is the 4-character display name; the full name is recorded here. Changing the ROM would also desync the player's saved name. |
-| クレス | CLESS | Cress Albane | **Keep CLESS.** The official Tales of Phantasia English release spells it Cless (series names win, D5); the wiki's Cress is a variant. |
+| クレス | CLESS | Cress Albane | The earlier rationale was incorrect. RC8 uses Cress. |
 | バンディ | BANDI | Bandi | **Changed** BANDY -> BANDI in the Meltia/Dios/GENERAL lines. |
 | パレス・セダム / パレス・グドラ | PALACE SEDAM / PALACE GUDORA | Palace Gudora | **Changed** PALESSEDAM/PALESGUDRA; パレス is "Palace", not "Paless". |
 | ユグドラシル | YGGDRASILL | Yggdrasill | **Changed** the one-L spelling in the two dialogue lines and the manual note. |
 | 魔科学 | MAGITECH | magitechnology | **Changed** MAGIC SCIENCE -> MAGITECH; the wiki's full word does not fit the fixed columns, and MAGITECH is the recognised short form. |
 | ノルン / ディオス / メルティア / アーチェ / ミント / チェスター / クラース / すず / ダオス | NORN / DIOS / MELTIA / ARCHE / MINT / CHESTER / **KLARTH** / SUZU / DHAOS | same | **Changed** CLAUS -> KLARTH (D33). `08246E` uses `KLART` because the 29-byte slot cannot take the H; every other row spells KLARTH. |
 
-## Name-consistency sweep (review 2026-11-11, D33)
+## Historical name-consistency sweep (D33, superseded by RC8)
 
 One spelling per unique name. These were the variants the review found in the corpus:
 

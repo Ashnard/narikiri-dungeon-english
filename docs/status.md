@@ -7,11 +7,30 @@ that is no longer in the repository; the comment itself holds what still matters
 
 | | |
 | --- | --- |
-| Release candidate | RC7 snapshot `build/topnd_en_rc7.gbc`, ROM SHA-1 `75cf839ed3c8ecd741ea0fcdbe1482ad74602fdb`; patch `dist/Narikiri Dungeon GBC English RC7.bps` (327,330 B, SHA-1 `f3de9cd57da541385427711504350d606955c12b`); release notes are on the [releases page](../../../releases) |
-| Addon | QOL and QOL Plus for RC7 - [guide](qol-addon.md) |
-| Checks | `tools/check.py` 57/57; dialogue audit 0 fallback pages, 0 row overflows; audio gap probe 0 silent frames (RC6: 25) |
+| Local release candidate | RC8 snapshot `build/topnd_en_rc8.gbc`, ROM SHA-1 `0442e2728b95c12a9e871768c64883ffe9003f8a`. Patch `dist/Narikiri Dungeon GBC English RC8.bps` (327,399 B, SHA-1 `84dc3eafa2f45546e6543c0f3af4871e023123e7`). |
+| Addon | QOL and QOL Plus for RC8 - [guide](qol-addon.md) |
+| Checks | 58/58 passed. No dialogue fallback pages or row overflows. No silent frames in the six-page audio probe. |
 
 `main` is the only development branch.
+
+## New in RC8
+
+The English and terminology reviews changed 163 redirected dialogue entries compared with RC7, including 91 explicit
+rewrites. See [the glossary](../glossary.md) for spelling decisions. Request 24 now names the Tycoon, the Tower
+uses Ki, and the personality tutorial distinguishes Allure from Charming and Maiden from the Gal costume.
+The compact bars use Open, Fun, Keen, Play, Care and Pal for Honest, Funny, Curious, Playful, Caring and Friendly.
+
+- **Fixed the questions the first RC8 pass left open.** House directions now read `Head up to reach Martel's room` and
+  `Head down to leave the house`; the personality tutorial reads `Fighting as a Healer raises Kind for boys and Caring
+  for girls` and `Fighting as a Magician raises Dark for boys and Mean for girls`; the escape result label is `Fled`
+  (was `Duel`); and the floating miss graphic is redrawn in English (`tools/packed_labels.py`, BG tiles `0x11`/`0x12`),
+  fixing issue #1. Screenshot: [10_miss.png](screenshots/rc8/10_miss.png).
+- The main patch and both addons round-trip to their respective ROMs. All three builds booted in PyBoy. The 22-page
+  opening is tile-identical on RC8, QOL and QOL Plus and in original Game Boy mode; the eight QA routes have 18
+  non-battle checkpoints pixel-identical to RC8. On both addons the Arche battle ran to its end with the item menu
+  opened on the way and the CPU returned to normal speed; QOL Plus doubled the rewards (200 EXP, 28 CP, 152 GALD
+  against 100, 18, 76) and the encounter roll (36 to 72 steps). On original Game Boy a battle also finishes on both
+  addons. These are targeted tests, not a full playthrough.
 
 ## New in RC7
 
@@ -103,7 +122,7 @@ that is no longer in the repository; the comment itself holds what still matters
 - A full playthrough; real hardware; boss battles with the QOL addon.
 - The floor-item name in a dungeon menu, which moved up one pixel with the dialogue text in RC3, has not been seen on screen.
 - Tailor orders with materials, link trade with a partner, printer errors, the Tower of Druaga pages and the battle result
-  screen in the small font. `check.py` proves their labels and text statically. A battle on QOL Plus.
+  screen in the small font. `check.py` proves their labels and text statically.
 - Quest routes through save and reload, the concert, and natural Scout Orb encounters.
 
 ## Tooling gap

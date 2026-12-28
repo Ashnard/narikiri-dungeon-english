@@ -490,6 +490,8 @@ def t_menu_applied():
     quest_memo.apply(expected, ins.encode, ins.ROM.read_bytes())
     import tactics
     tactics.apply(expected, ins.encode)
+    import packed_labels
+    packed_labels.apply(expected, ins.encode)
     ins.fix_checksum(expected)
     built = (ROOT / "build" / "topnd_en.gbc").read_bytes()
     if bytes(expected) != built:
@@ -694,7 +696,7 @@ BATTLE_EFFECT_LABELS = {
     0x13E12D: ("TP", "SINGLE"),
     0x13E137: ("TP", "ALL"),
     0x13E155: ("TP", "ENEMY"),
-    0x13E15F: ("TP", "ALL"),
+    0x13E15F: ("TP", "FOES"),
     0x13E169: ("TP", "NEARBY"),
     0x13E173: ("TP", "FAR"),
 }
@@ -1186,9 +1188,45 @@ def t_personality_labels():
     return "18 full English insertion labels, including the first HONEST entry"
 
 
+def t_rc8_text():
+    """Check actual RC8 labels, including overlapping records and shared dialogue."""
+    import dialogue_case
+    import packed_labels
+    import rc8_early
+    import rc8_middle
+    import rc8_late
+
+    rom = (ROOT / "build" / "topnd_en_vwf.gbc").read_bytes()
+    lines = dialogue_case.redirected({row[2]: row[4] for row in ins.load_translations()})
+    revisions = rc8_early.ENTRIES | rc8_middle.ENTRIES | rc8_late.ENTRIES
+    if rom[0x13E00A:0x13E00F] != b"Fled\0":
+        raise RuntimeError("Wrong escape result")
+    if "Head up to reach Martel's room." not in lines[0x09C307]:
+        raise RuntimeError("Wrong house directions")
+    for address, text in revisions.items():
+        if lines.get(address) != text or ins.encode_dialogue(text) not in rom:
+            raise RuntimeError(f"missing reviewed dialogue at {address:06X}")
+    for table, end, group in packed_labels.GROUPS:
+        for index, (_, label) in enumerate(group):
+            site = table + index * 2
+            target = (site & ~0x3FFF) - 0x4000 + int.from_bytes(rom[site:site+2], "little")
+            if not group[0][0] <= target < end or rom[target:rom.index(0, target, end)].upper() != ins.encode(label):
+                raise RuntimeError(f"wrong RC8 pointer for {label} at {site:06X}")
+    for site, label in ((0x14640, "Fiery"), (0x146EF, "Allure"), (0x146F7, "Charming"),
+                        (0x1470B, "Maiden"), (0x1470D, "Pleaser")):
+        target = 0x10000 + int.from_bytes(rom[site:site+2], "little")
+        if not rom.startswith(label.encode("ascii") + b"\0", target):
+            raise RuntimeError(f"wrong personality label at {site:06X}, expected {label}")
+    for label in ("Dhaos Attack", "Dhaos Laser", "Dhaos Beam", "Tiger Blade", "Demon Fang",
+                  "Rising Phoenix", "Thunder Punch", "Efreet"):
+        if label.encode("ascii") + b"\0" not in rom[0x1F8000:0x1FA000]:
+            raise RuntimeError(f"missing battle name {label}")
+    return f"{len(revisions)} reviewed entries, repacked titles, trait and battle labels"
+
+
 def t_tactics():
     import tactics
-    labels = ("USE ARTS", "NO ART", "HEAL HP", "MIXED", "AIM FAR", "GUARD")
+    labels = ("SKILLS", "ATTACK", "HEAL HP", "MIXED", "AIM FAR", "GUARD")
     for name in ("topnd_en.gbc", "topnd_en_vwf.gbc"):
         rom = menu_image(name)
         if rom[0x13DFB0:0x13DFB7] != b"WHO?  \0":
@@ -1690,6 +1728,7 @@ def main():
     check("Secret Memo heading and locations", t_secret_memo)
     check("inventory help fits one line", t_inventory_help)
     check("tactics labels and help panel", t_tactics)
+    check("RC8 reviewed dialogue and labels", t_rc8_text)
     check("personality result labels are English", t_personality_result_labels)
     check("postvictory choice prompts are complete", t_postvictory_choice_prompts)
     check("overlapping translations are consistent", t_translation_overlaps)

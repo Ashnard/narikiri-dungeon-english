@@ -126,7 +126,7 @@
 こおりのやいば	ICE BLADE
 めったぎり	RANDOM SLASH
 うらみのまなこ	EVIL EYE
-ダオスアタック	DAOS ATTACK
+ダオスアタック	DHAOS ATTACK
 おーっす	YO
 あんこくけん	DARK SWORD
 ガーディアン	GUARDIAN
@@ -162,9 +162,9 @@
 ヒール	HEAL
 レイズデッド	RAISE DEAD
 リザレクション	RESURRECTION
-まじんけん	DEMON SWORD
+まじんけん	DEMON FANG
 あきさざめ	AUTUMN DEW
-こがはざん	FANG BREAK
+こがはざん	TIGER BLADE
 しんくうはざん	VOID SLASH
 ぐれんけん	CRIMSON BLADE
 せんくうれつは	SKY SPLITTER
@@ -175,7 +175,7 @@
 ししせんこう	LION ROAR
 じゅうしょうらい	FOCUS
 しゅうきほう	CHI HEAL
-ほうおうてんく	PHOENIX RISE
+ほうおうてんく	RISING PHOENIX
 ばくらいじん	BOLT MINE
 てんしょうよく	SKY WING
 つっぱり	SHOVE
@@ -240,8 +240,8 @@
 さみだれ	DRIZZLE
 しらぬい	SEA FIRE
 じばく	SELF BOMB
-ダオスレーザー	DAOS LASER
-ダオスビーム	DAOS BEAM
+ダオスレーザー	DHAOS LASER
+ダオスビーム	DHAOS BEAM
 テトラスペル	TETRA SPELL
 テトラアサルト	TETRA ASSAULT
 すりぬけ	SLIP
@@ -285,7 +285,7 @@ W・タイフーン	W TYPHOON
 あやしいスター	ODD STAR
 とんでけカッター	FLY CUTTER
 サメアタック	SHARK ATTACK
-イフリート	IFRIT
+イフリート	EFREET
 ウンディーネ	UNDINE
 ノーム	GNOME
 バーニンアタック	BURN ATTACK
@@ -319,7 +319,7 @@ W・タイフーン	W TYPHOON
 ジャンプげり	JUMP KICK
 ほしだま	STAR ORB
 サンダーソード	THUNDERSWORD
-闇女らいじんけん	DARK THUNDER
+闇女らいじんけん	THUNDER PUNCH
 ゆうばく	BLAST
 ガントレット	GAUNTLET
 ハイパーシールド	HYPER SHIELD
@@ -550,7 +550,7 @@ Bドラゴン	B DRAGN
 こだいへいき	ANCIENT
 ウサぴょん	USAPYON
 シルフ	SYLPH
-イフリート	IFRIT
+イフリート	EFREET
 ウンディーネ	UNDINE
 ノーム	GNOME
 マクスウェル	MAXWELL

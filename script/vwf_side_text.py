@@ -16,8 +16,8 @@ SIDE_ENTRIES = {
     0x064103: "Now then, start!|",
     0x064125: ".|Take a look at it!|And remember... it is too late to be sorry afterwards.|",
     0x064144: "{03D9}A chest with a floor item appeared.|",
-    0x064162: "My name is Druaga!|Come to me in the costumes of Gil and Kai!",
-    0x064188: "The costumes of Gil and Kai began to shine.",
+    0x064162: "My name is Druaga!|Come to me in the costumes of Gil and Ki!",
+    0x064188: "The costumes of Gil and Ki began to shine.",
     0x0641B2: "There is some kind of barrier.|You cannot get any closer!|"
               "The right costumes for a fight with Druaga are...|",
     0x064207: "My name is Druaga!|Destruction! Destruction! Destruction!|Destructioooooon!|",
@@ -66,7 +66,7 @@ SIDE_ENTRIES = {
     0x06524A: "You have found every item there is.|",
     0x06525E: "{05C032} is made from {05C01D} and a '?'.|Do you know what costume this '?' is?|"
               "It is a swordsman of fire...|But it is not {05C01E}...",
-    0x0652A9: "Do you know how to make the costume|of the Time Warrior Cless?|"
+    0x0652A9: "Do you know how to make the costume|of the Time Warrior Cress?|"
               "Do not always hurry ahead.|To go back is also a path you can take.",
     0x065C02: "Once you're dead, that's the end of it.|Who cares what happens after that...|You think so too, don't you?|",
     0x065DDB: "A tiny building.|It looks just like a toy.",
@@ -597,24 +597,24 @@ SIDE_ENTRIES = {
     0x07A1AE: "{03D9}1: Star  2: Hero{01}3: Worrier", 0x07A21F: "{03D9}1: Lover  2: Charming{01}3: Glamour",
     0x07A2AD: "{03D9}1: Softie  2: Kooky{01}3: Dreamer", 0x07A320: "{03D9}1: Mousy  2: Rascal{01}3: Dreamer",
     0x07A3AE: "{03D9}1: Gentle  2: Mock{01}3: Yes Man", 0x07A425: "{03D9}1: Sulk  2: Bossy{01}3: Gentle",
-    0x07A4B1: "{03D9}1: Bossy  2: Brawl{01}3: Rash", 0x07A523: "{03D9}1: Beauty  2: Gal{01}3: Klutz",
+    0x07A4B1: "{03D9}1: Bossy  2: Brawl{01}3: Rash", 0x07A523: "{03D9}1: Pleaser  2: Maiden{01}3: Klutz",
     0x07A5B1: "{03D9}1: Klutz  2: Sulk{01}3: Smiler", 0x07A624: "{03D9}1: Handful  2: Imp{01}3: Worrier",
     **{at: "'%s' is made of...|%s and %s.|" % words for at, words in (
-        (0x07A1CA, ("Star", "Honest", "Funny")), (0x07A1E6, ("Hero", "Honest", "Passionate")),
+        (0x07A1CA, ("Star", "Honest", "Funny")), (0x07A1E6, ("Hero", "Honest", "Fiery")),
         (0x07A201, ("Worrier", "Dark", "Kind")), (0x07A23C, ("Lover", "Honest", "Caring")),
-        (0x07A257, ("Charming", "Honest", "Playful")), (0x07A273, ("Glamour", "Playful", "Charming")),
-        (0x07A2CA, ("Softie", "Passionate", "Kind")), (0x07A2E8, ("Kooky", "Dark", "Curious")),
-        (0x07A303, ("Dreamer", "Honest", "Curious")), (0x07A33D, ("Mousy", "Honest", "Charming")),
+        (0x07A257, ("Charming", "Honest", "Playful")), (0x07A273, ("Glamour", "Playful", "Allure")),
+        (0x07A2CA, ("Softie", "Fiery", "Kind")), (0x07A2E8, ("Kooky", "Dark", "Curious")),
+        (0x07A303, ("Dreamer", "Honest", "Curious")), (0x07A33D, ("Mousy", "Honest", "Allure")),
         (0x07A358, ("Rascal", "Playful", "Mean")), (0x07A375, ("Dreamer", "Honest", "Curious")),
         (0x07A3CB, ("Gentle", "Funny", "Kind")), (0x07A3EB, ("Mock", "Funny", "Dark")),
-        (0x07A406, ("Yes Man", "Funny", "Passionate")), (0x07A441, ("Sulk", "Honest", "Mean")),
+        (0x07A406, ("Yes Man", "Funny", "Fiery")), (0x07A441, ("Sulk", "Honest", "Mean")),
         (0x07A45B, ("Bossy", "Caring", "Curious")), (0x07A477, ("Gentle", "Playful", "Caring")),
-        (0x07A4CD, ("Bossy", "Kind", "Curious")), (0x07A4EA, ("Brawl", "Passionate", "Dark")),
-        (0x07A506, ("Rash", "Passionate", "Curious")), (0x07A53F, ("Beauty", "Charming", "Curious")),
-        (0x07A55D, ("Gal", "Charming", "Caring")), (0x07A577, ("Klutz", "Playful", "Curious")),
+        (0x07A4CD, ("Bossy", "Kind", "Curious")), (0x07A4EA, ("Brawl", "Fiery", "Dark")),
+        (0x07A506, ("Rash", "Fiery", "Curious")), (0x07A53F, ("Pleaser", "Allure", "Curious")),
+        (0x07A55D, ("Maiden", "Allure", "Caring")), (0x07A577, ("Klutz", "Playful", "Curious")),
         (0x07A5CE, ("Klutz", "Funny", "Curious")), (0x07A5ED, ("Sulk", "Honest", "Dark")),
         (0x07A606, ("Smiler", "Honest", "Kind")), (0x07A641, ("Handful", "Mean", "Curious")),
-        (0x07A65F, ("Imp", "Charming", "Mean")), (0x07A67A, ("Worrier", "Mean", "Caring")))},
+        (0x07A65F, ("Imp", "Allure", "Mean")), (0x07A67A, ("Worrier", "Mean", "Caring")))},
     # the costume rental
     0x07A762: "Well, well...|Guests from far away...|Now that you've come all this way...|"
               "wouldn't you like to try on|a rental costume, to remember us by?|Oh no, we won't take any money for it...",
@@ -633,10 +633,10 @@ SIDE_ENTRIES = {
               "Now, let me send you on your way out of this valley.|",
     0x07BE42: "The Crest of Wind began to shine.|", 0x07BE73: "You found a Tia flower.",
     0x07BECE: "Here, this is for you, usausa!|", 0x07BF1E: "Bye bye, usausa!|",
-    # bank 20: Tortis Village
-    0x080001: "This is Tortis Village.|Three of the Time Warriors live here:|Cless, Chester and Mint.|"
+    # bank 20: Toltus Village
+    0x080001: "This is Toltus Village.|Three of the Time Warriors live here:|Cress, Chester and Mint.|"
               "Two years have passed|since the three of them came back here.",
-    0x08004D: "{03D9}Tortis Village", 0x080056: "{03D9}Tom's House", 0x08005E: "{03D9}Food Shop{01}'Fork'",
+    0x08004D: "{03D9}Toltus Village", 0x080056: "{03D9}Tom's House", 0x08005E: "{03D9}Food Shop{01}'Fork'",
     0x08006D: "{03D9}Item Shop{01}'Bruce'",
     0x080099: "Don't you go wasting food!|", 0x0800A8: "Welcome.|",
     0x0800B3: "It's marking the time.|Tick, tock...",
@@ -647,8 +647,8 @@ SIDE_ENTRIES = {
     0x0801D6: "This village was destroyed once.|It was attacked... by the Black Knights.|...It was a terrible thing.|"
               "Everyone who was in the village|was killed, every last one...|And the buildings were left in ruins.|"
               "I was away at my daughter's house,|so I didn't die with them...|"
-              "But... my grandchildren...|......|If this village is back on its feet again,|it's all thanks to Cless.|"
-              "So, to honor Cless...|some say we should name this village|after his father...|"
+              "But... my grandchildren...|......|If this village is back on its feet again,|it's all thanks to Cress.|"
+              "So, to honor Cress...|some say we should name this village|after his father...|"
               "We'd call it 'Miguel'.|",
     0x0802E4: "There's a lovely girl|in this church, you know.|"
               "She's kind and modest,|but she has a good head on her shoulders...|"
@@ -658,7 +658,7 @@ SIDE_ENTRIES = {
               "He worried most of all|about Chester and his sister Ami.|"
               "The old man was an orphan,|just like those two...|So I guess they never felt|like strangers to him.|"
               "But the old man is dead now, too.|...These days, someone from out of town|runs the shop.",
-    0x08040E: "If you want Cless and Chester,|they live in that house over there.|"
+    0x08040E: "If you want Cress and Chester,|they live in that house over there.|"
               "Chester's teaching me|how to shoot with a bow!|...I guess you could call me|his favorite pupil!",
     0x080464: "Hey... you know...|It's silly to even call this a case, but...|For me, it's quite a big one.|"
               "My pet, a bush baby, ran away.|And on top of that,|I hear he's been causing a lot of trouble.|"
@@ -757,7 +757,7 @@ SIDE_ENTRIES = {
     0x08132F: "For a bunny, he'd even split the universe in two!",
     0x08134A: "Oh! Ohh, his name is...!", 0x081358: "Hot blood! Fighting spirit!", 0x081364: "Bunny Hunter {04D9}!",
     0x081373: "(Repeat)",
-    # Tortis: the church and Chester's archery class
+    # Toltus: the church and Chester's archery class
     0x083033: "It's a holy symbol.", 0x083040: "It's a holy table.", 0x08304D: "It's a holy chair.",
     0x08305A: "When I'm singing...|I feel as if my heart becomes clear...|",
     0x083082: "I'll do everything that I can.",
@@ -767,10 +767,10 @@ SIDE_ENTRIES = {
     0x08315D: "A whole planet...|or even just one continent.|For only a few people|to decide where it should go...|"
               "For only a few people to think|that they carry it on their shoulders...|"
               "That may be a very arrogant thing.",
-    0x0831D1: "The skills Cless uses|are from the Albane school.|It's not just swordplay.|"
+    0x0831D1: "The skills Cress uses|are from the Albane school.|It's not just swordplay.|"
               "Some of it is closer to fist fighting.|I guess you could call him|a fighting swordsman...|"
               "Only those who have trained|their heart, body and skill...|can ever master it.|",
-    0x08326E: "Cless is out right now.|Come back again later.",
+    0x08326E: "Cress is out right now.|Come back again later.",
     0x083295: "They say that children grow up|even without parents...|But whether you're related by blood or not...|"
               "somebody has to show children the way.|We hope that we can become|the kind of grownups who do that.",
     0x083304: "Huh? Did you come to see Miss Mint?|She's out right now.|We're looking after the house.",
@@ -969,7 +969,7 @@ SIDE_ENTRIES = {
     0x085D25: "I'd better clean the place properly...|Let's see, how many people|do I have to cook for...?",
     0x085D5C: "A circus is coming to this village soon!|...Will they bring animals, too?|I can't wait!",
     0x0863AC: "Rows and rows of difficult books.|Just what you'd expect in a scholar's house.|",
-    0x0866F7: "{03D9}Ask Miraldo about 'troubled children'?",
+    0x0866F7: "{03D9}Ask Milard about 'troubled children'?",
     0x0866A2: "You received {05C06A}.|It shows you pictures and information|about the enemies you have fought.|",
     0x086713: "Children have all kinds of troubles...|And some of them|are so deep and so innocent|"
               "that grownups can't understand them.|Take {04D9}, for example...|If he is both very Dark and very Kind...|"
@@ -1319,7 +1319,7 @@ SIDE_ENTRIES = {
     0x074C51: "As long as you're alive,|good things are sure to come around...|Of course, there are hard times, too...|"
               "But that's how we all live our lives...",
     0x074E1C: "......|......|Mom...|",
-    0x08014A: "Welcome! This is Tortis!|...Well, I say that, but...|I've only just moved here myself,|so I don't know much about it.|",
+    0x08014A: "Welcome! This is Toltus!|...Well, I say that, but...|I've only just moved here myself,|so I don't know much about it.|",
     0x0805EB: "...You couldn't catch him?|...I thought as much...|He's so awfully quick...",
     0x08454E: "Fishing is dynamic! Fishing is active!|You could call it|a battle with the fish!|"
               "The careful planning|when you set up your tackle!|The clever strategy!|"
@@ -1388,8 +1388,8 @@ SIDE_ENTRIES = {
     0x08BA1C: "{04DA} is not wearing the Diva costume.",
     0x08BA32: "{04D9} is not wearing the Juggler costume.",
     # bank 23: Euclid Village
-    0x08E86B: "This is Euclid Village.|One of the Time Warriors,|the scholar Klarth, lives here.|"
-              "One year has passed|since Klarth came back here.",
+    0x08E86B: "This is Euclid Village.|One of the Time Warriors,|the scholar Claus, lives here.|"
+              "One year has passed|since Claus came back here.",
     0x08E8B1: "{03D9}Euclid Village", 0x08E8BB: "{03D9}Item Shop{01}'Bishop'", 0x08E8CA: "{03D9}Food Shop{01}'Vegit'",
     0x08E8D9: "{03D9}House of Silver,{01}'Treasure Hunter Z'", 0x08E8F2: "{03D9}Puck's House",
     0x08E919: "It's a well.|Don't waste any water.", 0x08E933: "It's delicious!",
@@ -1401,8 +1401,8 @@ SIDE_ENTRIES = {
               "In a war...|both sides are in the wrong.",
     0x08EAA7: "I'm so glad that the war is over.|I hear there was a terrible battle|on the Valhalla Plains.|"
               "They say that place|still hasn't fully recovered.",
-    0x08EAFB: "This is Mr. Klarth's school.|...If I had to choose...|"
-              "I like Miss Miraldo's lessons better.|...I mean, they're easier to understand.",
+    0x08EAFB: "This is Mr. Claus's school.|...If I had to choose...|"
+              "I like Miss Milard's lessons better.|...I mean, they're easier to understand.",
     0x08EB4D: "Big or small, there's always|a war going on somewhere.|"
               "But when Dhaos attacked,|all the other wars came to an end.|"
               "People had to stop fighting|and stand together.|The best way to end a war...|"
@@ -1472,7 +1472,7 @@ SIDE_ENTRIES = {
               "Still, I'd like to see an Oopart,|if only once.|...Won't you go and look for them|in my place?|",
     0x08F80A: "...Thank you.|First of all, we have to find out|what the writing on the tablet says.|"
               "If there were a real scholar,|he might be able to read it.|"
-              "A scholar called Klarth|lives in this village...|Why don't you ask him about it?|",
+              "A scholar called Claus|lives in this village...|Why don't you ask him about it?|",
     0x08F880: "My old man's name is Silver, you know...|He used to call himself|'Treasure Hunter Z' in the old days.|"
               "Why 'Z'? I have no idea...|He was so strong and handsome back then...|"
               "I wish he'd stop saying|that he's grown old...|and go on hunting for treasure|for as long as he lives...",
@@ -1672,7 +1672,7 @@ SIDE_ENTRIES = {
               "Phantasia has its drama CDs|and its novels...|"
               "And on top of that, each of you players|has your own feelings about it.|"
               "I think that all of those|are 'another story'.|"
-              "The Cless and friends and the Dhaos|of this Narikiri Dungeon, too...|"
+              "The Cress and friends and the Dhaos|of this Narikiri Dungeon, too...|"
               "are 'one more world',|'one of the possibilities'.|Please think of them that way.|"
               "The 'true history'|is in the heart of each of you.|......|......|"
               "On the other hand, there was the original part|that I could write as I liked...|"
@@ -1700,7 +1700,7 @@ SIDE_ENTRIES = {
               "For Request No.15,|your personality is important.|"
               "To draw a funny manga,|you need a funny personality.|In other words, be Funny,|or be a Klutz!|"
               "And for a work that gives people dreams...|have you guessed it?|"
-              "In other words, a girl|who is a Dreamer or a Gal!|"
+              "In other words, a girl|who is a Dreamer or a Maiden!|"
               "...But getting just the personality|that you want...|may be quite hard to do.|"
               "Request No.20 does not appear|at first, but...|now that you have come this far...|"
               "I'm sure that the odd man|will have something to ask of you.|"
@@ -1783,7 +1783,7 @@ SIDE_ENTRIES = {
     0x09967B: "Hiii! Hello there!|Hold on a moment.|I'll tell you who I am...|",
     0x09969F: "From a world far, far away...|I have come...|To fight... I have come...|"
               "A playful battle girl...|who looks great in an apron dress...|",
-    0x0996E5: "I'm Lilith Elron!|And here I am!|Let's see how strong you two are...|Want to have a little battle?|",
+    0x0996E5: "I'm Lilith Aileron!|And here I am!|Let's see how strong you two are...|Want to have a little battle?|",
     0x099747: "Aw, that's too bad...|I wanted to show you my deadly move,|the Thunder Sword!|",
     0x099778: "Let's see how strong you two are...|Want to have a little battle?|",
     0x0997F5: "Hiii! Hello there!|Is it time for a rematch?|", 0x09980B: "Aw, looks like I win!|",
@@ -1797,7 +1797,7 @@ SIDE_ENTRIES = {
     0x09C3E9: "To keep your progress, be sure to save it|at this Memory Stone.|", 0x09C404: "Be sure to save it.|",
     # banks 28 and 2A: the change of personality, the tests, the last rabbit
     0x0A1F72: "{04E803} is now|the {05E806} type!|",
-    0x0AB47C: "I'm Cless.|", 0x0AB4B5: "I'm Klarth.|", 0x0AB4E4: "I'm Chester.", 0x0AB4FF: "I am Suzu.|",
+    0x0AB47C: "I'm Cress.|", 0x0AB4B5: "I'm Claus.|", 0x0AB4E4: "I'm Chester.", 0x0AB4FF: "I am Suzu.|",
     0x0AB4A8: "Go back to the title screen?",
     0x0AB85C: "{03D9}Test a battle without {04DB}?", 0x0AB872: "{04DB} left the party.", 0x0AB884: "{04DB} came back to the party.",
     0x0AB8C6: "1: A boy{01}2: A girl",

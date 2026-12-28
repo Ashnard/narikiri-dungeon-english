@@ -58,7 +58,7 @@ MIXED_ENTRIES = {
               "Stand in front of a bookshelf and press the A Button.|",
     0x09C2DF: "This book, for example, explains what a Narikiri is.|",
     0x09C307: "{04C005} has four rooms.|{04D9}'s room is on the left.|{04DA}'s room is on the right.|"
-              "Martel's room is upstairs.|Please go and see it.|Go downstairs to leave the house.|",
+              "Head up to reach Martel's room.|Please go and see it.|Head down to leave the house.|",
     0x09C367: "Please remember this symbol, too.|This is a Memory Stone.|Stand on it to open the save menu.|"
               "If you use Suspend in the menu,|that save data is lost when you resume the game.|"
               "To keep your progress, be sure to save it here.|",
@@ -208,11 +208,11 @@ MIXED_ENTRIES = {
     0x09B3E6: "Pray to this statue of Martel.|",
     0x09B3FE: "Now, the twelve spirits await you.|The first is Sylph, the spirit of wind.|"
               "Focus your minds before the Painting of the Sun.|",
-    0x09B451: "The Time Warrior Klarth has lent me his power.|And now...|",
+    0x09B451: "The Time Warrior Claus has lent me his power.|And now...|",
     0x09B471: "A gate through time now lies in the Painting of the Stars.|",
     0x09B48F: "The next to await you is Maxwell,|who commands the spirits of earth, water, fire and wind.|"
               "Focus your minds before the Painting of the Stars.|",
-    0x09B4E4: "The Time Warrior Cless has lent me his power.|And now...|",
+    0x09B4E4: "The Time Warrior Cress has lent me his power.|And now...|",
     0x09B503: "A gate through time now lies in the Painting of the Moon.|",
     0x09B521: "The next to await you is Volt,{01}the spirit of lightning.|"
               "Focus your minds before the Painting of the Moon.|",
@@ -253,11 +253,11 @@ MIXED_ENTRIES = {
     0x09BB88: "It is now the year 4408 of the Aselian calendar.|",
     0x09BB9E: "Here hangs the Painting of the Sun.|",
     0x09BBAF: "Travel to the time of Sylph?",
-    0x09BBC5: "Travel to the time of Klarth?",
+    0x09BBC5: "Travel to the time of Claus?",
     0x09BBDC: "It is now the year 4203 of the Aselian calendar.|",
     0x09BBF2: "Here hangs the Painting of the Stars.|",
     0x09BC01: "Travel to the time of Maxwell?",
-    0x09BC1A: "Travel to the time of Cless?",
+    0x09BC1A: "Travel to the time of Cress?",
     0x09BC30: "It is now the year 4306 of the Aselian calendar.|",
     0x09BC46: "Here hangs the Painting of the Moon.|",
     0x09BC55: "Travel to the time of Volt?",
@@ -359,21 +359,21 @@ MIXED_ENTRIES = {
     0x082221: "Oops, I got carried away and talked too much.|Anyway, I'd better give you this.|"
               "It's a Mystery Pot. Its inside and outside are one.|You'll need it to enter the Mystic Tower.|",
     0x082288: "Got the key to a dungeon!",
-    0x0822A3: "By the way, shouldn't you meet Cless, too?|He's out at the moment.|Come back here again later.|",
-    # Cless, and what the Dhaos war was about
+    0x0822A3: "By the way, shouldn't you meet Cress, too?|He's out at the moment.|Come back here again later.|",
+    # Cress, and what the Dhaos war was about
     0x0822E7: "Hello there. Chester told me about you.|You're the ones taking the Trials of the Spirits, right?|",
-    0x08231A: "You are Cless... are you not?|",
+    0x08231A: "You are Cress... are you not?|",
     0x08232E: "This feeling...|I've felt it somewhere before...|Who... are you?|",
-    0x08235A: "I am Norn.|Cless, swordsman of time.|I have a favor to ask of you.|"
+    0x08235A: "I am Norn.|Cress, swordsman of time.|I have a favor to ask of you.|"
               "Please tell these children about the Dhaos war.|Why did Dhaos start that war?|"
               "What was it that he sought,|even at the cost of his life?|"
-              "It means a great deal|for these children to know the answer.|Please, Cless.|",
+              "It means a great deal|for these children to know the answer.|Please, Cress.|",
     0x082D13: "Mint!|You don't have to trouble yourself like this!|",
     0x082D31: "They all think only of themselves...|You're only human, too.|You're just an ordinary girl!|"
               "They can't just lean on your kindness forever.|They should at least...|",
     0x082419: "So you know that Chester and I,|and a girl named Mint, who is at the church,|"
               "traveled across time and fought Dhaos.|",
-    0x08246E: "What?|You've met Klarth, and even Arche in the future?|",
+    0x08246E: "What?|You've met Claus, and even Arche in the future?|",
     0x08248C: "First that woman, and now this...|Just what are you two?|......|It was just after our final battle with Dhaos.|"
               "Dhaos had used up the last of his strength.|Mint went to his side...|",
     0x0824FF: "Dhaos had come to destroy magitech.|And there was one more thing...|He wanted to obtain the Great Harvest.|"
@@ -403,7 +403,7 @@ MIXED_ENTRIES = {
     0x082928: "Forgive me...|Allow me one small glimpse|of the reason for your sorrow.|",
     0x082959: "Ohh, my body feels so much lighter!|Thank you, Lady Mint!|",
     0x082981: "Mint, why don't you rest for a bit?|",
-    0x082999: "I'm sorry, Cless.|I've made you worry about me.|",
+    0x082999: "I'm sorry, Cress.|I've made you worry about me.|",
     0x0829B9: "So many people come to you for help.|That's a good thing, but...|",
     0x0829E0: "Ah, Lady Mint. Please, hear me out.|You see, my son told my grandson...|"
               "'You're not to see your grandpa ever again!'|It's true that I was hard on my son, long ago.|"
@@ -418,11 +418,11 @@ MIXED_ENTRIES = {
               "Oh, and another thing, and another, and another...|",
     0x082C2F: "That was... really something.|Chester and I only have children to deal with.|"
               "Maybe we have it easier.|",
-    0x082C69: "Cless...|I've been thinking.|It's true that I have the power to heal the body.|"
+    0x082C69: "Cress...|I've been thinking.|It's true that I have the power to heal the body.|"
               "But can I heal people's hearts?|I feel just how powerless I am...|Old people who are all alone...|"
               "Parents and children who quarrel...|What should I do for them?|",
-    0x082D82: "Thank you, Cless.|But please, don't say any more.|I want to think... just for a little while.|",
-    0x082DC0: "There is only so much that one person can do.|But you have Cless.|"
+    0x082D82: "Thank you, Cress.|But please, don't say any more.|I want to think... just for a little while.|",
+    0x082DC0: "There is only so much that one person can do.|But you have Cress.|"
               "And you have many friends and companions.|When all work together, great things can be done.|"
               "That is something you should already know.|And above all, if your smile were to fade...|"
               "Many people would be saddened.|And besides...|It is about time you noticed your own happiness.|"
@@ -434,13 +434,13 @@ MIXED_ENTRIES = {
     0x082F77: "Let me tell you some words.|You will need them to meet the spirit of light.|"
               "'I seek the sun.|I am the eternal traveler.|Gate of light that stopped time,|open here...'|",
     0x082FE8: "Got the password to a dungeon!",
-    # Mint and Cless, and the voice that envies her
+    # Mint and Cress, and the voice that envies her
     0x069DFC: "Mint...|You look like you're feeling better.|I'm so glad.|",
-    0x069E1B: "I'm sorry for making you worry, Cless.|Norn told me something.|"
+    0x069E1B: "I'm sorry for making you worry, Cress.|Norn told me something.|"
               "There is only so much that one person can do.|When all work together, great things can be done.|",
     0x069E8A: "That's right, Mint!|Don't carry everything all by yourself.|You can lean on us as much as you want.|"
               "I'll help you however I can, any time!|",
-    0x069EDD: "Cless...|",
+    0x069EDD: "Cress...|",
     0x069EEA: "Because, Mint, you're... very dear to me.|",
     0x069F05: "......|My... my own happiness...|",
     0x069F44: "Huh?|Oh, n... never mind...|",
@@ -449,15 +449,15 @@ MIXED_ENTRIES = {
     0x069F89: "What a naive woman...|So many people need her.|So many people love her.|What has she to worry about?|"
               "She does not understand|how it feels to be loved by no one...|"
               "To be needed by no one in the whole world...|She does not understand.|She does not know...|",
-    # Klarth
-    0x085D92: "{03D9}Klarth's House",
+    # Claus
+    0x085D92: "{03D9}Claus's House",
     0x085DDA: "You...!|",
     0x085EA3: "These two bear the weight of a terrible sin.|And of the six Time Warriors,|"
               "you should know more about it than anyone.|",
     0x085F70: "I can believe that.|After all, I have crossed time myself.|",
     0x085FB9: "...No! That can't be!|", 0x085FC2: "I see...|So it was mana...|",
     0x085FF0: "These children...|They must find their true selves on their own.|"
-              "That is why I seek the help of you Time Warriors.|Klarth... please, believe me.|",
+              "That is why I seek the help of you Time Warriors.|Claus... please, believe me.|",
     0x086414: "Hm? What is it?|A stone tablet?|This is a very old one.|......|"
               "Hmmm, this is...|It comes from the ancient city of Thor...|",
     0x08645F: "I have it!|The symbols read like this:|'In the ruins sleeps a delta,|nearest to the direction of death.|"
@@ -469,33 +469,33 @@ MIXED_ENTRIES = {
     0x086577: "Did you find what you were looking for?|A delta is a triangle...|"
               "And the 'direction of death' must mean north.|So, 'the northernmost triangle'. That must be it...",
     0x0865CD: "Well, nothing ever ends in a neat 'happily ever after'...",
-    0x0868D4: "{03D9}Ask Miraldo about the crystal?",
+    0x0868D4: "{03D9}Ask Milard about the crystal?",
     0x0868EF: "It's a type of stone called quartz.|Crystal is another name for it.|"
               "The raw stones are polished|to make ornaments, lenses and so on.|"
-              "Come to think of it, a boy here named Puck has one.|It used to belong to Klarth,|"
-              "but Puck wanted it so badly that Klarth gave it to him.|",
-    0x08698A: "{03D9}Ask Miraldo about Klarth?",
-    0x0869A4: "Klarth used to do research on magic.|He wanted ordinary people|to be able to use powers like magic.|"
+              "Come to think of it, a boy here named Puck has one.|It used to belong to Claus,|"
+              "but Puck wanted it so badly that Claus gave it to him.|",
+    0x08698A: "{03D9}Ask Milard about Claus?",
+    0x0869A4: "Claus used to do research on magic.|He wanted ordinary people|to be able to use powers like magic.|"
               "To command fire and wind...|That was the goal of his research, and his dream.|"
               "And what he arrived at in the end...|was the art of summoning spirits.|"
               "I hear he has already ended his pacts with the spirits,|and sealed the art away.|"
               "But there are plenty of other things to study.|You could put it like this...|"
               "As long as there is curiosity,|a scholar's dream never ends.|",
     0x086AC4: "To command fire and wind...|In terms of costumes, that would be the Sorcerer.|",
-    0x086AF7: "You got a hint for the made to order Klarth costume!",
+    0x086AF7: "You got a hint for the made to order Claus costume!",
     0x08313F: "You got a hint for the made to order Chester costume!",
-    0x083252: "You got a hint for the made to order Cless costume!",
+    0x083252: "You got a hint for the made to order Cress costume!",
     0x0833BC: "You got a hint for the made to order Mint costume!",
     0x083461: "You got a hint for the made to order Arche costume!",
-    # Klarth and Miraldo, and the voice that never knew a parent
-    0x06A3B6: "Klarth, isn't it time you got some rest?|",
+    # Claus and Milard, and the voice that never knew a parent
+    0x06A3B6: "Claus, isn't it time you got some rest?|",
     0x06A3C8: "No... just a little longer.|I want to finish putting this together.|",
     0x06A3E8: "You forget the time and everything else|when you're doing research.|"
               "But please don't forget this.|Your health comes first, above all.|",
     0x06A425: "......|",
     0x06A434: "What? Were you laughing just now?|",
     0x06A446: "No, what you said just reminded me of my father.|",
-    0x06A464: "Say, Miraldo...|You know about my father, don't you?|",
+    0x06A464: "Say, Milard...|You know about my father, don't you?|",
     0x06A488: "Yes. Your father was a scholar, too.|A famous one, who studied plants.|But you never... you felt...|",
     0x06A4DB: "Yes. I was never fond of my father.|No, that's not quite right... Perhaps I hated him.|"
               "He was so lost in his research|that he never looked back at his family.|"
@@ -504,9 +504,9 @@ MIXED_ENTRIES = {
               "But more than anything...|'Was my mother ever happy?'|That thought never left my mind.|"
               "My mother was always worrying about him.|Yet his head was filled with nothing but research...|",
     0x06A60F: "But life is ironic...|I was supposed to hate my father.|"
-              "Yet I became a scholar like him, if in another field.|And you, Miraldo...|"
+              "Yet I became a scholar like him, if in another field.|And you, Milard...|"
               "I make you worry in just the same way.|",
-    0x06A675: "Listen, Klarth...|Only your mother could know how she really felt.|"
+    0x06A675: "Listen, Claus...|Only your mother could know how she really felt.|"
               "But I'm sure she wasn't unhappy.|Just to watch the back of someone|who has given his all to something...|"
               "Sometimes, that can be happiness, too.|And above all, your mother...|"
               "She loved your father for the man he was.|",
@@ -514,7 +514,7 @@ MIXED_ENTRIES = {
     0x06A732: "Somehow, I understand her.|No... I feel as though I do.|",
     0x06A761: "......|",
     0x06A770: "That's my research partner for you.|Or should I say, my partner in life?|",
-    0x06A7AC: "Oh! K... Klarth!|What are you saying...!|",
+    0x06A7AC: "Oh! K... Claus!|What are you saying...!|",
     0x06A7C9: "Ha ha ha!|Even I can say something like that once in a while.|",
     0x06A7EE: "I... I... I'll go make some tea!|",
     0x06A808: "Nothing is closer to love than hatred.|Nothing is closer to hatred than love.|"
@@ -526,7 +526,7 @@ MIXED_ENTRIES = {
     0x06A8C1: "Wow!|Thank you, Big Brother!|",
     0x06A8D5: "Would you rather have had a teddy bear or some sweets?|",
     0x06A8F3: "Big Brother!|I'll have you know I'm a proper lady now!|",
-    0x06A918: "Ha ha! Sorry, sorry!|But Cless and I put our heads together, you know!|"
+    0x06A918: "Ha ha! Sorry, sorry!|But Cress and I put our heads together, you know!|"
               "We wondered what we should get for you...|",
     0x06A95B: "......|",
     0x06A96A: "Um... Big Brother... I'm sorry.|",
@@ -569,7 +569,7 @@ MIXED_ENTRIES = {
     0x0835F5: "These children have taken on the trials.|They have met many spirits on their way here.|"
               "Volt, Shadow, Origin and Pluto|are all that remain.|Suzu, you were entrusted with a key.|"
               "Please give these children|the key to the Thunder Cave.|And one thing more...|"
-              "You are close to them in age.|Meeting Cless and the others gave you something.|"
+              "You are close to them in age.|Meeting Cress and the others gave you something.|"
               "I hope that these children will find it, too.|",
     0x0836D6: "......|I was a child, in body and in heart.|I was bound by the laws of the ninja,|"
               "and I kept my heart closed.|But then I traveled with them...|"
@@ -614,11 +614,11 @@ MIXED_ENTRIES = {
               "The spirits you have yet to meet|will also speak of many feelings and many hearts.|"
               "First, from me, Sylph, I give you the heart of wind.|It is 'a heart that is free'.|"
               "To you, who have strong hearts and strong bodies...|May good fortune be with you always.|",
-    0x0ABD46: "Who are you?!|I am Ifrit, the spirit of fire!|Oho! So you are here for the Trials of the Spirits!?|"
+    0x0ABD46: "Who are you?!|I am Efreet, the spirit of fire!|Oho! So you are here for the Trials of the Spirits!?|"
               "It has been a long time! My blood is boiling!|Come!|Show me your power!|",
     0x0ABDA6: "Come!|Show me your power!|",
     0x0ABDBB: "I see!|I have taken the measure of your power!|Remember this well!|The heart of fire is fighting spirit!|",
-    0x0ABDF4: "A Passionate side has awakened in {04D9}!|",
+    0x0ABDF4: "A Fiery side has awakened in {04D9}!|",
     0x087D77: "One step closer, and I shall cut thee down!|...That is what I would say at any other time.|"
               "Are ye the ones who take the Trials of the Spirits?|I am Undine, the spirit of water!|"
               "Now then, let us see how skilled ye are!|",
@@ -669,7 +669,7 @@ MIXED_ENTRIES = {
               "The words of the moon are 'a heart that wavers'.|There is not one single road, or one single way.|"
               "You must choose from among many.|A life without doubts is an empty one.|For now...|"
               "In the name of the moon, I shall guide you.|",
-    0x073823: "A Charming side has awakened in {04DA}!|",
+    0x073823: "Allure has awakened in {04DA}!|",
     0x07385D: "You have come here once again.|That too is one choice.|I cannot tell you if it is right or wrong.|"
               "It is your own heart that wavers.|Please, find an answer that is yours.|",
     0x06CB2C: "Bababa bibibi babababu...!|Bibibi bebebe bibibaba...!|(I AM VOLT! SPIRIT OF LIGHTNING!)|"
@@ -1249,15 +1249,15 @@ MIXED_ENTRIES = {
     0x09D5DD: "{03D9}Read 'Personalities of Girls'?",
     0x09D5F2: "{04DA} has six personality traits in all.|First, there are three that she starts with.|"
               "They are Honest, Playful and Caring.|Then there are three that awaken|under certain conditions.|"
-              "They are Charming, Mean and Curious.|The two with the highest numbers|"
+              "They are Allure, Mean and Curious.|The two with the highest numbers|"
               "decide the personality of {04DA}.|{04DA} and {04D9} each have 21 personalities.|",
     0x09D6B7: "{03D9}Read on: 'How Traits Awaken'?",
-    0x09D6D4: "The three traits Charming, Mean and Curious|can awaken in two ways.|"
+    0x09D6D4: "The three traits Allure, Mean and Curious|can awaken in two ways.|"
               "First, by mastering a certain costume...|a trait may awaken.|"
               "When this happens, the gauge of that trait|suddenly jumps to 100.|Do not be alarmed.|"
               "For example, say the results after a battle|"
-              "tell you that a Charming side|has awakened in {04DA}...|"
-              "The Charming trait of {04DA} is now 100.|"
+              "tell you that Allure|has awakened in {04DA}...|"
+              "The Allure trait of {04DA} is now 100.|"
               "Second, by clearing a certain dungeon...|a trait may awaken.|"
               "When it awakens in this way,|the gauge does not move on its own.|",
     0x09D83D: "{03D9}Read all there is on 'How Personalities Change'?",
@@ -1273,15 +1273,15 @@ MIXED_ENTRIES = {
     0x09D989: "{03D9}Read 'Personalities of Boys'?",
     0x09D99E: "{04D9} has six personality traits in all.|First, there are three that he starts with.|"
               "They are Honest, Funny and Kind.|Then there are three that awaken|under certain conditions.|"
-              "They are Passionate, Dark and Curious.|The two with the highest numbers|"
+              "They are Fiery, Dark and Curious.|The two with the highest numbers|"
               "decide the personality of {04D9}.|{04D9} and {04DA} each have 21 personalities.|",
     0x09DA64: "{03D9}Read on: 'How Traits Awaken'?",
-    0x09DA81: "The three traits Passionate, Dark and Curious|can awaken in two ways.|"
+    0x09DA81: "The three traits Fiery, Dark and Curious|can awaken in two ways.|"
               "First, by mastering a certain costume...|a trait may awaken.|"
               "When this happens, the gauge of that trait|suddenly jumps to 100.|Do not be alarmed.|"
               "For example, say the results after a battle|"
-              "tell you that a Passionate side|has awakened in {04D9}...|"
-              "The Passionate trait of {04D9} is now 100.|"
+              "tell you that a Fiery side|has awakened in {04D9}...|"
+              "The Fiery trait of {04D9} is now 100.|"
               "Second, by clearing a certain dungeon...|a trait may awaken.|"
               "When it awakens in this way,|the gauge does not move on its own.|",
     0x09DBE9: "{03D9}Read all there is on 'How Personalities Change'?",
@@ -1318,5 +1318,11 @@ MIXED_ENTRIES = {
 }
 
 from vwf_side_text import SIDE_ENTRIES  # noqa: E402
+from rc8_early import ENTRIES as EARLY  # noqa: E402
+from rc8_middle import ENTRIES as MIDDLE  # noqa: E402
+from rc8_late import ENTRIES as LATE  # noqa: E402
 
 MIXED_ENTRIES.update(SIDE_ENTRIES)
+MIXED_ENTRIES.update(EARLY)
+MIXED_ENTRIES.update(MIDDLE)
+MIXED_ENTRIES.update(LATE)

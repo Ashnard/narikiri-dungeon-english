@@ -54,8 +54,9 @@ MONSTERS = {
 }
 
 # (entry of a pointer table in bank 5, base name, full name): personalities on the costume page, five tiles. The words are
-# the ones the dialogue uses (script/personality_labels.py), except "Fiery" for "Passionate", which is too wide.
+# the ones the dialogue uses (script/personality_labels.py).
 PERSONALITIES = [
+    (0x146EF, "SEXY", "ALLURE"), (0x1470B, "GAL", "MAIDEN"),
     (0x1463C + 2 * 0, "SHY", "HONEST"), (0x1463C + 2 * 2, "ZEAL", "FIERY"), (0x1463C + 2 * 3, "DRK", "DARK"),
     (0x1463C + 2 * 4, "HEART", "KIND"), (0x1463C + 2 * 5, "NOSY", "CURIOUS"),
     (0x146EB + 2 * 0, "SHY", "HONEST"), (0x146EB + 2 * 1, "PLAY", "PLAYFUL"), (0x146EB + 2 * 4, "CARE", "CARING"),

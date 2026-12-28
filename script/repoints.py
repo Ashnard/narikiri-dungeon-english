@@ -63,7 +63,7 @@ MAP_NAMES_IN_PLACE = [
     (0x4E73, "ニダヴェリール", "NIDAVEL"),
     (0x4E8F, "オリーブ村", "OLIVE"),
     (0x4E95, "ユークリッド村", "EUCLID"),
-    (0x4E9D, "トーティス村", "TORTIS"),
+    (0x4E9D, "トーティス村", "TOLTUS"),
     (0x4EA4, "しのびのさと", "NINJA"),
     (0x4EB2, "はこのなか", "BOX"),
 ]
@@ -201,6 +201,9 @@ ITEM_NAMES = {
     85: ("ぎょたく", "FISH PRINT"),
     86: ("がくいりぎょたく", "FRAMED PRINT"),
     87: ("ティアのはな", "TIA FLOWER"),
+    99: ("!イフリート", "!EFREET"),
+    105: ("!ダオス", "!DHAOS"),
+    107: ("!アスカ", "!ASKA"),
     112: ("ダウジングふりこ", "PENDULUM"),
     113: ("ぎんのブローチ", "SILVER BROOCH"),
     114: ("あかいせきばん", "RED SLAB"),

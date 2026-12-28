@@ -127,10 +127,12 @@ ROUTES = {
         "steps": [
             ("tap", "start", 90), ("tap", "a", 90), ("tap", "a", 180), ("tap", "a", 60),
             ("move", "up", 3, 10, 30),
-            ("hold_until", "right", 18, 40, 2000),
-            ("wait", 60),
+            # A palette change during the warp used to satisfy hold_until
+            # before the final-floor banner was ready for input.
+            ("move", "right", 4, 18, 40),
             ("tap", "a", 90),
             ("move", "up", 4, 24, 18),
+            ("wait", 80),
             ("repeat", "a", 70, 90),
             ("shot", "battle"),
             ("tap", "b", 60),

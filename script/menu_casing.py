@@ -33,8 +33,10 @@ RANGES = [
     (0x25554, 0x25C9D, "title"),        # costume names in the change menu
     (0x25E99, 0x26A38, "text"),         # item descriptions
     (0x26A38, 0x26B63, "title"),        # Arcana cards
-    (0x26B63, 0x26F00, "text"),
-    (0x275A4, 0x27990, "title"),        # item names
+    (0x26B63, 0x26C75, "text"),
+    (0x26C75, 0x26E00, "title"),        # request reward titles
+    (0x26E00, 0x26F00, "text"),
+    (0x275A4, 0x279A0, "title"),        # item names up to the costume pool
     (0x279A0, 0x27B00, "title"),
     (0x27D00, 0x28000, "title"),        # item names in lists
     (0x37640, 0x37900, "title"),        # Tower of Druaga items

@@ -24,11 +24,9 @@ def traits(at, *names):
     return runs(*((at + 6 * i, 5, ">" + name) for i, name in enumerate(names)))
 
 
-# Six personalities each for the boy and the girl, and three for Klue. Dialogue calls them Honest, Funny, Passionate, Dark,
-# Kind, Curious / Honest, Playful, Charming, Mean, Caring, Curious / Loyal, Friendly, Wild (script/personality_labels.py).
-# The result page has 33 tiles for all twelve words, and these take exactly 33.
-BOY = "Frank", "Funny", "Fiery", "Dark", "Kind", "Curio"
-GIRL = "Frank", "Funny", "Cute", "Mean", "Nice", "Curio"
+# Compact result bars share 33 tiles. Open = Honest, Keen = Curious.
+BOY = "Open", "Fun", "Fiery", "Dark", "Kind", "Keen"
+GIRL = "Open", "Play", "Allure", "Mean", "Care", "Keen"
 KLUE = "Loyal", "Pal", "Wild"
 ELEMENTS = "Earth", "Water", "Fire", "Wind", "Thunder", "Light", "Dark", "Physical", "All"
 
@@ -63,7 +61,7 @@ PAGES = [
     {"name": "items", "list": 0x13A4B, "extra": range(0x95, 0xA0), "labels": [
         (0x11911, 3, "Items"), (0x1191C, 3, "Use"), (0x11920, 3, "Drop"),
         *runs((0x11984, 3, ">Have"), (0x11989, 8, "Nothing here"), (0x11992, 6, "Costume"), (0x11999, 3, "Badge"),
-              (0x1199D, 6, "Accessory"), (0x119A4, 3, "Meds"), (0x119A8, 8, "Story items"), (0x119B1, 4, "Food"),
+              (0x1199D, 6, "Accessory"), (0x119A4, 3, "Meds"), (0x119A8, 8, "Key items"), (0x119B1, 4, "Food"),
               (0x119B6, 3, "Tools"), (0x119BA, 8, "Collectibles"))]},
     {"name": "party order", "list": 0x11A93, "blank": 0x00, "extra": FREE, "labels": [
         (0x11A1A, 4, "Party"), (0x11A23, 4, "Party"), (0x11A28, 4, "Leader")]},
@@ -99,7 +97,7 @@ PAGES = [
         (0x120B6, 8, "Sell how many"), (0x120BE, 2, "Max"),
         *runs((0x12095, 8, "Nothing here"), (0x1209E, 3, "Have"), (0x120C5, 4, "Total"), (0x120CA, 3, " Gald"),
               (0x120CE, 6, "Costume"), (0x120D5, 3, "Badge"), (0x120D9, 6, "Accessory"), (0x120E0, 3, "Meds"),
-              (0x120E4, 8, "Story items"), (0x120ED, 4, "Food"), (0x120F2, 3, "Tools"), (0x120F6, 8, "Collectibles"))]},
+              (0x120E4, 8, "Key items"), (0x120ED, 4, "Food"), (0x120F2, 3, "Tools"), (0x120F6, 8, "Collectibles"))]},
     {"name": "sound test", "list": 0x1215B, "labels": runs(
         (0x1214C, 7, "Sound test"), (0x12154, 3, "BGM"), (0x12158, 2, "SE"))},
     {"name": "monster data", "list": 0x12356, "blank": 0x00, "extra": FREE, "keep": [(0x12198, 8)], "labels": [

@@ -14,7 +14,7 @@ Run from the repository root, with `work/pylibs` on `PYTHONPATH` for the check:
 ```sh
 python -X utf8 tools/check_rom.py    # is the dump the right one?
 python -X utf8 tools/build.py        # build/topnd_en_vwf.gbc
-python -X utf8 tools/check.py        # 57 checks, including a cold boot
+python -X utf8 tools/check.py        # 58 checks, including a cold boot
 ```
 
 `tools/build.py` first makes a 2 MiB ROM with the original font, `build/topnd_en.gbc`, then adds the variable-width
@@ -36,12 +36,12 @@ renderer. The 2 MiB ROM is only an intermediate step.
 
 ## Cut a release
 
-RC7 shown. A numbered ROM is never replaced by a different one unless you pass `--force`.
+RC8 shown. A numbered ROM is never replaced by a different one unless you pass `--force`.
 
 ```sh
-python -X utf8 tools/snapshot_build.py 7
-python -X utf8 tools/make_bps.py --target build/topnd_en_rc7.gbc --out "dist/Narikiri Dungeon GBC English RC7.bps"
-python -X utf8 tools/build_qol.py --source build/topnd_en_rc7.gbc --bps 7
+python -X utf8 tools/snapshot_build.py 9
+python -X utf8 tools/make_bps.py --target build/topnd_en_rc8.gbc --out "dist/Narikiri Dungeon GBC English RC8.bps"
+python -X utf8 tools/build_qol.py --source build/topnd_en_rc8.gbc --bps 8
 ```
 
 Releases are BPS only.
