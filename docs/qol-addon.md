@@ -1,30 +1,30 @@
 # QOL addon
 
-An optional patch applied on top of the finished English RC8 ROM. It changes no text and does not touch the save
+An optional patch applied on top of the finished English RC9 ROM. It changes no text and does not touch the save
 format. Pick one of the two versions, not both.
 
 | Version | What it does | Patch |
 | --- | --- | --- |
-| **QOL** | Text about twice as fast, battles about 1.8 times as fast (hold START for a slower battle), running by default (hold A to walk) | `dist/Narikiri Dungeon GBC English RC8 - QOL addon.bps` |
-| **QOL Plus** | All of QOL, half as many random encounters, double EXP, CP and GALD from enemies | `dist/Narikiri Dungeon GBC English RC8 - QOL Plus addon.bps` |
+| **QOL** | Text about twice as fast, battles about 1.8 times as fast (hold START for a slower battle), running by default (hold A to walk) | `dist/Narikiri Dungeon GBC English RC9 - QOL addon.bps` |
+| **QOL Plus** | All of QOL, half as many random encounters, double EXP, CP and GALD from enemies | `dist/Narikiri Dungeon GBC English RC9 - QOL Plus addon.bps` |
 
 QOL Plus changes the game's balance; QOL does not change any numbers.
 
 ## How to apply
 
-1. Apply `Narikiri Dungeon GBC English RC8.bps` to the clean Japanese dump.
+1. Apply `Narikiri Dungeon GBC English RC9.bps` to the clean Japanese dump.
 2. Apply **one** addon patch to the ROM from step 1.
 3. Cold boot. Battery saves carry over; emulator savestates made on another build should not be used.
 
 | ROM | SHA-1 |
 | --- | --- |
-| RC8 (input of the addon) | `0442e2728b95c12a9e871768c64883ffe9003f8a` |
-| RC8 + QOL | `4515ced968ab86916e656544cbaebe97855a219e` |
-| RC8 + QOL Plus | `efdf99150cd26add4b335d68feb5e093ee85debd` |
+| RC9 (input of the addon) | `3b3eb3da9cbcdec95aad5c66cc6eaeb15153a0ae` |
+| RC9 + QOL | `806d5c2deb825e0a9db09b53f3e9272cae1ef671` |
+| RC9 + QOL Plus | `aa620b456c20e583d0e4fbc3c11d971e869e1918` |
 
 Each addon patch fits only the release it is named after. The QOL patch is 165 bytes and the QOL Plus patch 227 bytes.
 
-Build: `python -X utf8 tools/build_qol.py --source build/topnd_en_rc8.gbc --bps 8`. Without arguments it patches the
+Build: `python -X utf8 tools/build_qol.py --source build/topnd_en_rc9.gbc --bps 9`. Without arguments it patches the
 working build and writes only `build/topnd_en_qol.gbc` and `build/topnd_en_qol_plus.gbc`. Every write checks the bytes
 it replaces, and every code cave must be empty.
 
@@ -44,7 +44,19 @@ it replaces, and every code cave must be empty.
 - **Rewards** (`44:411E`, `44:4157`, `44:418E`, cave `44:7BA3`): the summed enemy EXP, CP and GALD are doubled, capped at
   65535. The fixed CP bonus the results screen adds per battle (`D8F9`) is not, so 9 CP (4 + 5) becomes 13 (8 + 5).
 
-## Measured (emulator)
+## RC9 verification in PyBoy
+
+The three RC9 snapshots matched at 18 non-battle checkpoints. The 22 opening pages matched across
+all three builds in Game Boy Color mode and again in original Game Boy mode. For the latter, wait
+90 frames after each title input. The automatic screen-stability probe missed the opening on QOL.
+
+With the same A-button schedule, the Arche battle took 6,120 frames on RC9, 3,276 on QOL,
+3,456 on QOL Plus and 5,040 on QOL with START held. CPU speed returned to normal in each run.
+The battle menu needs inputs timed to battle entry because the addons reach it earlier.
+All three opened the item list and completed the fight, earning 76, 76 and 152 GALD respectively.
+Both addons also finished the fight in original Game Boy mode with CPU speed switching disabled.
+
+## Earlier emulator measurements
 
 | | RC8 | QOL | QOL, START held | QOL up to RC5 |
 | --- | --- | --- | --- | --- |

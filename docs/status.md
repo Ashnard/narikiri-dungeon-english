@@ -7,21 +7,19 @@ that is no longer in the repository; the comment itself holds what still matters
 
 | | |
 | --- | --- |
-| Local release candidate | RC8 snapshot `build/topnd_en_rc8.gbc`, ROM SHA-1 `0442e2728b95c12a9e871768c64883ffe9003f8a`. Patch `dist/Narikiri Dungeon GBC English RC8.bps` (327,399 B, SHA-1 `84dc3eafa2f45546e6543c0f3af4871e023123e7`). |
-| Addon | QOL and QOL Plus for RC8 - [guide](qol-addon.md) |
-| Checks | 58/58 passed. No dialogue fallback pages or row overflows. No silent frames in the six-page audio probe. |
+| Local release candidate | [RC9](releases/rc9.md) snapshot `build/topnd_en_rc9.gbc`, ROM SHA-1 `3b3eb3da9cbcdec95aad5c66cc6eaeb15153a0ae`. Patch `dist/Narikiri Dungeon GBC English RC9.bps` (330,319 B, SHA-1 `c84a7b90a44ae2cfc3cacbfd4f8b6425032426aa`). |
+| Addon | QOL and QOL Plus for RC9 - [guide](qol-addon.md) |
+| Checks | 60/60 passed. No unsafe dialogue pages or row overflows. All three BPS patches reproduced their snapshots byte for byte and cold booted in PyBoy. |
 
 `main` is the only development branch.
 
-## Pre-RC9 review
+## RC9 coverage
 
-The [map text audit](re/pre-rc9-review.md) found 53 entries in five banks. All 53 are translated in the
-working builds. The main build SHA-1 is `3b3eb3da9cbcdec95aad5c66cc6eaeb15153a0ae`. All 60 checks pass.
-PyBoy verified 86 dialogue pages and 27 fixed-label uploads on VWF, QOL and QOL Plus before the
-credits change. All three now include the English children's opening. PyBoy verified all 16 standard
-and 17 alternate cards in each rebuilt ROM. No RC9 snapshot yet.
+The [map text audit](re/pre-rc9-review.md) found 53 entries in five banks. All 53 are translated.
+PyBoy verified 86 dialogue pages, 27 menu label uploads, 16 standard and 17 alternate opening
+cards in each of the three RC9 snapshots.
 
-## Local fixes since RC8 for [issue 2](https://github.com/Ashnard/narikiri-dungeon-english/issues/2)
+## RC9 fixes for [issue 2](https://github.com/Ashnard/narikiri-dungeon-english/issues/2)
 
 RC7 and RC8 share all four causes. The working builds for base, QOL and QOL Plus pass the PyBoy
 pixel checks in `tools/research/issue2_qa.py`. Run it after building both main and addons. It uses

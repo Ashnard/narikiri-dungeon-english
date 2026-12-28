@@ -16,7 +16,7 @@ the quiz are all in English, with two fonts drawn for it: a bold one for menus a
 You need your own dump of the Japanese game (2 MiB `.gbc`) and a patcher that supports BPS, such as
 [Flips](https://github.com/Alcaro/Flips).
 
-1. Download `Narikiri Dungeon GBC English RC8.bps` from [Releases](../../releases).
+1. Download `Narikiri Dungeon GBC English RC9.bps` from [Releases](../../releases).
 2. In Flips, choose **Apply Patch**, pick the `.bps` file, then your Japanese ROM.
 3. Start the new 4 MiB ROM from a cold boot. Existing battery saves should carry over, but back them up first; do not
    load savestates made on another version.
@@ -24,14 +24,14 @@ You need your own dump of the Japanese game (2 MiB `.gbc`) and a patcher that su
 | File | SHA-1 |
 | --- | --- |
 | Japanese ROM (input) | `ef322f4160ceebd8da67758ebd73225190af6d23` |
-| English RC8 (result) | `0442e2728b95c12a9e871768c64883ffe9003f8a` |
+| English RC9 (result) | `3b3eb3da9cbcdec95aad5c66cc6eaeb15153a0ae` |
 
 If the patcher rejects your ROM, it is a different or modified dump. Patches from RC1 or the Betas do not work in normal
-patchers; use RC8.
+patchers; use RC9.
 
 ### Optional: quality-of-life addon
 
-Apply **one** of these to the English RC8 ROM, in the same way:
+Apply **one** of these to the English RC9 ROM, in the same way:
 
 | Addon | What it does |
 | --- | --- |
@@ -47,6 +47,8 @@ Details and checksums: [QOL addon](docs/qol-addon.md).
 - RC3 crashes in the opening on an original Game Boy, or an emulator set to that. RC4 and later are fixed.
 - RC6 pauses the music briefly at every dialogue page; RC7 fixes it.
 - RC8 fixes the untranslated `Miss` message in battle (issue #1), the `Fled` battle result, and several dialogue lines and labels.
+- [RC9](docs/releases/rc9.md) fixes the Water Cave entrance and costume menus (issue #2), translates 53 more map
+  messages and adds English credits to the alternate opening.
 
 ## For contributors
 
