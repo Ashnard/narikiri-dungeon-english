@@ -2248,6 +2248,8 @@ def build_full_translated(english_path: Path, output_path: Path) -> dict[str, ob
     words = battle_words.apply(rom, source)
     import story_card
     card = story_card.apply(rom, source)
+    import opening_credits
+    credits = opening_credits.apply(rom, source)
     checksum(rom)
     output_path.parent.mkdir(parents=True, exist_ok=True)
     output_path.write_bytes(rom)
@@ -2258,6 +2260,7 @@ def build_full_translated(english_path: Path, output_path: Path) -> dict[str, ob
         "output_size": len(rom), "renderer": "selective full-corpus VWF with native fallback",
         "expanded_dialogue": expanded_dialogue, "menu_text": menu_strings, "menu_labels": menu_labels, "menu_case": menu_letters,
         "menu_names": full_names, "title_screen": title, "battle_words": words, "story_card": card,
+        "opening_credits": credits,
         "font_glyphs": len(widths), "name_entry_patch_records_confirmed": name_entry_rows,
         "name_input_codes": sorted(name_codes), "text_processing": text_stats,
         "marker_bitmap": {"offset": f"{MARKER_BASE:06X}", "bytes": len(marker_bits),

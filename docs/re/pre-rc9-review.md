@@ -28,7 +28,6 @@ python -X utf8 tools/research/map_message_qa.py vwf qol qol_plus
 python -X utf8 tools/research/menu_upload_qa.py vwf qol qol_plus
 python -X utf8 tools/research/issue2_qa.py
 python -X utf8 tools/research/credit_sequences.py vwf qol qol_plus
-python -X utf8 tools/research/credit_sequences.py --preview
 ```
 
 The first test enters the live dispatcher before its redirect lookup, using the local checkpoint
@@ -45,15 +44,18 @@ menu redraws, six names, two- and three-digit prices, and returning from Fire Ma
 The bonus-room conversation at `099179–0991D6` offers a version for children. Its event script
 at `09EB87` references the offer and choice. The scene 7 opening routine at `032B53` selects a
 script via `D241` and the table at `032C01`. The normal script at `032691` has 16 staff cards
-in English. The alternate script at `0328DA` shows the same staff with eight informal Japanese
-job descriptions, Japanese names and different character graphics, then an English NAMCO card.
+in English. The original alternate script at `0328DA` showed the same staff with eight informal
+Japanese job descriptions, Japanese names and different graphics, then an English NAMCO card.
 The game renders this text independently of the map dialogue. Both sequences were run via the
 scene dispatcher on all three builds. The bonus-room route itself was not played through.
 
-`credit_sequences.py --preview` changes only PyBoy memory. It reuses the 16 English name pointers
-from the standard sequence and puts short English job descriptions in the space freed by those names.
-It preserves the original alternate character, timing and producer commands. Compare the three
-sheets under `work/qa/credits/topnd_en_vwf/`. The builds still contain the Japanese alternate script.
+`tools/opening_credits.py` now reuses the 16 English name pointers from the standard sequence
+and puts eight English job descriptions in the former Japanese name pool. The build and
+`tools/check.py` verify both selectors, every role and name, timing, character commands and
+the NAMCO card. The emulator test reads each ROM directly, then compares the RGB pixels of
+both sheets with the original standard opening and the reviewed English alternate preview.
+See `work/qa/credits/<ROM stem>/standard.png` and `alternate.png`. When intentionally changing
+the credits, inspect both sheets before updating the reference hashes in `credit_sequences.py`.
 
 ## Reproduce the initial scan
 

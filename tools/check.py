@@ -413,6 +413,16 @@ def t_battle_words():
         raise RuntimeError(str(error)) from error
 
 
+def t_opening_credits():
+    import opening_credits
+    built = (ROOT / "build" / "topnd_en_vwf.gbc").read_bytes()
+    try:
+        opening_credits.verify(built, ins.ROM.read_bytes())
+    except ValueError as error:
+        raise RuntimeError(str(error)) from error
+    return "16 standard, 16 alternate staff, 8 English roles and NAMCO"
+
+
 def t_story_card():
     """The card after the opening credits ("And then... thirteen years went by...") must be English (tools/story_card.py)."""
     import story_card
@@ -1818,6 +1828,7 @@ def main():
     check("title subtitle box is English", t_title_art)
     check("title screen is English in the main build", t_title_screen)
     check("battle result words are English", t_battle_words)
+    check("opening credits coverage", t_opening_credits)
     check("card after the opening credits is English", t_story_card)
     if not fast:
         check("build boots in the emulator", t_build_boots)

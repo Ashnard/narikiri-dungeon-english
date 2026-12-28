@@ -16,9 +16,10 @@ that is no longer in the repository; the comment itself holds what still matters
 ## Pre-RC9 review
 
 The [map text audit](re/pre-rc9-review.md) found 53 entries in five banks. All 53 are translated in the
-working builds. The main build SHA-1 is `93d263783b12eff90ed0d33f781ce11678db5006`. All 59 checks pass.
-PyBoy verified 86 dialogue pages and 27 fixed-label uploads on VWF, QOL and QOL Plus. The optional
-children's credits are Japanese in the builds. An English preview runs in PyBoy only. No RC9 snapshot yet.
+working builds. The main build SHA-1 is `3b3eb3da9cbcdec95aad5c66cc6eaeb15153a0ae`. All 60 checks pass.
+PyBoy verified 86 dialogue pages and 27 fixed-label uploads on VWF, QOL and QOL Plus before the
+credits change. All three now include the English children's opening. PyBoy verified all 16 standard
+and 17 alternate cards in each rebuilt ROM. No RC9 snapshot yet.
 
 ## Local fixes since RC8 for [issue 2](https://github.com/Ashnard/narikiri-dungeon-english/issues/2)
 
